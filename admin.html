@@ -285,6 +285,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         <button class="tab" type="button" id="tabReports">التقارير</button>
         <button class="tab" type="button" id="tabSettings">الإعدادات</button>
         <button class="tab" type="button" id="tabNotifs">الإشعارات</button>
+        <button class="tab" type="button" id="tabChopper">تشوبر</button>
       </div>
 
       <div id="gamesView">
@@ -409,6 +410,25 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         <div class="admin-block">
           <div class="block-head"><h2>آخر الإشعارات</h2></div>
           <div id="nfList"><p class="empty">مفيش إشعارات لسه.</p></div>
+        </div>
+      </div>
+
+      <div id="chopperView" class="is-hidden">
+        <div class="admin-top">
+          <div>
+            <h1>تشوبر</h1>
+            <span class="admin-who">معلومات المتجر اللي تشوبر بيرد بيها على العملاء</span>
+          </div>
+        </div>
+
+        <div class="admin-block">
+          <div class="block-head"><h2>معلومات المتجر</h2></div>
+          <p class="maint-state" style="margin:0 0 10px;line-height:1.8">اكتب كل حاجة عن المتجر: الدفع، التوصيل، الاسترجاع، المواعيد، أي حاجة عايز تشوبر يرد بيها. اكتبها بجمل كاملة زي ما بتحكي لحد، وسيبلها سطر فاضي بين كل موضوع.</p>
+          <textarea id="chpInfo" class="maint-ta" rows="14" style="width:100%;line-height:1.9" placeholder="مثال:&#10;الدفع فودافون كاش على الرقم 01000000000، وبعد التحويل ترفع صورة التحويل في صفحة الطلب.&#10;&#10;التوصيل بياخد من ٥ لـ ٣٠ دقيقة على حسب اللعبة.&#10;&#10;لو التحويل اترفض المبلغ بيرجع كامل."></textarea>
+          <div class="maint-foot">
+            <span class="maint-state" id="chpState">لسه مفيش معلومات محفوظة</span>
+            <button class="btn btn-gold btn-sm" id="chpSave" type="button">حفظ</button>
+          </div>
         </div>
       </div>
 
@@ -722,7 +742,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   function avatar(opts) {
     opts = opts || {};
     var frameW = opts.frame || 56;
-    var i = idx(opts.xp), r = RANKS[i];
+    var i = idx(opts.xp);
+    if (typeof opts.pick === "number" && opts.pick >= 0 && opts.pick <= i) i = opts.pick;
+    var r = RANKS[i];
     var frameH = frameW / r.ar;
     var faceD = frameW * r.fw;
     var faceL = r.cx * frameW - faceD / 2;
@@ -1364,6 +1386,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   var tabCoupons = $("tabCoupons"), couponsView = $("couponsView");
   var tabSettings = $("tabSettings"), settingsView = $("settingsView");
   var tabNotifs = $("tabNotifs"), notifsView = $("notifsView");
+  var tabChopper = $("tabChopper"), chopperView = $("chopperView");
 
   function showTab(name) {
     var isGames = name === "games";
@@ -1374,6 +1397,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     var isReports = name === "reports";
     var isSettings = name === "settings";
     var isNotifs = name === "notifs";
+    var isChopper = name === "chopper";
     tabGames.classList.toggle("is-active", isGames);
     tabOrders.classList.toggle("is-active", isOrders);
     tabPay.classList.toggle("is-active", isPay);
@@ -1392,6 +1416,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     tabNotifs.classList.toggle("is-active", isNotifs);
     notifsView.classList.toggle("is-hidden", !isNotifs);
     if (isNotifs && !notifsStarted) { notifsStarted = true; watchNotifs(); }
+    if (tabChopper) tabChopper.classList.toggle("is-active", isChopper);
+    if (chopperView) chopperView.classList.toggle("is-hidden", !isChopper);
+    if (isChopper && !chpStarted) { chpStarted = true; loadChopperInfo(); }
     if (isSettings && !setStarted) { setStarted = true; loadSettings(); }
     if (isReports) { if (!ordersStarted) { ordersStarted = true; watchOrders(); } renderReports(); }
     if (!isGames) gameView.classList.add("is-hidden");
@@ -1411,6 +1438,40 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     maintSw.setAttribute("aria-checked", maintOn ? "true" : "false");
     maintState.textContent = maintOn ? "الستور مقفول دلوقتي" : "الستور شغال عادي";
   }
+
+  var chpStarted = false;
+  function loadChopperInfo() {
+    var st = $("chpState"), ta = $("chpInfo");
+    if (!st || !ta) return;
+    st.textContent = "بيتحمّل...";
+    db.collection("settings").doc("chopper").get().then(function (d) {
+      var v = d.exists ? (d.data() || {}) : {};
+      ta.value = v.info || "";
+      st.textContent = (v.updatedAt && v.updatedAt.toDate)
+        ? "آخر تحديث: " + v.updatedAt.toDate().toLocaleString("ar-EG")
+        : "لسه مفيش معلومات محفوظة — اكتب واحفظ";
+    }).catch(function (e) {
+      st.textContent = "مشكلة في التحميل: " + e.message;
+    });
+  }
+
+  (function () {
+    var b = $("chpSave");
+    if (!b) return;
+    b.addEventListener("click", function () {
+      var st = $("chpState"), ta = $("chpInfo");
+      b.disabled = true; st.textContent = "بنحفظ...";
+      db.collection("settings").doc("chopper").set({
+        kind: "chopper",
+        info: ta.value.trim(),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true }).then(function () {
+        st.textContent = "اتحفظ ✓ تشوبر هيستخدم الكلام ده فوراً";
+      }).catch(function (e) {
+        st.textContent = "مشكلة في الحفظ: " + e.message;
+      }).then(function () { b.disabled = false; });
+    });
+  })();
 
   function loadSettings() {
     if (!maintState) return;
@@ -1455,6 +1516,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   tabReports.addEventListener("click", function () { showTab("reports"); });
   tabSettings.addEventListener("click", function () { showTab("settings"); });
   tabNotifs.addEventListener("click", function () { showTab("notifs"); });
+  if (tabChopper) tabChopper.addEventListener("click", function () { showTab("chopper"); });
   if (repRange) {
     repRange.addEventListener("click", function (e) {
       var b = e.target.closest(".chip"); if (!b) return;
@@ -2512,9 +2574,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .cp-ava{display:flex;justify-content:center;padding:2px 0 12px}
 .cp-ava img,.cp-ava .ini{width:92px;height:92px;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;border:2px solid rgba(232,193,90,.55);background:rgba(232,193,90,.14);color:#E8C15A;font-weight:900;font-size:32px;line-height:1;cursor:zoom-in}
 .cp-ava .ini{cursor:default}
-#cpZoom{position:fixed;inset:0;background:rgba(0,0,0,.93);display:none;align-items:center;justify-content:center;z-index:99999;padding:16px;cursor:zoom-out}
+#cpZoom{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;z-index:99999;padding:22px}
 #cpZoom.is-on{display:flex}
-#cpZoom img{width:86vw;height:86vw;max-width:86vh;max-height:86vh;object-fit:contain;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+#cpZoom .zz{position:relative;background:#0C1320;border:1px solid rgba(232,193,90,.45);border-radius:18px;padding:10px;box-shadow:0 24px 70px rgba(0,0,0,.75)}
+#cpZoom img{display:block;width:min(70vw,280px);height:min(70vw,280px);object-fit:cover;border-radius:12px}
+#cpZoom .zx{position:absolute;top:-12px;left:-12px;width:32px;height:32px;border-radius:50%;background:#0C1320;border:1px solid rgba(232,193,90,.5);color:#F3E7C8;font-size:17px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit}
 .cp-row span{color:#8C97AB}
 .cp-row b{color:#EDF1F7;font-weight:800}
 </style>
@@ -2581,7 +2645,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           photo: d.photo || d.photoURL || "",
           xp: Number(d.xp) || 0,
           createdAt: d.createdAt && d.createdAt.toMillis ? d.createdAt.toMillis() : 0,
-          couponUses: d.couponUses || {}
+          couponUses: d.couponUses || {},
+          players: d.players || {},
+          gameId: d.gameId || "",
+          gameServer: d.gameServer || "",
+          frame: typeof d.frame === "number" ? d.frame : -1
         });
       });
       loaded = true; loading = false; cb();
@@ -2618,7 +2686,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       var sub = [u.email, u.phone, RANKS[rankOf(u.xp)], u.xp + " نقطة"].filter(Boolean).join(" • ");
       var ini = String(u.name || u.email || "?").trim().charAt(0).toUpperCase() || "?";
       var av = (window.RANK && RANK.avatar)
-        ? RANK.avatar({ xp: u.xp, frame: 46, photo: u.photo, name: u.name || u.email || "?" })
+        ? RANK.avatar({ xp: u.xp, frame: 46, photo: u.photo, name: u.name || u.email || "?", pick: u.frame })
         : '<span class="cs-av">' + (u.photo
           ? '<img src="' + esc(u.photo) + '" alt="" referrerpolicy="no-referrer">'
           : esc(ini)) + "</span>";
@@ -2646,7 +2714,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   function openZoom(src) {
     var z = byId("cpZoom");
     if (!z || !src) return;
-    z.innerHTML = '<img src="' + esc(src) + '" alt="" referrerpolicy="no-referrer">';
+    z.innerHTML = '<div class="zz"><button class="zx" type="button" aria-label="إغلاق">&times;</button>' +
+      '<img src="' + esc(src) + '" alt="" referrerpolicy="no-referrer"></div>';
     z.classList.add("is-on");
   }
 
@@ -2677,8 +2746,26 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     var rows = [
       ["الاسم", u.name || "—"],
       ["الإيميل", u.email || "—"],
-      ["الموبايل", u.phone || "—"],
-      ["ID الحساب", u.uid || "—"],
+      ["الموبايل", u.phone || "—"]
+    ];
+
+    /* الـ ID اللي بيتشحن بيه: محفوظ لكل لعبة في حسابه */
+    var pl = u.players || {};
+    var plKeys = Object.keys(pl);
+    if (plKeys.length) {
+      plKeys.forEach(function (k) {
+        var p = pl[k] || {};
+        if (!p.id) return;
+        rows.push([p.name ? ("ID " + p.name) : "ID اللعبة",
+                   String(p.id) + (p.server ? (" · سيرفر " + p.server) : "")]);
+      });
+    }
+    if (u.gameId) {
+      rows.push(["ID من بياناته", String(u.gameId) + (u.gameServer ? (" · سيرفر " + u.gameServer) : "")]);
+    }
+    if (!plKeys.length && !u.gameId) rows.push(["ID اللعبة", "مفيش محفوظ"]);
+
+    rows = rows.concat([
       ["الرتبة", RANKS[rankOf(u.xp)]],
       ["النقاط", u.xp + " نقطة"],
       ["عضو من", fmtDay(u.createdAt)],
@@ -2686,7 +2773,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       ["إجمالي الشحن", spent + " ج.م"],
       ["آخر طلب", last ? (fmtDay(last.ts) + " · " + (Number(last.total) || 0) + " ج.م") : "مفيش"],
       ["كوبونات استخدمها", couponsN ? (couponsN + " كود") : "مفيش"]
-    ];
+    ]);
     var box = byId("cpRows");
     if (box) {
       box.innerHTML = rows.map(function (x) {
@@ -2706,7 +2793,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     document.addEventListener("click", function (e) {
       if (e.target.closest("[data-cs-close]")) { closeAll(); }
       var z = byId("cpZoom");
-      if (z && z.classList.contains("is-on") && (e.target === z || e.target.tagName === "IMG")) {
+      if (z && z.classList.contains("is-on") && z.contains(e.target)) {
         z.classList.remove("is-on"); z.innerHTML = "";
       }
     });
@@ -2758,6 +2845,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           name: d.name || d.displayName || "",
           photo: d.photo || d.photoURL || "",
           xp: Number(d.xp) || 0,
+          frame: typeof d.frame === "number" ? d.frame : -1,
           syncedAt: firebase.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
         pending++;

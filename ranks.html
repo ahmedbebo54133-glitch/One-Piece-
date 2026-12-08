@@ -246,7 +246,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   function avatar(opts) {
     opts = opts || {};
     var frameW = opts.frame || 56;
-    var i = idx(opts.xp), r = RANKS[i];
+    var i = idx(opts.xp);
+    if (typeof opts.pick === "number" && opts.pick >= 0 && opts.pick <= i) i = opts.pick;
+    var r = RANKS[i];
     var frameH = frameW / r.ar;
     var faceD = frameW * r.fw;
     var faceL = r.cx * frameW - faceD / 2;
@@ -313,8 +315,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       rows[found].xp = xp;
       if (me.name) rows[found].name = me.name;
       if (me.photo) rows[found].photo = me.photo;
+      rows[found].frame = (typeof me.frame === "number") ? me.frame : -1;
     } else if (xp > 0) {
-      rows.push({ uid: uid, name: me.name || "أنت", xp: xp, photo: me.photo || "", pos: 0 });
+      rows.push({ uid: uid, name: me.name || "أنت", xp: xp, photo: me.photo || "",
+                  frame: (typeof me.frame === "number") ? me.frame : -1, pos: 0 });
     } else { return; }
     rows.sort(function (a, b) { return b.xp - a.xp; });
     for (var j = 0; j < rows.length; j++) rows[j].pos = j + 1;
@@ -333,7 +337,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       var cls = r.pos === 1 ? "top1" : r.pos === 2 ? "top2" : r.pos === 3 ? "top3" : "";
       return '<div class="row' + (isMe ? " is-me" : "") + '">' +
         '<span class="pos ' + cls + '">' + r.pos + '</span>' +
-        R.avatar({ xp: r.xp, frame: 46, photo: r.photo, name: r.name }) +
+        R.avatar({ xp: r.xp, frame: 46, photo: r.photo, name: r.name, pick: r.frame }) +
         '<span class="nm"><span class="nmf' + (rk.legend ? " legend" : "") + '"><b>' + R.esc(r.name) + '</b></span>' +
           '<span class="tags"><span class="rkf' + (rk.legend ? " legend" : "") + '"><span>' + R.esc(rk.name) + '</span></span>' +
           (isMe ? '<span class="you">أنت</span>' : "") + '</span></span>' +
@@ -354,7 +358,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       boardUnsub = fs.collection("leaderboard").orderBy("xp", "desc").limit(100).onSnapshot(function (snap) {
         rows = snap.docs.map(function (d, i) {
           var v = d.data() || {};
-          return { uid: d.id, name: v.name || "لاعب", xp: Number(v.xp) || 0, photo: v.photo || "", pos: i + 1 };
+          return { uid: d.id, name: v.name || "لاعب", xp: Number(v.xp) || 0, photo: v.photo || "", pos: i + 1,
+                   frame: typeof v.frame === "number" ? v.frame : -1 };
         });
         syncMeRow();
         paintList(); paintMe();

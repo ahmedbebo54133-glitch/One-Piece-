@@ -262,6 +262,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .auth-form small{font-weight:700;color:#5E6B7A;font-size:10.5px}
 .rk-more{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:12px;height:38px;width:100%;border-radius:11px;font-size:12px;font-weight:900;color:var(--gold-hi);border:1px solid rgba(232,193,90,.32);background:rgba(232,193,90,.07)}
 .rk-more:hover{background:rgba(232,193,90,.14)}
+.frm-card{margin-top:14px;padding:14px 14px 16px;border-radius:16px;border:1px solid rgba(232,193,90,.18);background:linear-gradient(180deg,rgba(232,193,90,.06),rgba(255,255,255,.02))}
+.frm-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.frm-head h2{margin:0;font-size:15px;font-weight:900;color:#F3E7C8}
+.frm-hint{font-size:11px;color:#8E9BAA;font-weight:800}
+.frm-list{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.frm{flex:0 0 auto;width:86px;display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 6px 8px;border-radius:14px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.03);font-family:inherit;cursor:pointer;transition:.15s}
+.frm.is-on{border-color:rgba(232,193,90,.75);background:rgba(232,193,90,.13);box-shadow:0 0 0 1px rgba(232,193,90,.35) inset}
+.frm.is-lock{opacity:.42;cursor:not-allowed}
+.frm .frm-n{font-size:10.5px;font-weight:900;color:#EDF1F7;line-height:1.25;text-align:center}
+.frm .frm-s{font-size:9.5px;font-weight:800;color:#8E9BAA;min-height:11px}
+.frm .frm-s.is-on{color:#E8C15A}
 .ph-menu-wrap{position:relative}
 .ph-gear{width:34px;height:34px;padding:0;display:grid;place-items:center}
 .ph-gear svg{width:17px;height:17px}
@@ -454,6 +465,14 @@ body{padding-bottom:86px}
         </div>
 
         <button class="rk-more" id="rkMoreBtn" type="button">عرض المزيد ‹</button>
+      </div>
+
+      <div class="frm-card">
+        <div class="frm-head">
+          <h2>البراويز</h2>
+          <span class="frm-hint" id="frmHint">البرواز بيتبدل من اللي فتحته</span>
+        </div>
+        <div class="frm-list" id="frameList"></div>
       </div>
 
       <div class="sec-head">
@@ -664,7 +683,9 @@ body{padding-bottom:86px}
   function avatar(opts) {
     opts = opts || {};
     var frameW = opts.frame || 56;
-    var i = idx(opts.xp), r = RANKS[i];
+    var i = idx(opts.xp);
+    if (typeof opts.pick === "number" && opts.pick >= 0 && opts.pick <= i) i = opts.pick;
+    var r = RANKS[i];
     var frameH = frameW / r.ar;
     var faceD = frameW * r.fw;
     var faceL = r.cx * frameW - faceD / 2;
@@ -1375,13 +1396,57 @@ body{padding-bottom:86px}
     }
   }
 
-  var curXp = 0, curPhoto = "";
+  var curXp = 0, curPhoto = "", curFrame = -1;
   function paintAvatar(xp, photo, name){
     curXp = Number(xp) || 0;
     curPhoto = photo || "";
     var el = $("avatar");
     if (!el) return;
-    if (window.RANK) el.innerHTML = RANK.avatar({ xp: xp, frame: 84, photo: photo, name: name });
+    if (window.RANK) el.innerHTML = RANK.avatar({ xp: xp, frame: 84, photo: photo, name: name, pick: curFrame });
+  }
+
+  /* ===== البراويز: يختار من اللي فتحه ===== */
+  function frameName() {
+    var n = $("pName");
+    return n ? n.textContent : "?";
+  }
+
+  function paintFrames(xp) {
+    var box = $("frameList");
+    if (!box || !window.RANK) return;
+    var topIdx = RANK.idx(xp);
+    var html = "";
+    for (var i = 0; i < RANK.list.length; i++) {
+      var r = RANK.list[i];
+      var owned = i <= topIdx;
+      var on = owned && (curFrame === i || (curFrame < 0 && i === topIdx));
+      html += '<button class="frm' + (owned ? "" : " is-lock") + (on ? " is-on" : "") + '" type="button"' +
+        ' data-f="' + i + '"' + (owned ? "" : " disabled") + '>' +
+        RANK.avatar({ xp: r.min, frame: 58, pick: i, photo: curPhoto, name: frameName() }) +
+        '<span class="frm-n">' + esc(r.name) + '</span>' +
+        (owned
+          ? (on ? '<span class="frm-s is-on">مختار</span>' : '<span class="frm-s">&nbsp;</span>')
+          : '<span class="frm-s">' + Number(r.min).toLocaleString("en-US") + ' نقطة</span>') +
+        '</button>';
+    }
+    box.innerHTML = html;
+  }
+
+  function wireFrames() {
+    var box = $("frameList");
+    if (!box) return;
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-f]");
+      if (!b || b.disabled) return;
+      var i = Number(b.getAttribute("data-f"));
+      if (!window.RANK || i > RANK.idx(curXp)) return;
+      var u = auth.currentUser;
+      if (!u) return;
+      curFrame = i;
+      paintAvatar(curXp, curPhoto, frameName());
+      paintFrames(curXp);
+      db.collection("users").doc(u.uid).set({ frame: i }, { merge: true }).catch(function () {});
+    });
   }
 
   /* ===== حالة الدخول ===== */
@@ -1397,6 +1462,8 @@ body{padding-bottom:86px}
       el.classList.toggle("is-empty", !v);
     }
   }
+
+  wireFrames();
 
   auth.onAuthStateChanged(function(user){
     if (user){
@@ -1415,9 +1482,11 @@ body{padding-bottom:86px}
         }
         var xp = Number(d.xp) || 0;
         var shownName = d.name || name;
+        curFrame = (typeof d.frame === "number") ? d.frame : -1;
         paintRank(xp);
-        paintAvatar(xp, d.photo || user.photoURL || "", shownName);
         $("pName").textContent = shownName;
+        paintAvatar(xp, d.photo || user.photoURL || "", shownName);
+        paintFrames(xp);
         fillInfo(d);
       }).catch(function(){ paintRank(0); });
 

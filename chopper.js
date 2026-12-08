@@ -1,0 +1,415 @@
+/* ============================================================
+   اسأل تشوبر — Chopper Assistant
+   ملف واحد مستقل. مش محتاج أي تعديل على firestore.rules.
+   - بيقرا من collection "notifications" اللي موجودة أصلاً
+   - الشات بيرد من قاعدة معرفة محلية (KB)
+   - ولما تحط مفتاح Gemini، بيرد بالذكاء الاصطناعي (api/chopper.js)
+   ============================================================ */
+(function () {
+  'use strict';
+
+  /* ================== إعدادات ================== */
+  var BASE = '';                       // فولدر الصور
+  var WA   = 'https://wa.me/201140597833';     // واتساب المتجر
+  var AI_URL = (typeof window.CHOPPER_AI_URL === 'string') ? window.CHOPPER_AI_URL : '/api/chopper';
+  var LS_READ = 'chop_nf_read';
+  /* ============================================ */
+
+  /* ---------- قاعدة معرفة المتجر ----------
+     عدّل الكلام هنا براحتك، ده اللي تشوبر بيرد بيه.
+     كل سطر: كلمات مفتاحية + الرد.
+  ------------------------------------------ */
+  var KB = [
+    { k: ['سلام','اهلا','أهلا','ازيك','إزيك','هاي','هلا','صباح','مساء','يوتشوبر','تشوبر'],
+      a: 'أهلاً بيك! أنا تشوبر 🦌 مساعد المتجر.\nاسألني عن الدفع، التوصيل، أو إزاي تطلب وأنا أجاوبك.' },
+
+    { k: ['دفع','أدفع','ادفع','فودافون','كاش','تحويل','فلوس','فيزا','فوري','انستاباي','إنستاباي'],
+      a: 'الدفع فودافون كاش 💛\nبتحوّل مبلغ الطلب على رقم المتجر، وبعدها ترفع صورة التحويل في صفحة الطلب. أول ما الأدمن يراجعها، طلبك بيتنفّذ على طول.' },
+
+    { k: ['توصيل','امتى','إمتى','وقت','مدة','ياخد','يوصل','وصل','تأخير','متأخر'],
+      a: 'بعد ما ترفع صورة التحويل، الأدمن بيراجعها وبيوصّل الجواهر على ID اللعبة اللي كتبته.\nعادةً دقايق، وفي وقت الزحمة ممكن توصل لساعة. لو عدّت ساعة، كلمني على واتساب وأنا أتابعها.' },
+
+    { k: ['ازاي','إزاي','طريقة','خطوات','أطلب','اطلب','أشتري','اشتري','شراء'],
+      a: 'الطلب ٤ خطوات بس:\n١. اختار اللعبة\n٢. حدد الباقة\n٣. حوّل على فودافون كاش\n٤. ارفع صورة التحويل\nوبعدها الجواهر توصل لحسابك على طول.' },
+
+    { k: ['ايدي','id','آي دي','حساب','اكتب'],
+      a: '⚠️ أهم حاجة: اكتب ID الحساب صح.\nلو الـ ID غلط، الجواهر بتروح لحساب تاني ومش بنقدر نرجّعها. راجع الـ ID من داخل اللعبة قبل ما تأكد الطلب.' },
+
+    { k: ['استرجاع','أرجع','ارجع','فلوسي','مبلغ','رفض','غلط','مش وصل','مرتجع'],
+      a: 'لو التحويل اترفض أو المبلغ مش وصل، فلوسك بترجعلك كاملة 💯\nلو المشكلة إن الـ ID غلط، كلّمني على واتساب وأنا أحاول أحلها معاك.' },
+
+    { k: ['كوبون','خصم','كود','برومو'],
+      a: 'الكوبون بيتحسب عند الطلب، وكل حساب له حد استخدام للكوبون. لو الكوبون مش شغال، يبقى استخدمته قبل كده أو مدة صلاحيته خلصت.' },
+
+    { k: ['نقاط','رتبة','رتب','فريم','بروفايل','لفل','مستوى'],
+      a: 'النقاط بتتجمّع في حسابك، والرتب بتفتحلك فريمات. تختار الفريم اللي يعجبك من صفحة الحساب 🏴‍☠️' },
+
+    { k: ['مواعيد','مفتوح','بتفتحوا','شغل'],
+      a: 'المتجر شغّال على مدار اليوم، والأدمن بيراجع الطلبات أول بأول. لو استنيت كتير، ابعتلي على واتساب.' },
+
+    { k: ['العاب','ألعاب','متاح','بتوفر','شو'],
+      a: 'كل الألعاب اللي على الصفحة الرئيسية متاحة 🎮\nاختار لعبتك، وبعدها الباقة اللي عايزها.' },
+
+    { k: ['شكرا','تسلم','تمام','ماشي','حبيبي'],
+      a: 'العفو يا صاحبي! أنا هنا لو احتجت أي حاجة 🦌' },
+
+    { k: ['واتساب','حد','انسان','إنسان','دعم','شكوى'],
+      a: 'أكيد، كلّمني على واتساب وأنا بنفسي هرد عليك 👇\n' + WA }
+  ];
+
+  function norm(s) {
+    return String(s || '')
+      .replace(/[\u064B-\u0652\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/[ؤئ]/g, 'ء')
+      .toLowerCase()
+      .trim();
+  }
+
+  function kbAnswer(q) {
+    var n = norm(q);
+    for (var i = 0; i < KB.length; i++) {
+      for (var j = 0; j < KB[i].k.length; j++) {
+        if (n.indexOf(norm(KB[i].k[j])) > -1) return KB[i].a;
+      }
+    }
+    return null;
+  }
+
+  var FALLBACK = 'مش متأكد من دي 🙈\nكلّمني على واتساب وأنا أرد عليك بنفسي:\n' + WA;
+
+  /* ---------- التعبيرات ---------- */
+  var EXPR = ['idle', 'wave', 'happy', 'think', 'angry', 'sad', 'surprised', 'sleep'];
+  EXPR.forEach(function (n) { var i = new Image(); i.src = BASE + 'chopper-' + n + '.png'; });
+
+  var root, charBtn, imgEl, badgeEl, panel, msgsEl, chipsEl, formEl, inputEl, sendEl, nfEl, nfCountEl, tabBtns = [];
+  var cur = 'idle', exprTimer = null, sleepTimer = null, opened = false, greeted = false;
+  var items = [], unsubs = [], busy = false, storeInfo = '';
+
+  function setExpr(name, holdMs) {
+    if (!imgEl) return;
+    if (exprTimer) { clearTimeout(exprTimer); exprTimer = null; }
+    if (cur !== name || holdMs) {
+      cur = name;
+      imgEl.src = BASE + 'chopper-' + name + '.png';
+    }
+    if (holdMs) {
+      exprTimer = setTimeout(function () { exprTimer = null; setExpr('idle'); }, holdMs);
+    }
+    bumpSleep();
+  }
+
+  function bumpSleep() {
+    if (sleepTimer) clearTimeout(sleepTimer);
+    sleepTimer = setTimeout(function () {
+      if (!opened && cur === 'idle') setExpr('sleep');
+    }, 120000);
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function linkify(t) {
+    return esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+  }
+  function ago(ts) {
+    if (!ts) return '';
+    var m = Math.floor((Date.now() - ts) / 60000);
+    if (m < 1) return 'دلوقتي';
+    if (m < 60) return 'من ' + m + ' دقيقة';
+    if (m < 1440) return 'من ' + Math.floor(m / 60) + ' ساعة';
+    var d = new Date(ts);
+    return d.getDate() + '/' + (d.getMonth() + 1);
+  }
+
+  /* ---------- بناء الواجهة ---------- */
+  function build() {
+    root = document.createElement('div');
+    root.id = 'chopRoot';
+    root.innerHTML =
+      '<div class="chop-panel" id="chopPanel">' +
+        '<div class="chop-head">' +
+          '<img src="' + BASE + 'chopper-happy.png" alt="">' +
+          '<div><b>تشوبر</b><span>مساعد المتجر</span></div>' +
+          '<button class="chop-x" type="button" id="chopX" aria-label="إغلاق">&times;</button>' +
+        '</div>' +
+        '<div class="chop-tabs">' +
+          '<button class="chop-tab is-on" type="button" data-tab="chat">اسأل تشوبر</button>' +
+          '<button class="chop-tab" type="button" data-tab="nf">الإشعارات <i id="chopNfCount"></i></button>' +
+        '</div>' +
+        '<div class="chop-body">' +
+          '<div class="chop-pane" data-pane="chat">' +
+            '<div class="chop-msgs" id="chopMsgs"></div>' +
+            '<div class="chop-chips" id="chopChips"></div>' +
+            '<form class="chop-inp" id="chopForm">' +
+              '<input id="chopInput" type="text" placeholder="اكتب سؤالك…" autocomplete="off" maxlength="400">' +
+              '<button class="chop-send" id="chopSend" type="submit" aria-label="إرسال">↑</button>' +
+            '</form>' +
+          '</div>' +
+          '<div class="chop-pane is-hidden" data-pane="nf">' +
+            '<div class="chop-nf" id="chopNf"></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<button class="chop-char" id="chopChar" type="button" aria-label="اسأل تشوبر">' +
+        '<img id="chopImg" src="' + BASE + 'chopper-idle.png" alt="تشوبر">' +
+        '<span class="chop-badge" id="chopBadge">0</span>' +
+      '</button>';
+    document.body.appendChild(root);
+
+    charBtn = document.getElementById('chopChar');
+    imgEl   = document.getElementById('chopImg');
+    badgeEl = document.getElementById('chopBadge');
+    panel   = document.getElementById('chopPanel');
+    msgsEl  = document.getElementById('chopMsgs');
+    chipsEl = document.getElementById('chopChips');
+    formEl  = document.getElementById('chopForm');
+    inputEl = document.getElementById('chopInput');
+    sendEl  = document.getElementById('chopSend');
+    nfEl    = document.getElementById('chopNf');
+    nfCountEl = document.getElementById('chopNfCount');
+    tabBtns = Array.prototype.slice.call(root.querySelectorAll('.chop-tab'));
+
+    charBtn.addEventListener('click', function () { toggle(); });
+    document.getElementById('chopX').addEventListener('click', function () { toggle(false); });
+
+    tabBtns.forEach(function (b) {
+      b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); });
+    });
+
+    formEl.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var q = (inputEl.value || '').trim();
+      if (!q || busy) return;
+      inputEl.value = '';
+      respond(q);
+    });
+
+    var CHIPS = ['طرق الدفع', 'التوصيل بياخد قد إيه؟', 'إزاي أطلب؟', 'الاسترجاع', 'النقاط والفريمات'];
+    chipsEl.innerHTML = CHIPS.map(function (c) {
+      return '<button class="chop-chip" type="button">' + esc(c) + '</button>';
+    }).join('');
+    chipsEl.addEventListener('click', function (e) {
+      var b = e.target.closest('.chop-chip');
+      if (!b || busy) return;
+      respond(b.textContent);
+    });
+
+    /* أول زيارة: موجة ترحيب */
+    setExpr('wave', 2600);
+    var tip = document.createElement('div');
+    tip.className = 'chop-tip';
+    tip.textContent = 'عايز حاجة؟ اسألني 🦌';
+    charBtn.appendChild(tip);
+    setTimeout(function () { if (tip.parentNode) tip.parentNode.removeChild(tip); }, 4200);
+
+    paintBadge();
+  }
+
+  function toggle(v) {
+    opened = (typeof v === 'boolean') ? v : !opened;
+    root.classList.toggle('is-open', opened);
+    if (opened) {
+      if (!greeted) {
+        greeted = true;
+        addMsg('أهلاً بيك! أنا تشوبر 🦌 مساعدك في المتجر.\nاسألني عن الدفع، التوصيل، أو إزاي تطلب.', 'bot');
+      }
+      setExpr('happy', 1800);
+      setTimeout(function () { try { inputEl.focus(); } catch (e) {} }, 220);
+    } else {
+      setExpr('idle');
+    }
+    bumpSleep();
+  }
+
+  function setTab(t) {
+    tabBtns.forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-tab') === t); });
+    Array.prototype.forEach.call(root.querySelectorAll('.chop-pane'), function (p) {
+      p.classList.toggle('is-hidden', p.getAttribute('data-pane') !== t);
+    });
+    if (t === 'nf') { markAllRead(); }
+  }
+
+  /* ---------- الشات ---------- */
+  function addMsg(text, who) {
+    var d = document.createElement('div');
+    d.className = 'chop-msg ' + who;
+    d.innerHTML = linkify(text);
+    msgsEl.appendChild(d);
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+    return d;
+  }
+  function addTyping() {
+    var d = document.createElement('div');
+    d.className = 'chop-msg bot';
+    d.innerHTML = '<span class="chop-dots"><b></b><b></b><b></b></span>';
+    msgsEl.appendChild(d);
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+    return d;
+  }
+  function drop(el) { if (el && el.parentNode) el.parentNode.removeChild(el); }
+
+  function askAI(q, cb) {
+    if (!AI_URL || typeof fetch !== 'function') { cb(null); return; }
+    var done = false;
+    var t = setTimeout(function () { if (!done) { done = true; cb(null); } }, 9000);
+    fetch(AI_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ q: q, ctx: storeInfo })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('bad');
+      return r.json();
+    }).then(function (d) {
+      if (done) return;
+      done = true; clearTimeout(t);
+      cb(d && d.answer ? String(d.answer) : null);
+    }).catch(function () {
+      if (done) return;
+      done = true; clearTimeout(t);
+      cb(null);
+    });
+  }
+
+  function respond(q) {
+    busy = true;
+    sendEl.disabled = true;
+    addMsg(q, 'me');
+    var t = addTyping();
+    setExpr('think');
+    askAI(q, function (ai) {
+      drop(t);
+      var ans = ai || kbAnswer(q);
+      var fromAI = !!ai;
+      if (!ans) { ans = FALLBACK; setExpr('sad', 2200); }
+      else { setExpr('happy', 2000); }
+      addMsg(ans, 'bot');
+      busy = false;
+      sendEl.disabled = false;
+      if (fromAI) { /* الرد جه من Gemini */ }
+    });
+  }
+
+  /* ---------- الإشعارات ---------- */
+  function readIds() {
+    try { var a = JSON.parse(localStorage.getItem(LS_READ) || '[]'); return Array.isArray(a) ? a : []; }
+    catch (e) { return []; }
+  }
+  function addRead(id) {
+    var a = readIds();
+    if (a.indexOf(id) > -1) return;
+    a.push(id);
+    if (a.length > 300) a = a.slice(-300);
+    try { localStorage.setItem(LS_READ, JSON.stringify(a)); } catch (e) {}
+  }
+  function isRead(n) { return n.uid === 'all' ? readIds().indexOf(n.id) > -1 : n.read === true; }
+
+  function paintBadge() {
+    var n = items.filter(function (x) { return !isRead(x); }).length;
+    if (badgeEl) {
+      badgeEl.textContent = n > 9 ? '9+' : String(n);
+      badgeEl.classList.toggle('is-on', n > 0);
+    }
+    if (nfCountEl) nfCountEl.textContent = n > 0 ? String(n) : '';
+  }
+
+  function paintNf() {
+    if (!nfEl) return;
+    if (!items.length) {
+      nfEl.innerHTML = '<p class="chop-empty">مفيش إشعارات لسه.<br>أول ما يوصلك حاجة هتلاقيها هنا 🦌</p>';
+      return;
+    }
+    nfEl.innerHTML = items.map(function (x) {
+      return '<div class="chop-nf-item' + (isRead(x) ? '' : ' is-new') + '" data-id="' + esc(x.id) + '" data-order="' + esc(x.orderId) + '">' +
+        '<span class="chop-nf-dot"></span><span class="chop-nf-txt"><b>' + esc(x.title) + '</b>' +
+        '<span>' + esc(x.body) + '</span><em>' + ago(x.ts) + '</em></span></div>';
+    }).join('');
+  }
+
+  function markAllRead() {
+    var fs = null;
+    try { fs = firebase.firestore(); } catch (e) {}
+    items.forEach(function (x) {
+      if (isRead(x)) return;
+      if (x.uid === 'all') { addRead(x.id); }
+      else {
+        x.read = true;
+        if (fs) { try { fs.collection('notifications').doc(x.id).update({ read: true }).catch(function () {}); } catch (e2) {} }
+      }
+    });
+    paintBadge(); paintNf();
+  }
+
+  function mapDoc(d) {
+    var v = d.data() || {};
+    return {
+      id: d.id, uid: v.uid || '', title: v.title || '', body: v.body || '',
+      orderId: v.orderId || '', read: v.read === true,
+      ts: v.createdAt && v.createdAt.toMillis ? v.createdAt.toMillis() : 0
+    };
+  }
+
+  function loadInfo() {
+    try {
+      if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) return;
+      firebase.firestore().collection('settings').doc('chopper').get().then(function (d) {
+        var v = d.exists ? (d.data() || {}) : {};
+        storeInfo = String(v.info || '').trim();
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  function wireNf() {
+    try {
+      if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) return false;
+    } catch (e) { return false; }
+
+    firebase.auth().onAuthStateChanged(function (u) {
+      unsubs.forEach(function (f) { try { f(); } catch (e) {} });
+      unsubs = []; items = []; paintBadge(); paintNf();
+      if (!u) return;
+      var col = firebase.firestore().collection('notifications');
+      var mine = [], all = [];
+      function merge() {
+        var map = {};
+        mine.concat(all).forEach(function (x) { map[x.id] = x; });
+        items = Object.keys(map).map(function (k) { return map[k]; })
+          .sort(function (a, b) { return b.ts - a.ts; }).slice(0, 40);
+        paintBadge(); paintNf();
+      }
+      unsubs.push(col.where('uid', '==', u.uid).limit(40).onSnapshot(function (s) {
+        var before = items.filter(function (x) { return !isRead(x); }).length;
+        mine = s.docs.map(mapDoc);
+        merge();
+        var after = items.filter(function (x) { return !isRead(x); }).length;
+        if (after > before && !opened) setExpr('surprised', 2600);
+      }, function () {}));
+      unsubs.push(col.where('uid', '==', 'all').limit(20).onSnapshot(function (s) {
+        all = s.docs.map(mapDoc); merge();
+      }, function () {}));
+    });
+    return true;
+  }
+
+  /* ---------- التشغيل ---------- */
+  function boot() {
+    if (document.getElementById('chopRoot')) return;
+    build();
+    var tries = 0;
+    (function wait() {
+      if (wireNf()) { loadInfo(); return; }
+      if (tries++ > 20) return;
+      setTimeout(wait, 400);
+    })();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 80); });
+  } else {
+    setTimeout(boot, 80);
+  }
+})();
