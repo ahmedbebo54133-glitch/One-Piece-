@@ -1,0 +1,107 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /* هل المستخدم مسجل دخول؟ */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /* هل المستخدم أدمن؟ بنشوف هل ليه مستند في admins */
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    /* ---------- الألعاب والباقات: الكل يقرأ، الأدمن يكتب ---------- */
+    match /games/{gameId} {
+      allow read: if true;
+      allow write: if isAdmin();
+
+      match /packages/{packageId} {
+        allow read: if true;
+        allow write: if isAdmin();
+
+        /* العميل يقدر ينقّص الكمية المتاحة بس، لما يطلب.
+           مش يقدر يزوّدها ولا يلمس أي حقل تاني. */
+        allow update: if isSignedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock'])
+          && request.resource.data.stock is int
+          && request.resource.data.stock >= 0
+          && request.resource.data.stock < resource.data.stock;
+      }
+    }
+
+    /* ---------- بيانات المستخدم: هو بس ---------- */
+    match /users/{uid} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow create: if isSignedIn() && request.auth.uid == uid;
+      allow update: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow delete: if false;
+    }
+
+    /* ---------- ترتيب القراصنة: الكل يقرأ، الأدمن يكتب ---------- */
+    match /leaderboard/{uid} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    /* ---------- الأدمنز: مفيش أي كتابة من الموقع ---------- */
+    match /admins/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    /* ---------- الطلبات ---------- */
+    match /orders/{orderId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.uid == request.auth.uid);
+
+      /* العميل ينشئ طلب جديد بحالة pending بس، والطلب بيخصه هو.
+         (الطلب بقى ممكن يكون فيه أكتر من باقة، فالسعر بقى إجمالي
+          ومينفعش نتحقق منه هنا — الأدمن بيراجع كل طلب بنفسه) */
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending';
+
+      /* تغيير الحالة والتسليم للأدمن بس */
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    /* ---------- الإشعارات: العميل يقرأ بتاعه، الأدمن يكتب ---------- */
+    match /notifications/{id} {
+      allow read: if isSignedIn()
+        && (resource.data.uid == request.auth.uid || resource.data.uid == 'all');
+      allow create: if isAdmin();
+      allow update: if isSignedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow delete: if isAdmin();
+    }
+
+    /* ---------- الإعدادات: الكل يقرأ، الأدمن يكتب ---------- */
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    /* ---------- الكوبونات: المسجل يقرأ (للتحقق وقت الطلب)، الأدمن يكتب ---------- */
+    match /coupons/{code} {
+      allow read: if isSignedIn();
+      allow create, delete: if isAdmin();
+
+      /* الأدمن يعدّل أي حقل. العميل يزوّد usedCount بواحد بس،
+         وبشرط ما يعديش حد الاستخدام. */
+      allow update: if isAdmin()
+        || (isSignedIn()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedCount'])
+            && request.resource.data.usedCount is int
+            && request.resource.data.usedCount == resource.data.usedCount + 1
+            && (!('usageLimit' in resource.data)
+                || resource.data.usageLimit is int && (resource.data.usageLimit < 0
+                    || request.resource.data.usedCount <= resource.data.usageLimit)));
+    }
+  }
+}

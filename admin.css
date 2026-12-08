@@ -1,0 +1,357 @@
+/* ==========================================================
+   admin.css — ستايل لوحة التحكم
+   بيتحمّل بعد style.css فبيستخدم نفس المتغيرات
+   ========================================================== */
+
+.admin-badge {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--gold);
+  border: 1px solid var(--line);
+  background: rgba(232, 193, 90, .07);
+  padding: 7px 13px;
+  border-radius: 999px;
+}
+
+.admin-wrap { padding: 30px 0 70px; }
+
+.admin-gate { text-align: center; padding: 60px 20px; color: var(--muted); }
+.admin-gate h1 { color: var(--text); margin-bottom: 10px; font-size: 26px; }
+.admin-gate p { margin-bottom: 18px; }
+
+.admin-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.admin-top h1 { font-size: 27px; font-weight: 900; }
+.admin-who { display: block; font-size: 12.5px; color: var(--muted); margin-top: 3px; unicode-bidi: isolate; }
+
+.admin-block {
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+  padding: 18px;
+  margin-bottom: 22px;
+  box-shadow: var(--shadow-sm);
+}
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+.block-head h2 { font-size: 18px; font-weight: 900; }
+
+/* ---------- صفحة الألعاب: كروت بدواير ---------- */
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 14px;
+}
+
+.game-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+  padding: 18px 12px 16px;
+  background: linear-gradient(180deg, #0C141F, #0A1119);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--text);
+  text-align: center;
+  transition: border-color .18s var(--ease), transform .18s var(--ease), box-shadow .18s var(--ease);
+}
+.game-card:hover, .game-card:focus-visible {
+  outline: none;
+  border-color: var(--gold);
+  transform: translateY(-3px);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, .5);
+}
+.game-card.is-off { opacity: .55; }
+
+.gc-ring {
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  padding: 3px;
+  background: linear-gradient(135deg, var(--gold-hi), var(--gold-lo));
+  flex: 0 0 auto;
+}
+.gc-ring img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  background: #070D15;
+}
+.gc-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #070D15;
+  font-size: 30px;
+  font-weight: 900;
+  color: var(--gold);
+}
+.gc-name {
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  unicode-bidi: isolate;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* ---------- صفحة اللعبة ---------- */
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: 1px solid var(--line-soft);
+  color: var(--muted);
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-bottom: 18px;
+  transition: color .18s var(--ease), border-color .18s var(--ease);
+}
+.back-btn:hover { color: var(--text); border-color: var(--line); }
+
+.game-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  background: linear-gradient(180deg, #0C141F, #0A1119);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 18px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-sm);
+}
+.hero-ring {
+  width: 94px;
+  height: 94px;
+  border-radius: 50%;
+  padding: 3px;
+  background: linear-gradient(135deg, var(--gold-hi), var(--gold-lo));
+  flex: 0 0 auto;
+}
+.hero-info { flex: 1 1 190px; min-width: 0; }
+.hero-info h2 { font-size: 21px; font-weight: 900; unicode-bidi: isolate; line-height: 1.3; }
+.hero-info p { color: var(--muted); font-size: 13px; margin-top: 5px; unicode-bidi: isolate; }
+.hero-info .pill { display: inline-block; margin-top: 9px; }
+.hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ---------- كروت الباقات ---------- */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  background: #0A1119;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r);
+  padding: 13px;
+}
+.tile.is-off { opacity: .6; }
+.tile-top { display: flex; align-items: center; gap: 11px; }
+.tile-ph {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  border: 1px dashed var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--gold);
+  background: rgba(232, 193, 90, .05);
+  flex: 0 0 auto;
+}
+.tile-meta { min-width: 0; flex: 1; }
+.tile-name { display: block; font-size: 14.5px; font-weight: 900; unicode-bidi: isolate; line-height: 1.35; }
+.tile-desc { display: block; font-size: 12.5px; color: var(--gold-hi); margin-top: 2px; }
+.tile-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+}
+.tile-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+
+.btn-xs { --btn-h: 33px; padding-inline: 11px; font-size: 12.5px; border-radius: 9px; }
+.btn-danger {
+  background: rgba(192, 57, 43, .12);
+  border: 1px solid rgba(192, 57, 43, .45);
+  color: #F0776B;
+}
+.btn-danger:hover { background: rgba(192, 57, 43, .24); }
+
+.pill {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.pill.on { color: #57C98A; background: rgba(87, 201, 138, .1); border: 1px solid rgba(87, 201, 138, .3); }
+.pill.off { color: var(--muted); background: rgba(255, 255, 255, .05); border: 1px solid var(--line-soft); }
+
+.empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+  padding: 26px 10px;
+  border: 1px dashed var(--line-soft);
+  border-radius: var(--r);
+}
+
+/* ---------- المودال ---------- */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(3, 6, 11, .78);
+  backdrop-filter: blur(6px);
+}
+.modal-card {
+  width: 100%;
+  max-width: 520px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 22px;
+  box-shadow: var(--shadow);
+  animation: modalIn .22s var(--ease);
+}
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(14px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.modal-head h3 { font-size: 19px; font-weight: 900; }
+.modal-x {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--line-soft);
+  background: transparent;
+  color: var(--muted);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.modal-x:hover { color: var(--text); border-color: var(--line); }
+
+/* ---------- الحقول ---------- */
+.fld {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 13px;
+}
+.fld input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-soft);
+  background: #070D15;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15px;
+}
+.fld input:focus {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(232, 193, 90, .12);
+}
+.fld-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 14px;
+  align-items: end;
+}
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 46px;
+  margin-bottom: 13px;
+  padding: 0 14px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-soft);
+  background: #070D15;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.switch input { width: 19px; height: 19px; margin: 0; accent-color: var(--gold); }
+
+.form-msg { font-size: 13px; font-weight: 700; margin-top: 2px; }
+.form-msg.is-ok { color: #57C98A; }
+.form-msg.is-error { color: #F0776B; }
+
+.modal-actions { display: flex; gap: 10px; margin-top: 16px; }
+.modal-actions .btn { flex: 1; }
+
+@media (max-width: 560px) {
+  .admin-block { padding: 15px; }
+  .admin-top h1 { font-size: 22px; }
+  .game-grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 11px; }
+  .gc-ring { width: 74px; height: 74px; }
+  .gc-name { font-size: 12.5px; }
+  .game-hero { padding: 15px; gap: 14px; }
+  .hero-ring { width: 76px; height: 76px; }
+  .hero-info h2 { font-size: 18px; }
+  .tiles { grid-template-columns: 1fr; }
+  .fld-row { grid-template-columns: 1fr; }
+  .modal-card { padding: 18px; max-height: 92vh; }
+}

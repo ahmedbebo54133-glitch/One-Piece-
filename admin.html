@@ -593,6 +593,130 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 /* ==========================================================
+   rank-ui.js — بيانات الرتب + مكوّن البرواز
+   مستخدم في: ranks.html, account.html, admin.html, game.html
+   مفيش أي اعتماديات. بيتحمّل قبل سكريبت الصفحة.
+   ========================================================== */
+(function () {
+  "use strict";
+
+  var RANKS = [
+    { name: "قرصان",         min: 0,     color: "#8E9BAA", img: "rk1.png",
+      fw: 0.5942, cx: 0.46990, cy: 0.47650, ar: 0.99739,
+      perks: ["ميزة في الأحداث"] },
+    { name: "قرصان مشهور",   min: 1000,  color: "#63C7B2", img: "rk2.png",
+      fw: 0.5520, cx: 0.48640, cy: 0.47225, ar: 0.97349,
+      perks: ["خصومات بسيطة", "باقات مميزة في الأحداث"] },
+    { name: "قبطان",         min: 5000,  color: "#E8C15A", img: "rk3.png",
+      fw: 0.4782, cx: 0.51600, cy: 0.45365, ar: 1.06585,
+      perks: ["عروض خاصة"] },
+    { name: "أدميرال",       min: 15000, color: "#F0705E", img: "rk4.png",
+      fw: 0.4875, cx: 0.51255, cy: 0.45655, ar: 1.00458,
+      perks: ["أولوية في الخصومات"] },
+    { name: "أسطورة البحار", min: 50000, color: "#B98CF0", img: "rk5.png",
+      fw: 0.4445, cx: 0.49675, cy: 0.45920, ar: 0.93673,
+      perks: ["أولوية في الخصومات والفعاليات", "برواز للاسم"], legend: true }
+  ];
+
+  var CSS =
+    '.rkav{position:relative;display:inline-block;flex:0 0 auto;vertical-align:middle;line-height:0}' +
+    '.rkav-face{position:absolute;border-radius:50%;overflow:hidden;display:flex;' +
+      'align-items:center;justify-content:center;background:rgba(232,193,90,.13);' +
+      'color:#E8C15A;font-weight:900;line-height:1}' +
+    '.rkav-face img{width:100%;height:100%;object-fit:cover;display:block}' +
+    '.rkav-frame{position:absolute;left:0;top:0;height:auto;max-width:none;pointer-events:none;' +
+      'user-select:none;filter:drop-shadow(0 2px 5px rgba(0,0,0,.5))}' +
+    '.rkname{position:relative;display:inline-block;padding:.16em .8em;border-radius:.55em;' +
+      'background:linear-gradient(180deg,#3a0b0b,#12040a);' +
+      'border:1.5px solid #E8C15A;box-shadow:0 0 0 1.5px #7a5410,0 0 14px rgba(185,140,240,.55),inset 0 0 12px rgba(232,193,90,.35);' +
+      'color:#F7DE9A;font-weight:900;text-shadow:0 1px 0 #000,0 0 10px rgba(185,140,240,.8)}';
+
+  function injectCSS() {
+    if (document.getElementById("rkUiCss")) return;
+    var s = document.createElement("style");
+    s.id = "rkUiCss";
+    s.textContent = CSS;
+    document.head.appendChild(s);
+  }
+
+  function num(n) { return (Number(n) || 0).toLocaleString("en-US"); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function idx(xp) {
+    xp = Number(xp) || 0;
+    var i = 0;
+    for (var k = 0; k < RANKS.length; k++) { if (xp >= RANKS[k].min) i = k; }
+    return i;
+  }
+  function nextOf(xp) { var i = idx(xp); return i >= RANKS.length - 1 ? null : RANKS[i + 1]; }
+  function pct(xp) {
+    var i = idx(xp), nx = RANKS[i + 1];
+    if (!nx) return 100;
+    var lo = RANKS[i].min;
+    return Math.max(0, Math.min(100, ((Number(xp) || 0) - lo) / (nx.min - lo) * 100));
+  }
+  /* كل المميزات اللي وصلها لحد الرتبة دي (بتتراكم) */
+  function perksUpTo(i) {
+    var out = [];
+    for (var k = 0; k <= i && k < RANKS.length; k++) out = out.concat(RANKS[k].perks);
+    return out;
+  }
+
+  /* صورة + برواز الرتبة.
+     opts: { xp, frame, photo, name, cls }
+     frame = عرض البرواز الكامل بالبكسل. الصورة بتتحط في الفتحة بالظبط. */
+  function avatar(opts) {
+    opts = opts || {};
+    var frameW = opts.frame || 56;
+    var i = idx(opts.xp), r = RANKS[i];
+    var frameH = frameW / r.ar;
+    var faceD = frameW * r.fw;
+    var faceL = r.cx * frameW - faceD / 2;
+    var faceT = r.cy * frameH - faceD / 2;
+    var ini = String(opts.name || "?").trim().charAt(0).toUpperCase() || "?";
+    var face = opts.photo
+      ? '<img src="' + esc(opts.photo) + '" alt="" referrerpolicy="no-referrer" loading="lazy">'
+      : "<span>" + esc(ini) + "</span>";
+    return '<span class="rkav' + (opts.cls ? " " + opts.cls : "") + '" style="width:' + frameW.toFixed(1) +
+      "px;height:" + frameH.toFixed(1) + 'px">' +
+      '<span class="rkav-face" style="width:' + faceD.toFixed(1) + "px;height:" + faceD.toFixed(1) +
+        "px;left:" + faceL.toFixed(1) + "px;top:" + faceT.toFixed(1) +
+        "px;font-size:" + (faceD * 0.42).toFixed(1) + 'px">' + face + "</span>" +
+      '<img class="rkav-frame" src="' + r.img + '" alt="" aria-hidden="true" style="width:' + frameW.toFixed(1) + 'px">' +
+      "</span>";
+  }
+
+  /* اسم الرتبة: لو أسطورة يتحط في برواز الاسم */
+  function nameHTML(xp, name, cls) {
+    var i = idx(xp);
+    var t = esc(name || "—");
+    return RANKS[i].legend
+      ? '<span class="rkname' + (cls ? " " + cls : "") + '">' + t + "</span>"
+      : '<span class="' + (cls || "") + '">' + t + "</span>";
+  }
+
+  injectCSS();
+
+  window.RANK = {
+    list: RANKS,
+    idx: idx,
+    next: nextOf,
+    pct: pct,
+    perksUpTo: perksUpTo,
+    avatar: avatar,
+    nameHTML: nameHTML,
+    num: num,
+    esc: esc
+  };
+})();
+
+</script>
+<script>
+/* ==========================================================
    ONE PIECE STORE — لوحة التحكم (ملف واحد)
    كل حاجة جوه الملف: الستايل + الإعدادات + الجافاسكريبت
    ========================================================== */
@@ -2255,7 +2379,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="dm-back" data-cs-close></div>
   <div class="dm-card">
     <div class="dm-head"><b>بحث عن عميل</b><button class="dm-x" type="button" data-cs-close>&times;</button></div>
-    <input class="dm-in" id="csInput" type="search" placeholder="الاسم أو الإيميل أو الموبايل أو الـ ID" autocomplete="off">
+    <input class="dm-in" id="csInput" type="search" placeholder="الاسم أو الإيميل أو الموبايل أو الـ ID أو رقم الطلب أو اللعبة" autocomplete="off">
     <p class="dm-msg" id="csMsg"></p>
     <div id="csList" style="margin-top:12px"></div>
   </div>
@@ -2334,20 +2458,31 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     q = (q || "").trim().toLowerCase();
     var list = byId("csList");
     if (!list) return;
+    var ORDS = [];
+    try { ORDS = (window.opAdmin && window.opAdmin.getOrders && window.opAdmin.getOrders()) || []; } catch (e) { ORDS = []; }
     var out = users.filter(function (u) {
       if (!q) return true;
-      return (u.name || "").toLowerCase().indexOf(q) > -1 ||
-             (u.email || "").toLowerCase().indexOf(q) > -1 ||
-             (u.phone || "").indexOf(q) > -1 ||
-             (u.uid || "").toLowerCase().indexOf(q) > -1;
+      if ((u.name || "").toLowerCase().indexOf(q) > -1 ||
+          (u.email || "").toLowerCase().indexOf(q) > -1 ||
+          (u.phone || "").indexOf(q) > -1 ||
+          (u.uid || "").toLowerCase().indexOf(q) > -1) return true;
+      for (var k = 0; k < ORDS.length; k++) {
+        var o = ORDS[k];
+        if (o.uid !== u.uid) continue;
+        if (String(o.id || "").toLowerCase().indexOf(q) > -1) return true;
+        if (String(o.gameName || "").toLowerCase().indexOf(q) > -1) return true;
+      }
+      return false;
     }).sort(function (a, b) { return b.xp - a.xp; }).slice(0, 40);
     if (!out.length) { list.innerHTML = '<p class="cs-empty">مفيش نتايج.</p>'; return; }
     list.innerHTML = out.map(function (u, i) {
       var sub = [u.email, u.phone, RANKS[rankOf(u.xp)], u.xp + " نقطة"].filter(Boolean).join(" • ");
       var ini = String(u.name || u.email || "?").trim().charAt(0).toUpperCase() || "?";
-      var av = '<span class="cs-av">' + (u.photo
-        ? '<img src="' + esc(u.photo) + '" alt="" referrerpolicy="no-referrer">'
-        : esc(ini)) + "</span>";
+      var av = (window.RANK && RANK.avatar)
+        ? RANK.avatar({ xp: u.xp, frame: 46, photo: u.photo, name: u.name || u.email || "?" })
+        : '<span class="cs-av">' + (u.photo
+          ? '<img src="' + esc(u.photo) + '" alt="" referrerpolicy="no-referrer">'
+          : esc(ini)) + "</span>";
       return '<button class="cs-item" type="button" data-i="' + i + '">' + av +
         '<span class="txt"><span class="t">' + esc(u.name || u.email || u.uid) + "</span>" +
         '<span class="s">' + esc(sub) + "</span></span></button>";

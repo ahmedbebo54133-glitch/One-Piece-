@@ -262,6 +262,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .sum b{font-size:16px;font-weight:900;color:var(--gold-hi);unicode-bidi:isolate;text-align:end}
 
 .fld{display:block;font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:14px}
+.id-row{display:flex;gap:9px;align-items:flex-start;margin-bottom:14px}
+.id-row .fld{margin-bottom:0;min-width:0}
+#playerIdWrap{flex:3 1 0}
+#serverWrap{flex:1 1 0}
+#playerId{font-size:16px;font-weight:900;letter-spacing:.5px;height:52px}
+#playerServer{height:52px;text-align:center}
 .f-in{
   display:block;width:100%;margin-top:7px;height:50px;padding:0 14px;
   border-radius:var(--r-sm);border:1px solid var(--line-soft);
@@ -496,16 +502,18 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
 
       <div class="sum"><span class="sum-k">الإجمالي</span><b id="sumTxt">0 ج.م</b></div>
 
-      <label class="fld" id="playerIdWrap">الـ ID بتاعك في اللعبة
-        <input class="f-in" type="text" id="playerId" placeholder="مثال: 123456789" autocomplete="off" inputmode="numeric">
-      </label>
+      <div class="id-row">
+        <label class="fld" id="playerIdWrap">الـ ID بتاعك في اللعبة
+          <input class="f-in" type="text" id="playerId" placeholder="مثال: 123456789" autocomplete="off" inputmode="numeric">
+        </label>
+
+        <label class="fld is-hidden" id="serverWrap">السيرفر
+          <input class="f-in" type="text" id="playerServer" placeholder="2001" autocomplete="off" inputmode="numeric">
+        </label>
+      </div>
 
       <label class="fld" id="userPhoneWrap">رقم موبايلك (واتساب)
         <input class="f-in" type="tel" id="userPhone" placeholder="01xxxxxxxxx" autocomplete="tel" inputmode="tel" maxlength="20">
-      </label>
-
-      <label class="fld is-hidden" id="serverWrap">السيرفر (Server)
-        <input class="f-in" type="text" id="playerServer" placeholder="مثال: 2001" autocomplete="off" inputmode="numeric">
       </label>
       <p class="saved-hint is-hidden" id="savedHint">بنستخدم بياناتك المحفوظة من طلبك السابق — عدّلها لو محتاج.</p>
 
