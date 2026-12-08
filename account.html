@@ -102,12 +102,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .tab.is-active{background:rgba(232,193,90,.14);color:var(--gold)}
 .auth-form{display:grid;gap:11px}
 .auth-form label{display:block;font-size:12px;font-weight:800;color:var(--muted)}
-.auth-form input{
+.auth-form input,.auth-form select{
   width:100%;height:46px;margin-top:6px;padding:0 13px;
   background:rgba(0,0,0,.32);border:1px solid var(--line-soft);border-radius:12px;
   color:var(--text);font:inherit;font-size:14.5px;font-weight:600;transition:.18s var(--ease);
 }
-.auth-form input:focus{outline:none;border-color:rgba(232,193,90,.5);box-shadow:0 0 0 3px rgba(232,193,90,.1)}
+.auth-form input:focus,.auth-form select:focus{outline:none;border-color:rgba(232,193,90,.5);box-shadow:0 0 0 3px rgba(232,193,90,.1)}
+.auth-form select{-webkit-appearance:none;appearance:none;padding-left:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E8C15A' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 13px center;background-size:15px}
 .form-msg{font-size:12.5px;min-height:17px;color:var(--muted)}
 .form-msg.is-error{color:var(--red)}
 .form-msg.is-ok{color:var(--green)}
@@ -117,7 +118,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .auth-alt::before,.auth-alt::after{content:"";height:1px;background:var(--line-soft);flex:1}
 
 /* ===== الملف ===== */
-.profile-hero{padding:16px;margin-bottom:16px;overflow:hidden}
+.profile-hero{padding:16px;margin-bottom:16px;overflow:hidden;position:relative}
+.ph-top{padding-left:46px}
 .ph-top{display:flex;align-items:center;gap:12px}
 .avatar{
   width:54px;height:54px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;
@@ -136,6 +138,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .stat b{display:block;font-size:19px;font-weight:900;color:var(--gold);line-height:1.25}
 .stat span{font-size:10.5px;color:var(--muted);font-weight:800}
 .rank-card{margin-top:14px;padding:14px 16px}
+.rk-inline{margin-top:15px;padding-top:14px;border-top:1px solid var(--line-soft)}
 .rk-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .rk-pill{font-size:12px;font-weight:900;padding:5px 12px;border-radius:999px;border:1px solid currentColor;letter-spacing:.2px}
 .rk-xp{font-size:13px;font-weight:900;color:var(--gold)}
@@ -144,7 +147,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .rk-next{font-size:11.5px;color:var(--muted);font-weight:800;margin-top:8px}
 
 /* ===== القسم ===== */
-.sec-head{display:flex;align-items:center;gap:8px;margin:0 3px 10px}
+.sec-head{display:flex;align-items:center;gap:8px;margin:16px 3px 10px}
+.sec-link{margin-right:auto;font-size:11.5px;font-weight:900;color:var(--gold);background:rgba(232,193,90,.08);border:1px solid rgba(232,193,90,.28);padding:4px 12px;border-radius:99px}
+.info-card{padding:2px 16px;margin-bottom:16px}
+.info-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line-soft)}
+.info-row:last-child{border-bottom:0}
+.info-k{font-size:12px;font-weight:800;color:var(--muted)}
+.info-v{font-size:13.5px;font-weight:800;color:var(--text);unicode-bidi:plaintext;text-align:left}
+.info-v.is-empty{color:#5E6B7A;font-weight:700}
 .sec-head h2{font-size:15.5px;font-weight:900}
 .sec-head .count{font-size:11px;font-weight:900;color:var(--gold);background:rgba(232,193,90,.1);border:1px solid rgba(232,193,90,.2);padding:0 8px;border-radius:99px}
 
@@ -238,14 +248,40 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* ===== إضافات الحساب ===== */
 .ph-btns{display:flex;gap:6px;flex:0 0 auto}
+.profile-hero .ph-btns{position:absolute;top:13px;left:13px;z-index:3}
 .ph-btns .btn{padding-inline:11px}
 .su-photo-btn{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:12px;font-weight:800;color:var(--muted)}
+.auth-form label.su-photo-btn{display:flex;align-items:center;gap:11px}
 .su-photo-prev{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:19px;font-weight:900;color:#12100A;background:linear-gradient(160deg,var(--gold-hi),var(--gold) 55%,var(--gold-lo));overflow:hidden;flex:0 0 auto}
 .su-photo-prev img{width:100%;height:100%;object-fit:cover}
 .su-two{display:grid;grid-template-columns:1.6fr 1fr;gap:8px}
 .auth-form small{font-weight:700;color:#5E6B7A;font-size:10.5px}
-.rk-more{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;height:38px;border-radius:11px;font-size:12px;font-weight:900;color:var(--gold-hi);border:1px solid rgba(232,193,90,.32);background:rgba(232,193,90,.07)}
+.rk-more{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:12px;height:38px;width:100%;border-radius:11px;font-size:12px;font-weight:900;color:var(--gold-hi);border:1px solid rgba(232,193,90,.32);background:rgba(232,193,90,.07)}
 .rk-more:hover{background:rgba(232,193,90,.14)}
+.ph-menu-wrap{position:relative}
+.ph-gear{width:34px;height:34px;padding:0;display:grid;place-items:center}
+.ph-gear svg{width:17px;height:17px}
+.ph-menu{position:absolute;top:calc(100% + 6px);left:0;min-width:160px;background:#0d1522;
+  border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:5px;z-index:70;
+  box-shadow:0 14px 34px rgba(0,0,0,.6)}
+.ph-menu button{display:block;width:100%;text-align:right;padding:10px 11px;border-radius:9px;
+  font-size:12.5px;font-weight:800;color:#E7EDF5;background:none;border:0}
+.ph-menu button:hover{background:rgba(255,255,255,.07)}
+.rk-modal{max-height:82vh;overflow:auto;width:100%;max-width:430px}
+.rk-ladder{display:grid;gap:9px;margin-top:12px}
+.ld{display:flex;gap:11px;align-items:flex-start;padding:11px;border-radius:14px;
+  background:rgba(255,255,255,.03);border:1px solid var(--line-soft)}
+.ld.is-on{border-color:rgba(232,193,90,.5);background:rgba(232,193,90,.08)}
+.ld-body{flex:1 1 auto;min-width:0}
+.ld-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ld-name{font-size:14px;font-weight:900}
+.ld-min{font-size:11px;font-weight:800;color:var(--muted)}
+.ld-perks{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.pk{font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;
+  background:rgba(255,255,255,.05);border:1px solid var(--line-soft);color:#CBD5E1}
+.pk.new{color:var(--gold-hi);border-color:rgba(232,193,90,.4);background:rgba(232,193,90,.1)}
+.ed-row{display:flex;gap:9px}
+.ed-row label{flex:1 1 0;min-width:0}
 
 /* ===== المودال ===== */
 .modal{position:fixed;inset:0;z-index:90;background:rgba(3,6,10,.86);display:grid;place-items:center;padding:18px;animation:fade .18s var(--ease)}
@@ -347,21 +383,13 @@ body{padding-bottom:86px}
         <label>رقم التليفون
           <input type="tel" id="signupPhone" autocomplete="tel" inputmode="tel" placeholder="01xxxxxxxxx" required>
         </label>
-        <label>الجنسية
-          <input type="text" id="signupNat" list="natList" placeholder="مصري">
+        <label>النوع
+          <select id="signupGender">
+            <option value="">اختر</option>
+            <option value="ذكر">ذكر</option>
+            <option value="أنثى">أنثى</option>
+          </select>
         </label>
-        <datalist id="natList">
-          <option value="مصري"></option><option value="سعودي"></option>
-          <option value="إماراتي"></option><option value="كويتي"></option>
-          <option value="قطري"></option><option value="بحريني"></option>
-          <option value="عماني"></option><option value="أردني"></option>
-          <option value="لبناني"></option><option value="سوري"></option>
-          <option value="عراقي"></option><option value="فلسطيني"></option>
-          <option value="يمني"></option><option value="سوداني"></option>
-          <option value="ليبي"></option><option value="تونسي"></option>
-          <option value="جزائري"></option><option value="مغربي"></option>
-          <option value="موريتاني"></option><option value="صومالي"></option>
-        </datalist>
         <label>كلمة المرور
           <input type="password" id="signupPassword" autocomplete="new-password" required>
         </label>
@@ -399,9 +427,10 @@ body{padding-bottom:86px}
             <p id="pEmail">—</p>
             <span class="ph-since hidden" id="pSince"></span>
           </div>
-          <div class="ph-btns">
-            <button class="btn btn-ghost btn-sm" id="editBtn" type="button">تعديل</button>
-            <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">خروج</button>
+          <div class="ph-btns ph-menu-wrap">
+            <button class="btn btn-ghost btn-sm ph-gear" id="gearBtn" type="button" aria-label="الإعدادات">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
           </div>
         </div>
         <div class="stats">
@@ -409,16 +438,17 @@ body{padding-bottom:86px}
           <div class="stat"><b id="stActive">0</b><span>قيد التنفيذ</span></div>
           <div class="stat"><b id="stDone">0</b><span>تم التسليم</span></div>
         </div>
-      </div>
 
-      <div class="card rank-card" id="rankCard">
-        <div class="rk-row">
-          <span class="rk-pill" id="rkPill">قرصان</span>
-          <span class="rk-xp" id="rkXp">0 نقطة</span>
+        <div class="rk-inline" id="rankCard">
+          <div class="rk-row">
+            <span class="rk-pill" id="rkPill">قرصان</span>
+            <span class="rk-xp" id="rkXp">0 نقطة</span>
+          </div>
+          <div class="rk-bar"><i id="rkBar" style="width:0%"></i></div>
+          <p class="rk-next" id="rkNext"></p>
         </div>
-        <div class="rk-bar"><i id="rkBar" style="width:0%"></i></div>
-        <p class="rk-next" id="rkNext"></p>
-        <a class="rk-more" href="ranks.html">عرض المزيد ‹</a>
+
+        <button class="rk-more" id="rkMoreBtn" type="button">عرض المزيد ‹</button>
       </div>
 
       <div class="sec-head">
@@ -447,6 +477,29 @@ body{padding-bottom:86px}
 
   </div>
 
+<!-- ===== قائمة الترس ===== -->
+<div class="modal hidden" id="gearMenu">
+  <div class="modal-card" style="max-width:330px">
+    <h3>الإعدادات</h3>
+    <div class="modal-actions" style="flex-direction:column;gap:8px;margin-top:14px">
+      <button class="btn btn-ghost" type="button" id="editBtn">تعديل</button>
+      <button class="btn btn-ghost" type="button" id="logoutBtn">تسجيل الخروج</button>
+      <button class="btn btn-gold" type="button" id="gearClose">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== المستويات والمميزات ===== -->
+<div class="modal hidden" id="rankModal">
+  <div class="modal-card rk-modal">
+    <h3>المستويات والمميزات</h3>
+    <div class="rk-ladder" id="rkLadder"></div>
+    <div class="modal-actions">
+      <button class="btn btn-gold" type="button" id="rkClose">تمام</button>
+    </div>
+  </div>
+</div>
+
 <!-- ===== تعديل الحساب ===== -->
 <div class="modal hidden" id="editModal">
   <div class="modal-card">
@@ -455,6 +508,29 @@ body{padding-bottom:86px}
       <label>الاسم
         <input type="text" id="edName" autocomplete="name">
       </label>
+      <label class="su-photo-btn" for="edPhoto" style="margin-bottom:12px">
+        <span class="su-photo-prev" id="edPhotoPrev">؟</span>
+        <span>صورة الحساب <small>(اختياري)</small></span>
+      </label>
+      <input type="file" id="edPhoto" accept="image/*" hidden>
+      <label>رقم الموبايل
+        <input type="tel" id="edPhone" placeholder="01xxxxxxxxx" inputmode="tel" maxlength="20">
+      </label>
+      <label>النوع
+        <select id="edGender">
+          <option value="">اختر</option>
+          <option value="ذكر">ذكر</option>
+          <option value="أنثى">أنثى</option>
+        </select>
+      </label>
+      <div class="ed-row">
+        <label>ID اللعبة
+          <input type="text" id="edGameId" inputmode="numeric" placeholder="123456789">
+        </label>
+        <label>السيرفر
+          <input type="text" id="edServer" inputmode="numeric" placeholder="2001">
+        </label>
+      </div>
       <label>كلمة مرور جديدة <small>(سيبها فاضية لو مش عايز تغيّرها)</small>
         <input type="password" id="edPass" autocomplete="new-password">
       </label>
@@ -837,7 +913,7 @@ body{padding-bottom:86px}
     var name = $("signupName").value.trim();
     var email = $("signupEmail").value.trim();
     var phone = $("signupPhone").value.trim();
-    var nat = $("signupNat").value.trim();
+    var gen = $("signupGender").value;
     var pass = $("signupPassword").value;
     var pass2 = $("signupPassword2").value;
     var gid = $("signupGameId").value.trim();
@@ -850,7 +926,7 @@ body{padding-bottom:86px}
     showMsg(signupMsg, "بننشئ حسابك...", "");
     auth.createUserWithEmailAndPassword(email, pass)
       .then(function(cred){
-        var extra = { phone: phone, nationality: nat, gameId: gid, gameServer: gs };
+        var extra = { phone: phone, gender: gen, gameId: gid, gameServer: gs };
         if (suPhotoData) extra.photo = suPhotoData;
         return cred.user.updateProfile({ displayName: name })
           .then(function(){ return ensureUserDoc(cred.user, name, extra); });
@@ -859,7 +935,66 @@ body{padding-bottom:86px}
       .finally(function(){ btn.disabled = false; });
   });
 
-  $("logoutBtn").addEventListener("click", function(){ auth.signOut(); });
+  /* ===== قائمة الترس ===== */
+  var gearBtn = $("gearBtn"), gearMenu = $("gearMenu");
+  function closeGear(){ if (gearMenu) gearMenu.classList.add("hidden"); }
+  if (gearBtn && gearMenu) {
+    gearBtn.addEventListener("click", function(){ gearMenu.classList.remove("hidden"); });
+    if ($("gearClose")) $("gearClose").addEventListener("click", closeGear);
+    gearMenu.addEventListener("click", function(e){ if (e.target === gearMenu) closeGear(); });
+  }
+
+  /* ===== نافذة المستويات والمميزات ===== */
+  var rkModal = $("rankModal"), rkLadder = $("rkLadder"), rkMoreBtn = $("rkMoreBtn");
+  function buildRankLadder(){
+    if (!rkLadder || !window.RANK) return;
+    var R = window.RANK, i = R.idx(curXp || 0);
+    rkLadder.innerHTML = R.list.map(function(r, ix){
+      var isOn = ix === i;
+      var before = ix > 0 ? R.perksUpTo(ix - 1).length : 0;
+      var mine = R.perksUpTo(ix);
+      return '<div class="ld' + (isOn ? ' is-on' : '') + '">' +
+        R.avatar({ xp: r.min, frame: 46 }) +
+        '<div class="ld-body">' +
+          '<div class="ld-top"><span class="ld-name" style="color:' + r.color + '">' + R.esc(r.name) + '</span>' +
+          '<span class="ld-min">' + R.num(r.min) + ' نقطة</span></div>' +
+          '<div class="ld-perks">' + mine.map(function(p, k){
+            return '<span class="pk' + (k >= before ? ' new' : '') + '">' + R.esc(p) + '</span>';
+          }).join('') + '</div>' +
+        '</div></div>';
+    }).join('');
+  }
+  if (rkMoreBtn) rkMoreBtn.addEventListener("click", function(){
+    buildRankLadder();
+    rkModal.classList.remove("hidden");
+  });
+  if ($("rkClose")) $("rkClose").addEventListener("click", function(){ rkModal.classList.add("hidden"); });
+  if (rkModal) rkModal.addEventListener("click", function(e){ if (e.target === rkModal) rkModal.classList.add("hidden"); });
+
+  /* ===== صورة الحساب في التعديل ===== */
+  var edPhotoData = "";
+  var edPhotoInput = $("edPhoto");
+  if (edPhotoInput) edPhotoInput.addEventListener("change", function(){
+    var f = edPhotoInput.files && edPhotoInput.files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function(){
+      var im = new Image();
+      im.onload = function(){
+        var S = 240, c = document.createElement("canvas"), ctx = c.getContext("2d");
+        var side = Math.min(im.width, im.height);
+        c.width = S; c.height = S;
+        ctx.drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, S, S);
+        edPhotoData = c.toDataURL("image/jpeg", 0.82);
+        var pv = $("edPhotoPrev");
+        if (pv) pv.innerHTML = '<img src="' + edPhotoData + '" alt="">';
+      };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+  });
+
+  $("logoutBtn").addEventListener("click", function(){ closeGear(); auth.signOut(); });
   /* ===== تعديل الحساب ===== */
   var editModal = $("editModal"), edMsg = $("edMsg");
 
@@ -869,10 +1004,23 @@ body{padding-bottom:86px}
     $("edName").value = $("pName").textContent || "";
     $("edPass").value = "";
     $("edPass2").value = "";
+    $("edPhone").value = ""; $("edGender").value = ""; $("edGameId").value = ""; $("edServer").value = "";
+    edPhotoData = curPhoto || "";
+    var pv = $("edPhotoPrev");
+    if (pv) pv.innerHTML = edPhotoData ? '<img src="' + edPhotoData + '" alt="">' : "؟";
     showMsg(edMsg, "", "");
     editModal.classList.remove("hidden");
+    db.collection("users").doc(u.uid).get().then(function(snap){
+      var v = snap.exists ? (snap.data() || {}) : {};
+      $("edPhone").value = v.phone || "";
+      $("edGender").value = v.gender || "";
+      $("edGameId").value = v.gameId || "";
+      $("edServer").value = v.gameServer || "";
+      if (v.photo) { edPhotoData = v.photo; if (pv) pv.innerHTML = '<img src="' + v.photo + '" alt="">'; }
+    }).catch(function(){});
   }
-  $("editBtn").addEventListener("click", openEdit);
+  $("editBtn").addEventListener("click", function(){ closeGear(); openEdit(); });
+  if ($("editBtn2")) $("editBtn2").addEventListener("click", function(){ openEdit(); });
   $("edCancel").addEventListener("click", function(){ editModal.classList.add("hidden"); });
   editModal.addEventListener("click", function(e){ if (e.target === editModal) editModal.classList.add("hidden"); });
 
@@ -893,9 +1041,18 @@ body{padding-bottom:86px}
     if (nm !== (u.displayName || "")) chain = chain.then(function(){ return u.updateProfile({ displayName: nm }); });
     if (p1) chain = chain.then(function(){ return u.updatePassword(p1); });
     chain.then(function(){
-      return db.collection("users").doc(u.uid).set({ name: nm }, { merge: true });
+      return db.collection("users").doc(u.uid).set({
+        name: nm,
+        phone: $("edPhone").value.trim(),
+        gender: $("edGender").value,
+        gameId: $("edGameId").value.trim(),
+        gameServer: $("edServer").value.trim(),
+        photo: edPhotoData || ""
+      }, { merge: true });
     }).then(function(){
       $("pName").textContent = nm;
+      fillInfo({ phone: $("edPhone").value.trim(), gender: $("edGender").value, gameId: $("edGameId").value.trim(), gameServer: $("edServer").value.trim() });
+      curPhoto = edPhotoData || "";
       var av = $("avatar");
       if (window.RANK && av) av.innerHTML = RANK.avatar({ xp: curXp, frame: 84, photo: curPhoto, name: nm });
       showMsg(edMsg, "تم الحفظ ✓", "");
@@ -1207,6 +1364,16 @@ body{padding-bottom:86px}
   var authCard = $("authCard");
   var profileWrap = $("profileWrap");
 
+  function fillInfo(d){
+    var map = { infoPhone: d.phone, infoGender: d.gender, infoGameId: d.gameId, infoServer: d.gameServer };
+    for (var id in map){
+      var el = $(id); if (!el) continue;
+      var v = (map[id] || "").toString().trim();
+      el.textContent = v || "غير محدد";
+      el.classList.toggle("is-empty", !v);
+    }
+  }
+
   auth.onAuthStateChanged(function(user){
     if (user){
       ensureUserDoc(user);
@@ -1227,6 +1394,7 @@ body{padding-bottom:86px}
         paintRank(xp);
         paintAvatar(xp, d.photo || user.photoURL || "", shownName);
         $("pName").textContent = shownName;
+        fillInfo(d);
       }).catch(function(){ paintRank(0); });
 
       authCard.classList.add("hidden");

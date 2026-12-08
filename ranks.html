@@ -179,28 +179,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 <main class="wrap">
 
-  <section class="card" id="meCard" hidden>
-    <div class="me-top">
-      <span id="meAv"></span>
-      <div class="me-info">
-        <div class="me-name" id="meName">—</div>
-        <div class="me-sub">
-          <span class="rkf lg" id="mePill"><span>قرصان</span></span>
-          <span class="pill" id="mePts" style="color:#8E9BAA"></span>
-        </div>
-      </div>
-      <div class="me-pos"><span id="mePos">#—</span><small>مركزك</small></div>
-    </div>
-    <div class="bar"><i id="meBar"></i></div>
-    <p class="me-next" id="meNext">—</p>
-    <button class="more" id="moreBtn" type="button">
-      <span id="moreTxt">عرض المزيد</span>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-    </button>
-  </section>
-
-  <section class="ladder" id="ladder" hidden></section>
-
   <section class="board">
     <div class="board-head">
       <h2>ترتيب القراصنة</h2>
@@ -352,45 +330,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
   function paintBanner(xp) {}
 
-  function paintMe() {
-    if (!uid) { $("meCard").hidden = true; return; }
-    $("meCard").hidden = false;
-    var i = R.idx(meXp), r = R.list[i];
-    var mine = null;
-    for (var j = 0; j < rows.length; j++) { if (rows[j].uid === uid) { mine = rows[j]; break; } }
+  function paintMe() {}
 
-    $("meAv").innerHTML = R.avatar({ xp: meXp, frame: 96, photo: (me && me.photo) || "", name: (me && me.name) || "?" });
-    $("meName").innerHTML = '<span class="nmf lg"><b>' + R.esc((me && me.name) || "قرصان") + '</b></span>';
-    $("mePill").firstChild.textContent = r.name;
-    $("mePts").textContent = R.num(meXp) + " نقطة";
-    $("mePos").textContent = mine ? ("#" + mine.pos) : (meXp > 0 ? "خارج 100" : "#—");
-
-    var nx = R.next(meXp);
-    $("meBar").style.width = R.pct(meXp).toFixed(1) + "%";
-    if (!nx) {
-      $("meNext").innerHTML = "وصلت لأعلى رتبة في البحر 🏴‍☠️ — خدت كل المميزات.";
-    } else {
-      $("meNext").innerHTML = "باقي <b>" + R.num(nx.min - meXp) + "</b> نقطة على <b>" + R.esc(nx.name) +
-        "</b> · وهتاخد " + nx.perks.map(function (x) { return "<b>" + R.esc(x) + "</b>"; }).join(" + ");
-    }
-  }
-
-  function buildLadder() {
-    $("ladder").innerHTML = R.list.map(function (r, i) {
-      var isOn = (i === R.idx(meXp)) && !!uid;
-      var before = i > 0 ? R.perksUpTo(i - 1).length : 0;
-      var mine = R.perksUpTo(i);
-      return '<div class="ld' + (isOn ? " is-on" : "") + '">' +
-        R.avatar({ xp: r.min, frame: 54 }) +
-        '<div class="ld-body">' +
-          '<div class="ld-top"><span class="ld-name" style="color:' + r.color + '">' + R.esc(r.name) + '</span>' +
-            '<span class="ld-min">' + R.num(r.min) + ' نقطة</span></div>' +
-          '<div class="ld-perks">' + mine.map(function (p, k) {
-            return '<span class="pk' + (k >= before ? " new" : "") + '">' + R.esc(p) + '</span>';
-          }).join("") + '</div>' +
-        '</div></div>';
-    }).join("");
-  }
+  function buildLadder() {}
 
   function paintList() {
     var host = $("list");
@@ -414,12 +356,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     }).join("");
   }
 
-  $("moreBtn").addEventListener("click", function () {
-    open = !open;
-    $("ladder").hidden = !open;
-    $("moreBtn").classList.toggle("is-open", open);
-    $("moreTxt").textContent = open ? "إخفاء" : "عرض المزيد";
-  });
 
   function boot() {
     if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
