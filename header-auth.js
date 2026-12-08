@@ -54,16 +54,23 @@
     }
 
     const name = user.displayName || (user.email || "").split("@")[0] || "";
-    if (user.photoURL) {
-      img.src = user.photoURL;
-      img.alt = name;
-      img.classList.remove("is-hidden");
-      letter.classList.add("is-hidden");
-    } else {
-      letter.textContent = name.charAt(0).toUpperCase() || "؟";
-      letter.classList.remove("is-hidden");
-      img.classList.add("is-hidden");
+    function paint(photo) {
+      if (photo) {
+        img.src = photo;
+        img.alt = name;
+        img.classList.remove("is-hidden");
+        letter.classList.add("is-hidden");
+      } else {
+        letter.textContent = name.charAt(0).toUpperCase() || "؟";
+        letter.classList.remove("is-hidden");
+        img.classList.add("is-hidden");
+      }
     }
+    paint(user.photoURL || "");
+    firebase.firestore().collection("users").doc(user.uid).get().then(function (snap) {
+      const d = snap.exists ? (snap.data() || {}) : {};
+      paint(d.photo || user.photoURL || "");
+    }).catch(function () {});
 
     loginBtn.classList.add("is-hidden");
     userBtn.classList.remove("is-hidden");

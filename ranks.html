@@ -56,32 +56,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .hdr-lnk{font-size:12.5px;font-weight:800;color:var(--muted);padding:8px 12px;border-radius:999px;
   border:1px solid var(--line-soft);transition:.18s}
 .hdr-lnk:hover{color:var(--gold-hi);border-color:rgba(232,193,90,.4)}
-.bn-wrap{margin-top:14px}
-.bn{position:relative;width:100%;max-width:640px;margin-inline:auto;aspect-ratio:1280/853;border-radius:18px;overflow:hidden;
-  container-type:inline-size;
-  background:url(rank-banner.jpg) center/cover no-repeat;
-  border:1px solid rgba(232,193,90,.22);
-  box-shadow:0 20px 46px rgba(0,0,0,.55),inset 0 0 60px rgba(0,0,0,.35)}
-.bn-name{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:56%;text-align:center}
-.bn-name span{display:block;font-size:7.2cqw;font-weight:900;color:#F7DE9A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 #2a1a00,0 0 16px rgba(232,193,90,.85),0 0 40px rgba(232,193,90,.5)}
-.bn-plate{position:absolute;left:49.84%;top:82.4%;transform:translate(-50%,-50%);
-  width:34.6%;display:flex;align-items:center;justify-content:center;text-align:center}
-.bn-plate span{
-  font-size:4.6cqw;font-weight:900;line-height:1.15;letter-spacing:.3px;
-  color:#F7DE9A;
-  text-shadow:0 2px 0 rgba(60,6,6,.9),0 0 14px rgba(232,193,90,.65),0 0 30px rgba(232,193,90,.35);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%
-}
-.bn.is-legend .bn-plate span{
-  color:#fff; text-shadow:0 2px 0 rgba(30,0,50,.95),0 0 16px rgba(185,140,240,.95),0 0 36px rgba(185,140,240,.6)
-}
-.bn-cta[hidden]{display:none}
-.bn-cta{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  background:rgba(4,6,10,.45);backdrop-filter:blur(2px)}
-.bn-cta a{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 24px;
-  border-radius:999px;font-weight:900;font-size:14px;color:#1a1205;
-  background:linear-gradient(180deg,#F7DE9A,#E8C15A 55%,#C79A34);
-  box-shadow:0 10px 24px rgba(232,193,90,.35)}
 .card{margin-top:16px;border-radius:var(--r-lg);padding:16px;
   background:linear-gradient(180deg,rgba(17,28,42,.92),rgba(13,21,32,.92));
   border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.35)}
@@ -124,22 +98,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .board-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
 .board-head h2{font-size:17px;font-weight:900}
 .board-head span{font-size:11.5px;font-weight:800;color:var(--muted)}
-.nmf{display:inline-flex;align-items:center;justify-content:center;max-width:100%;
-  aspect-ratio:770/215;padding:0 22px;border-radius:6px;
-  background:url(rank-banner.jpg) no-repeat;
-  background-size:166.2% auto;background-position:58.8% 49.4%}
-.nmf b{display:block;font-size:14.5px;font-weight:900;color:#F7DE9A;white-space:nowrap;
-  overflow:hidden;text-overflow:ellipsis;max-width:100%;
-  text-shadow:0 2px 0 #2a1a00,0 0 12px rgba(232,193,90,.7)}
-.nmf.lg{padding:0 30px}
+.nmf{display:inline-flex;align-items:center;justify-content:flex-start;max-width:100%;min-width:0}
+.nmf b{display:block;font-size:15px;font-weight:900;color:#E9EEF5;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.nmf.legend b{color:#63D7FF;
+  text-shadow:0 0 10px rgba(99,215,255,.9),0 0 26px rgba(56,150,255,.6),0 0 48px rgba(56,150,255,.35)}
+.nmf.lg{padding:0}
 .nmf.lg b{font-size:19px}
-.rkf{display:inline-flex;align-items:center;justify-content:center;
-  aspect-ratio:504/144;padding:0 18px;border-radius:6px;
-  background:url(rank-banner.jpg) no-repeat;
-  background-size:254% auto;background-position:48.7% 90.7%}
-.rkf span{font-size:10.5px;font-weight:900;white-space:nowrap;color:#F7DE9A;
-  text-shadow:0 1px 0 rgba(60,6,6,.9),0 0 10px rgba(232,193,90,.55)}
-.rkf.lg{padding:0 24px}
+.rkf{display:inline-flex;align-items:center;justify-content:center}
+.rkf span{font-size:10.5px;font-weight:900;white-space:nowrap;color:#9FB0C2}
+.rkf.legend span{color:#FF5A4E;
+  text-shadow:0 0 8px rgba(255,90,78,.75),0 0 20px rgba(255,60,40,.45)}
 .rkf.lg span{font-size:12.5px}
 .list{display:flex;flex-direction:column;gap:8px}
 .row{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:15px;
@@ -348,8 +317,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       return '<div class="row' + (isMe ? " is-me" : "") + '">' +
         '<span class="pos ' + cls + '">' + r.pos + '</span>' +
         R.avatar({ xp: r.xp, frame: 46, photo: r.photo, name: r.name }) +
-        '<span class="nm"><span class="nmf"><b>' + R.esc(r.name) + '</b></span>' +
-          '<span class="tags"><span class="rkf"><span>' + R.esc(rk.name) + '</span></span>' +
+        '<span class="nm"><span class="nmf' + (rk.legend ? " legend" : "") + '"><b>' + R.esc(r.name) + '</b></span>' +
+          '<span class="tags"><span class="rkf' + (rk.legend ? " legend" : "") + '"><span>' + R.esc(rk.name) + '</span></span>' +
           (isMe ? '<span class="you">أنت</span>' : "") + '</span></span>' +
         '<span class="xp">' + R.num(r.xp) + '</span>' +
         '</div>';

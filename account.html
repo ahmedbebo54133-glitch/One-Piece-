@@ -267,7 +267,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .ph-menu button{display:block;width:100%;text-align:right;padding:10px 11px;border-radius:9px;
   font-size:12.5px;font-weight:800;color:#E7EDF5;background:none;border:0}
 .ph-menu button:hover{background:rgba(255,255,255,.07)}
-.rk-modal{max-height:82vh;overflow:auto;width:100%;max-width:430px}
+.rk-modal{max-height:none;overflow:visible;width:100%;max-width:430px}
 .rk-ladder{display:grid;gap:9px;margin-top:12px}
 .ld{display:flex;gap:11px;align-items:flex-start;padding:11px;border-radius:14px;
   background:rgba(255,255,255,.03);border:1px solid var(--line-soft)}
@@ -284,9 +284,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .ed-row label{flex:1 1 0;min-width:0}
 
 /* ===== المودال ===== */
-.modal{position:fixed;inset:0;z-index:90;background:rgba(3,6,10,.86);display:grid;place-items:center;padding:18px;animation:fade .18s var(--ease)}
+.modal{position:fixed;inset:0;z-index:90;background:rgba(3,6,10,.86);display:grid;justify-items:center;align-items:start;padding:18px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;animation:fade .18s var(--ease)}
 .modal-card{
-  width:100%;max-width:360px;padding:20px;
+  width:100%;max-width:360px;padding:20px;margin:auto;
   background:linear-gradient(180deg,var(--surface-2),var(--surface));
   border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);
   animation:pop .22s var(--ease);

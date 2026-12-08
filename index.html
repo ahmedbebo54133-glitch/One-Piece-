@@ -438,13 +438,20 @@ ul,ol{list-style:none}
         return;
       }
       var name = u.displayName || (u.email || "").split("@")[0] || "";
-      if (u.photoURL) {
-        img.src = u.photoURL; img.alt = name;
-        img.classList.remove("is-hidden"); letter.classList.add("is-hidden");
-      } else {
-        letter.textContent = name.charAt(0).toUpperCase() || "؟";
-        letter.classList.remove("is-hidden"); img.classList.add("is-hidden");
+      function paintHdr(photo) {
+        if (photo) {
+          img.src = photo; img.alt = name;
+          img.classList.remove("is-hidden"); letter.classList.add("is-hidden");
+        } else {
+          letter.textContent = name.charAt(0).toUpperCase() || "؟";
+          letter.classList.remove("is-hidden"); img.classList.add("is-hidden");
+        }
       }
+      paintHdr(u.photoURL || "");
+      db.collection("users").doc(u.uid).get().then(function (snap) {
+        var d = snap.exists ? (snap.data() || {}) : {};
+        paintHdr(d.photo || u.photoURL || "");
+      }).catch(function () {});
       loginBtn.classList.add("is-hidden");
       userBtn.classList.remove("is-hidden");
       checkAdmin(u);
