@@ -31,7 +31,7 @@ module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
+  if (req.method !== 'POST') return res.status(200).json({ ok: true, v: 4, hasKey: !!process.env.GEMINI_API_KEY });
   const key = process.env.GEMINI_API_KEY;
   if (!key) return res.status(503).json({ error: 'no_key' });
   let b = req.body;
@@ -40,20 +40,30 @@ module.exports = async function handler(req, res) {
   if (!q) return res.status(400).json({ error: 'empty' });
   const ctx = String((b && b.ctx) || '').slice(0, 6000).trim();
   const sys = BASE + '\n\nمعلومات المتجر (دي الحقيقة الوحيدة اللي تعتمد عليها):\n' + (ctx || 'لسه مفيش معلومات. وجّه العميل لواتساب.');
-  const body = JSON.stringify({
-    systemInstruction: { parts: [{ text: sys }] },
-    contents: buildContents(q, b && b.hist),
-    generationConfig: { temperature: 0.75, maxOutputTokens: 320 }
-  });
-  for (const m of ['gemini-2.0-flash', 'gemini-flash-latest']) {
-    try {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + key, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
-      if (!r.ok) continue;
-      const d = await r.json();
-      const c = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
-      const a = c.map(function (p) { return p.text || ''; }).join('').trim();
-      if (a) return res.status(200).json({ answer: a, model: m });
-    } catch (e) {}
+  const CFGS = [
+    { temperature: 0.75, maxOutputTokens: 400, thinkingConfig: { thinkingBudget: 0 } },
+    { temperature: 0.75, maxOutputTokens: 400 }
+  ];
+  const MODELS = ['gemini-flash-latest', 'gemini-2.5-flash'];
+  for (const m of MODELS) {
+    for (const gc of CFGS) {
+      try {
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + key, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: sys }] },
+            contents: buildContents(q, b && b.hist),
+            generationConfig: gc
+          })
+        });
+        if (!r.ok) continue;
+        const d = await r.json();
+        const c = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
+        const a = c.map(function (p) { return p.text || ''; }).join('').trim();
+        if (a) return res.status(200).json({ answer: a, model: m });
+      } catch (e) {}
+    }
   }
   return res.status(502).json({ error: 'failed' });
 };
