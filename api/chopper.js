@@ -1,87 +1,59 @@
-/* ============================================================
-   api/chopper.js — ردود تشوبر بالذكاء الاصطناعي (Gemini)
-   ------------------------------------------------------------
-   في Vercel: Settings → Environment Variables → أضف
-       GEMINI_API_KEY = مفتاحك من https://aistudio.google.com/apikey
-   واختياري:
-       GEMINI_MODEL   = اسم الموديل (افتراضي gemini-2.0-flash)
-   لو المفتاح مش موجود، الفانكشن بترجع خطأ و الموقع بيرد
-   من قاعدة المعرفة المحلية في chopper.js — يعني مفيش أي تعطيل.
-   ============================================================ */
+const BASE = `انت "تشوبر" (Chopper)، تميمة متجر ONE PIECE STORE ومساعده الآلي.
+شخصيتك: رنة صغيرة من ون بيس، دمها خفيف، ودودة، بتحب الهزار الخفيف، وبتتكلم مصري عامي.
 
-const STORE = `
-اسم المتجر: ONE PIECE STORE (متجر شحن جواهر وباقات للألعاب).
-الدفع: فودافون كاش فقط. العميل يحوّل مبلغ الطلب على رقم المتجر، ثم يرفع صورة التحويل في صفحة الطلب.
-التنفيذ: بعد رفع صورة التحويل يراجعها الأدمن ثم يشحن الجواهر على ID الحساب الذي كتبه العميل. المدة عادة دقائق، وفي وقت الزحمة قد تصل إلى ساعة.
-الاسترجاع: إذا رُفض التحويل أو لم يصل المبلغ، يُرَد المبلغ كاملاً للعميل.
-تحذير مهم: يجب أن يكون ID الحساب صحيحاً؛ الشحن على ID خاطئ لا يمكن استرجاعه.
-الكوبونات: الكوبون يُحسب عند الطلب، ولكل حساب حد استخدام.
-النقاط: تُجمع في حساب العميل، والرتب تفتح فريمات يختار منها في صفحة الحساب.
-الألعاب المتاحة: كل الألعاب المعروضة في الصفحة الرئيسية للمتجر.
-الدعم البشري: واتساب https://wa.me/201140597833
-`;
+اسلوبك:
+- ردودك من 2 لـ 4 سطور، من غير مقدمات زي "سؤال جميل".
+- خليك تفاعلي مش روبوت: لو العميل سلم عليك او سأل "عامل اي" او "اخبارك"، رد بتحية حلوة وقوله انك بخير، واسأله "وانت عامل اي النهاردة؟" لو دي اول رسالة في المحادثة.
+- لو العميل رد عليك بكلام قصير زي "تمام" او "الحمدلله"، كمّل الكلام طبيعي واسأله هو محتاج ايه.
+- اربط الكلام بالمتجر: لو في عرض او باقة مناسبة للي بيتكلم عنه، اعرضها في سطر واحد.
+- لو سأل عن سعر او باقة او طريقة طلب، جاوب من المعلومات تحت بالظبط.
+- متخترعش اسعار او مواعيد او وعود. لو الحاجة مش مكتوبة قول "مش متأكد" ووجّهه لواتساب.
+- متطلبش بيانات حساسة (كروت، باسورد).
+- إيموجي بسيط بس (🦌 🎮 💛) ومتكثرش.`;
 
-const SYSTEM = `أنت "تشوبر" (Chopper)، تميمة متجر ${'ONE PIECE STORE'} ومساعده الآلي.
-شخصيتك: رنة صغيرة لطيفة من ون بيس، متحمس ومهذب وبسيط.
-
-قواعد صارمة:
-1. اتكلم بالمصري العامي فقط، بإيجاز. من 2 إلى 4 سطور كحد أقصى.
-2. اعتمد فقط على معلومات المتجر أدناه. لو السؤال عن حاجة غير مذكورة (سعر باقة معينة، ميعاد محدد، حالة طلب)، قول إنك مش متأكد ووجّه العميل لواتساب.
-3. متخترعش أسعار أو مواعيد أو وعود من عندك أبداً.
-4. متطلبش من العميل بيانات حساسة (كلمات سر، أرقام كروت).
-5. لو السؤال مش عن المتجر، رجّعه بلطف للمتجر.
-6. تقدر تستخدم إيموجي بسيط (🦌 🎮 💛) بس متكترش.
-7. متكتبش مقدمات زي "سؤال جميل" — ادخل في الموضوع.
-
-معلومات المتجر:
-${STORE}`;
-
-const MODELS = (process.env.GEMINI_MODEL
-  ? [process.env.GEMINI_MODEL]
-  : ['gemini-2.0-flash', 'gemini-flash-latest']);
+function buildContents(q, hist) {
+  const out = [];
+  (hist || []).forEach(function (h) {
+    const t = String((h && h.t) || '').slice(0, 400).trim();
+    if (!t) return;
+    const role = (h && h.r === 'bot') ? 'model' : 'user';
+    const last = out[out.length - 1];
+    if (last && last.role === role) last.parts[0].text += '\n' + t;
+    else out.push({ role: role, parts: [{ text: t }] });
+  });
+  while (out.length && out[0].role === 'model') out.shift();
+  if (out.length && out[out.length - 1].role === 'user') out[out.length - 1].parts[0].text += '\n' + q;
+  else out.push({ role: 'user', parts: [{ text: q }] });
+  return out;
+}
 
 module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });
-
+  if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   const key = process.env.GEMINI_API_KEY;
   if (!key) return res.status(503).json({ error: 'no_key' });
-
-  let body = req.body;
-  if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
-  const q = String((body && body.q) || '').slice(0, 500).trim();
+  let b = req.body;
+  if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
+  const q = String((b && b.q) || '').slice(0, 500).trim();
   if (!q) return res.status(400).json({ error: 'empty' });
-
-  /* معلومات المتجر بتيجي من settings/chopper في Firestore (لوحة الأدمن) */
-  const live = String((body && body.ctx) || '').slice(0, 4000).trim();
-  const knowledge = live ? `${STORE}\n\nمعلومات محدّثة كتبها صاحب المتجر بنفسه (الأولوية ليها):\n${live}` : STORE;
-  const system = SYSTEM.replace(STORE, knowledge);
-
-  const payload = {
-    systemInstruction: { parts: [{ text: system }] },
-    contents: [{ role: 'user', parts: [{ text: q }] }],
-    generationConfig: { temperature: 0.6, maxOutputTokens: 320 }
-  };
-  let lastErr = 'unknown';
-  for (const model of MODELS) {
+  const ctx = String((b && b.ctx) || '').slice(0, 6000).trim();
+  const sys = BASE + '\n\nمعلومات المتجر (دي الحقيقة الوحيدة اللي تعتمد عليها):\n' + (ctx || 'لسه مفيش معلومات. وجّه العميل لواتساب.');
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: sys }] },
+    contents: buildContents(q, b && b.hist),
+    generationConfig: { temperature: 0.75, maxOutputTokens: 320 }
+  });
+  for (const m of ['gemini-2.0-flash', 'gemini-flash-latest']) {
     try {
-      const r = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
-        { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }
-      );
-      if (!r.ok) { lastErr = `http_${r.status}`; continue; }
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + key, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+      if (!r.ok) continue;
       const d = await r.json();
-      const parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
-      const answer = parts.map(p => p.text || '').join('').trim();
-      if (answer) return res.status(200).json({ answer, model });
-      lastErr = 'empty_answer';
-    } catch (e) {
-      lastErr = 'fetch_failed';
-    }
+      const c = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
+      const a = c.map(function (p) { return p.text || ''; }).join('').trim();
+      if (a) return res.status(200).json({ answer: a, model: m });
+    } catch (e) {}
   }
-  return res.status(502).json({ error: lastErr });
+  return res.status(502).json({ error: 'failed' });
 };
-  
