@@ -205,7 +205,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   box-shadow:0 4px 10px rgba(232,193,90,.35);
 }
 .pkg.is-on .pkg-check{display:flex}
-.pkg.is-out{opacity:.45;filter:grayscale(.6);cursor:not-allowed}
+.pkg.is-out{opacity:.7;filter:grayscale(.3);cursor:not-allowed}
 .pkg-stock{font-size:11px;font-weight:800;color:var(--muted);margin-top:5px}
 .pkg-stock.low{color:#E8834A}
 .pkg-qty{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:9px;position:relative;z-index:2}
@@ -614,11 +614,43 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
   var user = null, game = null, packages = [], cart = [], proofUrl = "", busy = false, preparing = false, coupon = null;
   var payMethods = [], chosenMethod = null;
 
+  /* ---------- حفظ العربة في المتصفح ---------- */
+  function cartKey() { return "opstore_cart_" + (gameId || "none"); }
+  function saveCart() {
+    try {
+      if (!cart.length) { localStorage.removeItem(cartKey()); return; }
+      localStorage.setItem(cartKey(), JSON.stringify(cart));
+    } catch (e) {}
+  }
+  function restoreCart() {
+    cart = [];
+    var raw = null;
+    try { raw = localStorage.getItem(cartKey()); } catch (e) { return; }
+    if (!raw) return;
+    var saved = null;
+    try { saved = JSON.parse(raw); } catch (e) { return; }
+    if (!saved || !saved.length) return;
+    saved.forEach(function (c) {
+      if (!c || !c.id) return;
+      var p = packages.filter(function (x) { return x.id === c.id; })[0];
+      if (!p) return;
+      var left = stockLeft(p);
+      if (left === 0) return;
+      var q = Math.max(1, Number(c.qty) || 1);
+      if (left > 0 && q > left) q = left;
+      cart.push({ id: p.id, name: p.name || (p.amount + ""), amount: p.amount,
+                  priceEGP: p.priceEGP, qty: q, stock: left, type: p.type || "pack" });
+    });
+  }
+
   function show(el) {
     [loading, pickView, loginView, gameView, doneView].forEach(function (x) {
       if (x) x.classList.add("is-hidden");
     });
-    if (el) el.classList.remove("is-hidden");
+    if (el) {
+      el.classList.remove("is-hidden");
+      try { window.scrollTo(0, 0); } catch (e) {}
+    }
   }
 
   function setMsg(el, text, ok) {
@@ -850,6 +882,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
           });
         });
         packages.sort(function (a, b) { return (a.sort - b.sort) || (a.priceEGP - b.priceEGP); });
+        restoreCart();
         renderPackages();
       });
     }).catch(function (err) {
@@ -1049,6 +1082,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
 
   function renderCart() {
     var list = $("cartList"), tot = $("sumTxt");
+    saveCart();
     if (!list) return;
     if (!cart.length) {
       coupon = null;

@@ -112,6 +112,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .form-msg{font-size:12.5px;min-height:17px;color:var(--muted)}
 .form-msg.is-error{color:var(--red)}
 .form-msg.is-ok{color:var(--green)}
+.forgot{justify-self:start;margin-top:-4px;padding:2px 0;font-size:12px;font-weight:800;color:var(--gold);
+  background:none;border:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.forgot:hover{color:var(--gold-hi)}
+.forgot:disabled{opacity:.5;cursor:not-allowed}
 .auth-alt-wrap{margin-top:14px}
 .auth-alt{display:flex;align-items:center;gap:12px}
 .auth-alt span{font-size:11.5px;color:var(--muted);flex:0 0 auto}
@@ -364,6 +368,7 @@ body{padding-bottom:86px}
         <label>كلمة المرور
           <input type="password" id="loginPassword" autocomplete="current-password" required>
         </label>
+        <button class="forgot" id="forgotBtn" type="button">نسيت كلمة المرور؟</button>
         <p class="form-msg" id="loginMsg" role="alert"></p>
         <button class="btn btn-gold btn-block" type="submit">دخول</button>
       </form>
@@ -886,6 +891,25 @@ body{padding-bottom:86px}
     auth.signInWithEmailAndPassword(email, pass)
       .catch(function(err){ showMsg(loginMsg, explain(err), "is-error"); })
       .finally(function(){ btn.disabled = false; });
+  });
+
+  /* نسيت كلمة المرور — بنبعت لينك على الإيميل */
+  var forgotBtn = $("forgotBtn");
+  if (forgotBtn) forgotBtn.addEventListener("click", function(){
+    var email = ($("loginEmail").value || "").trim();
+    if (!email) { showMsg(loginMsg, "اكتب بريدك الإلكتروني الأول وبعدين دوس تاني.", "is-error"); $("loginEmail").focus(); return; }
+    forgotBtn.disabled = true;
+    showMsg(loginMsg, "بنبعتلك لينك على الإيميل...", "");
+    auth.sendPasswordResetEmail(email)
+      .then(function(){
+        showMsg(loginMsg, "بعتنا لينك على " + email + " — افتحه واعمل كلمة مرور جديدة. لو مش لاقيه بص في السبام.", "is-ok");
+      })
+      .catch(function(err){
+        var c = err && err.code;
+        if (c === "auth/user-not-found") { showMsg(loginMsg, "مفيش حساب بالبريد ده. جرّب بريد تاني أو اعمل حساب جديد.", "is-error"); }
+        else { showMsg(loginMsg, explain(err), "is-error"); }
+      })
+      .finally(function(){ forgotBtn.disabled = false; });
   });
 
   var suPhotoData = "";

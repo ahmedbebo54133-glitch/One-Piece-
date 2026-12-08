@@ -295,7 +295,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   var R = window.RANK;
   var $ = function (id) { return document.getElementById(id); };
 
-  var rows = [], me = null, uid = "", meXp = 0, unsub = null, open = false;
+  var rows = [], me = null, uid = "", meXp = 0, unsub = null, boardUnsub = null, open = false;
 
   function paintBanner(xp) {}
 
@@ -330,25 +330,33 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
     var auth = firebase.auth(), fs = firebase.firestore();
 
-    fs.collection("leaderboard").orderBy("xp", "desc").limit(100).onSnapshot(function (snap) {
-      rows = snap.docs.map(function (d, i) {
-        var v = d.data() || {};
-        return { uid: d.id, name: v.name || "لاعب", xp: Number(v.xp) || 0, photo: v.photo || "", pos: i + 1 };
+    /* الترتيب بيتقرا بعد ما نعرف الزائر داخل ولا لأ،
+       لأن قواعد Firestore بتسمح بالقراية للمسجلين بس */
+    function startBoard() {
+      if (boardUnsub) { try { boardUnsub(); } catch (e) {} boardUnsub = null; }
+      boardUnsub = fs.collection("leaderboard").orderBy("xp", "desc").limit(100).onSnapshot(function (snap) {
+        rows = snap.docs.map(function (d, i) {
+          var v = d.data() || {};
+          return { uid: d.id, name: v.name || "لاعب", xp: Number(v.xp) || 0, photo: v.photo || "", pos: i + 1 };
+        });
+        paintList(); paintMe();
+      }, function () {
+        rows = [];
+        if (!uid) { paintList(); return; }
+        $("list").innerHTML = '<div class="empty">مش قادرين نجيب الترتيب دلوقتي.<br>جرّب تحديث الصفحة.</div>';
       });
-      paintList(); paintMe();
-    }, function () {
-      rows = [];
-      $("list").innerHTML = '<div class="empty">مش قادرين نجيب الترتيب دلوقتي.<br>جرّب تحديث الصفحة.</div>';
-    });
+    }
 
     auth.onAuthStateChanged(function (u) {
       uid = u ? u.uid : "";
       if (unsub) { try { unsub(); } catch (e) {} unsub = null; }
       if (!u) {
-        me = null; meXp = 0;
+        me = null; meXp = 0; rows = [];
+        if (boardUnsub) { try { boardUnsub(); } catch (e) {} boardUnsub = null; }
         paintBanner(0); paintMe(); buildLadder(); paintList();
         return;
       }
+      startBoard();
       unsub = fs.collection("leaderboard").doc(u.uid).onSnapshot(function (snap) {
         me = snap.exists ? (snap.data() || {}) : null;
         meXp = me ? (Number(me.xp) || 0) : 0;
