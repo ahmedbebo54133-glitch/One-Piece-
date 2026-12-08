@@ -87,6 +87,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    /* ---------- أسرار الأدمن (مفتاح G2Bulk) — الأدمن بس ---------- */
+    match /private/{docId} {
+      allow read, write: if isAdmin();
+    }
+
     /* ---------- الكوبونات: المسجل يقرأ (للتحقق وقت الطلب)، الأدمن يكتب ---------- */
     match /coupons/{code} {
       allow read: if isSignedIn();

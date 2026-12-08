@@ -260,6 +260,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 }
 .sum-k{color:var(--muted);font-weight:800;flex:0 0 auto}
 .sum b{font-size:16px;font-weight:900;color:var(--gold-hi);unicode-bidi:isolate;text-align:end}
+.sum-disc{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:800;color:#57C98A;margin:-6px 0 12px;padding:0 4px}
+.sum-disc b{font-size:13.5px;font-weight:900;unicode-bidi:isolate;color:#57C98A}
+.sum-disc.is-hidden{display:none}
 
 .fld{display:block;font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:14px}
 .id-row{display:flex;gap:9px;align-items:flex-start;margin-bottom:14px}
@@ -481,8 +484,13 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     <button class="back-btn" type="button" id="backBtn">→ رجوع</button>
     <div class="g-hero" id="gHero"></div>
 
-    <div class="admin-block">
-      <div class="block-head"><h2 style="font-size:16px;font-weight:900">اختار الباقة</h2></div>
+    <div class="admin-block" id="subsBlock">
+      <div class="block-head"><h2 style="font-size:16px;font-weight:900">الاشتراكات</h2></div>
+      <div class="pkg-grid" id="subsGrid"></div>
+    </div>
+
+    <div class="admin-block" id="packsBlock">
+      <div class="block-head"><h2 style="font-size:16px;font-weight:900">الباقات الأساسية</h2></div>
       <div class="pkg-grid" id="pkgGrid"></div>
     </div>
 
@@ -500,6 +508,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
       </div>
       <p class="cpn-msg" id="cpnMsg" role="alert"></p>
 
+      <div class="sum-disc is-hidden" id="sumDisc"><span>خصم الكود</span><b id="sumDiscTxt">0 ج.م</b></div>
       <div class="sum"><span class="sum-k">الإجمالي</span><b id="sumTxt">0 ج.م</b></div>
 
       <div class="id-row">
@@ -598,7 +607,8 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
 
   var loading = $("loading"), pickView = $("pickView"), loginView = $("loginView"),
       gameView = $("gameView"), doneView = $("doneView");
-  var pickList = $("pickList"), gHero = $("gHero"), pkgGrid = $("pkgGrid"),
+  var pickList = $("pickList"), gHero = $("gHero"), pkgGrid = $("pkgGrid"), subsGrid = $("subsGrid"),
+      subsBlock = $("subsBlock"), packsBlock = $("packsBlock"),
       sumTxt = $("sumTxt"), mineWrap = $("mineWrap"), mineList = $("mineList");
 
   var user = null, game = null, packages = [], cart = [], proofUrl = "", busy = false, preparing = false, coupon = null;
@@ -833,6 +843,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
           if (v.active === false) return;
           packages.push({
             id: p.id, name: v.name || "", image: v.image || "",
+            type: v.type === "subscription" ? "subscription" : "pack",
             amount: Number(v.amount) || 0, priceEGP: Number(v.priceEGP) || 0,
             sort: Number(v.sort) || 0,
             stock: (v.stock === null || v.stock === undefined || v.stock === "") ? -1 : Number(v.stock)
@@ -870,16 +881,63 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     return cart.reduce(function (s, c) { return s + c.qty; }, 0);
   }
 
+  /* البند ده داخل في الكود ولا لأ: اللعبة الأول، وبعدها نوع الصنف */
+  function couponItemOk(c) {
+    if (!coupon) return false;
+    if (coupon.games.length && (!game || coupon.games.indexOf(game.id) === -1)) return false;
+    if (coupon.itemScope === "packs" && c.type === "subscription") return false;
+    if (coupon.itemScope === "subs" && c.type !== "subscription") return false;
+    return true;
+  }
+
+  /* مجموع البنود اللي الكود بيمسها بس */
+  function discountBase() {
+    return cart.reduce(function (s, c) { return s + (couponItemOk(c) ? (c.priceEGP * c.qty) : 0); }, 0);
+  }
+
   function discountValue() {
     if (!coupon) return 0;
-    var gross = cartTotal();
-    if (gross <= 0) return 0;
-    var d = coupon.type === "fixed" ? coupon.value : Math.round(gross * coupon.value / 100);
-    return Math.max(0, Math.min(d, gross));
+    var base = discountBase();
+    if (base <= 0) return 0;
+    var d = coupon.type === "fixed" ? coupon.value : Math.round(base * coupon.value / 100);
+    return Math.max(0, Math.min(d, base));
+  }
+
+  /* لو الكود مش بيتطبق بنرجّع السبب بالعربي، ولو تمام بنرجّع فاضي */
+  function couponProblem() {
+    if (!coupon) return "";
+    if (coupon.games.length && (!game || coupon.games.indexOf(game.id) === -1)) {
+      return "الكود ده مش شغال على اللعبة دي";
+    }
+    if (discountBase() <= 0) {
+      if (coupon.itemScope === "packs") return "الكود ده للباقات الأساسية بس، ومفيش باقة في طلبك";
+      if (coupon.itemScope === "subs") return "الكود ده للاشتراكات بس، ومفيش اشتراك في طلبك";
+      return "الكود ده مش بيتطبق على اللي في طلبك";
+    }
+    if (coupon.minTotal > 0 && discountBase() < coupon.minTotal) {
+      return "الكود ده للطلبات من " + coupon.minTotal + " ج.م وطالع";
+    }
+    return "";
+  }
+
+  function couponScopeWord() {
+    if (!coupon) return "";
+    if (coupon.itemScope === "packs") return " على الباقات بس";
+    if (coupon.itemScope === "subs") return " على الاشتراكات بس";
+    return "";
   }
 
   function netTotal() {
     return Math.max(0, cartTotal() - discountValue());
+  }
+
+  function paintDiscount() {
+    var discRow = $("sumDisc"), discTxt = $("sumDiscTxt");
+    if (!discRow || !discTxt) return;
+    var disc = discountValue();
+    var on = !!(coupon && disc > 0);
+    discRow.classList.toggle("is-hidden", !on);
+    if (on) discTxt.textContent = "−" + disc + " ج.م";
   }
 
   function setCpnMsg(t, kind) {
@@ -902,7 +960,9 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
         row.parentNode.insertBefore(chip, row);
       }
       chip.classList.remove("is-hidden");
-      chip.innerHTML = '<span>كود ' + esc(coupon.code) + ' مطبّق · خصم ' + discountValue() + ' ج.م</span>' +
+      var partly = discountBase() < cartTotal();
+      chip.innerHTML = '<span>كود ' + esc(coupon.code) + ' مطبّق · خصم ' + discountValue() + ' ج.م' +
+        (partly ? couponScopeWord() : '') + '</span>' +
         '<button class="cpn-x" type="button" id="cpnX" aria-label="شيل الكود">&times;</button>';
       $("cpnX").addEventListener("click", function () {
         coupon = null;
@@ -915,43 +975,60 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     }
   }
 
-  function renderPackages() {
-    if (!packages.length) {
-      pkgGrid.innerHTML = '<div class="empty">مفيش باقات متاحة للعبة دي دلوقتي</div>';
-      renderCart();
-      return;
-    }
-    pkgGrid.innerHTML = packages.map(function (p, i) {
-      var left = stockLeft(p);
-      var q = cartQty(p.id);
-      var out = left === 0;
-      return '<div class="pkg' + (q > 0 ? " is-on" : "") + (out ? " is-out" : "") + '" role="button" tabindex="0" data-i="' + i + '">' +
-        '<span class="pkg-check">✓</span>' +
-        (p.image ? '<img class="pkg-img" src="' + esc(p.image) + '" alt="">' : '') +
-        '<span class="pkg-amt">' + esc(p.amount || p.name || "") + '</span>' +
-        (p.name ? '<span class="pkg-name">' + esc(p.name) + '</span>' : '') +
-        '<span class="pkg-price">' + esc(p.priceEGP) + ' ج.م</span>' +
-        (left >= 0 ? '<span class="pkg-stock' + (left > 0 && left <= 5 ? " low" : "") + '">' + (out ? "خلصت" : "متبقي " + left) + '</span>' : '') +
-        (out
-          ? '<span class="pkg-qty"><b class="pkg-outlbl">مش متاح</b></span>'
-          : '<span class="pkg-qty' + (q > 0 ? '' : ' is-hidden') + '">' +
-            '<button type="button" data-dec="' + i + '">−</button><b>' + q + '</b><button type="button" data-inc="' + i + '">+</button></span>') +
-        '</div>';
-    }).join("");
+  function pkgCard(p, i) {
+    var left = stockLeft(p);
+    var q = cartQty(p.id);
+    var out = left === 0;
+    return '<div class="pkg' + (q > 0 ? " is-on" : "") + (out ? " is-out" : "") + '" role="button" tabindex="0" data-i="' + i + '">' +
+      '<span class="pkg-check">✓</span>' +
+      (p.image ? '<img class="pkg-img" src="' + esc(p.image) + '" alt="">' : '') +
+      '<span class="pkg-amt">' + esc(p.amount || p.name || "") + '</span>' +
+      (p.name && p.amount ? '<span class="pkg-name">' + esc(p.name) + '</span>' : '') +
+      '<span class="pkg-price">' + esc(p.priceEGP) + ' ج.م</span>' +
+      (left >= 0 ? '<span class="pkg-stock' + (left > 0 && left <= 5 ? " low" : "") + '">' + (out ? "خلصت" : "متبقي " + left) + '</span>' : '') +
+      (out
+        ? '<span class="pkg-qty"><b class="pkg-outlbl">مش متاح</b></span>'
+        : '<span class="pkg-qty' + (q > 0 ? '' : ' is-hidden') + '">' +
+          '<button type="button" data-dec="' + i + '">−</button><b>' + q + '</b><button type="button" data-inc="' + i + '">+</button></span>') +
+      '</div>';
+  }
 
-    pkgGrid.querySelectorAll("[data-inc]").forEach(function (b) {
+  function wireGrid(grid) {
+    if (!grid) return;
+    grid.querySelectorAll("[data-inc]").forEach(function (b) {
       b.addEventListener("click", function (e) { e.stopPropagation(); addToCart(Number(b.getAttribute("data-inc")), 1); });
     });
-    pkgGrid.querySelectorAll("[data-dec]").forEach(function (b) {
+    grid.querySelectorAll("[data-dec]").forEach(function (b) {
       b.addEventListener("click", function (e) { e.stopPropagation(); addToCart(Number(b.getAttribute("data-dec")), -1); });
     });
-    pkgGrid.querySelectorAll(".pkg[data-i]").forEach(function (b) {
+    grid.querySelectorAll(".pkg[data-i]").forEach(function (b) {
       b.addEventListener("click", function () {
         var i = Number(b.getAttribute("data-i"));
         if (stockLeft(packages[i]) === 0) return;
         addToCart(i, 1);
       });
     });
+  }
+
+  /* الاشتراكات في سطر لوحده فوق، والباقات الأساسية تحت */
+  function renderPackages() {
+    var subs = [], packs = [];
+    packages.forEach(function (p, i) {
+      if (p.type === "subscription") { subs.push(pkgCard(p, i)); }
+      else { packs.push(pkgCard(p, i)); }
+    });
+
+    if (subsBlock) subsBlock.classList.toggle("is-hidden", !subs.length);
+    if (packsBlock) packsBlock.classList.toggle("is-hidden", !packs.length && !!subs.length);
+    if (subsGrid) subsGrid.innerHTML = subs.join("");
+    if (pkgGrid) {
+      pkgGrid.innerHTML = packs.length
+        ? packs.join("")
+        : (subs.length ? "" : '<div class="empty">مفيش باقات متاحة للعبة دي دلوقتي</div>');
+    }
+
+    wireGrid(subsGrid);
+    wireGrid(pkgGrid);
     renderCart();
   }
 
@@ -964,7 +1041,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     if (left >= 0 && q > left) q = left;
     cart = cart.filter(function (c) { return c.id !== p.id; });
     if (q > 0) {
-      cart.push({ id: p.id, name: p.name || (p.amount + ""), amount: p.amount, priceEGP: p.priceEGP, qty: q, stock: left });
+      cart.push({ id: p.id, name: p.name || (p.amount + ""), amount: p.amount, priceEGP: p.priceEGP, qty: q, stock: left, type: p.type || "pack" });
     }
     setMsg($("orderMsg"), "");
     renderPackages();
@@ -978,12 +1055,13 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
       setCpnMsg("", "");
       list.innerHTML = '<span class="cart-empty">لسه مختارتش حاجة</span>';
       if (tot) tot.textContent = "0 ج.م";
+      paintDiscount();
       renderCouponUI();
       return;
     }
-    if (coupon && coupon.minTotal > 0 && cartTotal() < coupon.minTotal) {
-      coupon = null;
-      setCpnMsg("الكود اتشال لأن إجمالي الطلب قل عن " + couponMinCache + " ج.م", "bad");
+    if (coupon) {
+      var badNow = couponProblem();
+      if (badNow) { coupon = null; setCpnMsg(badNow, "bad"); }
     }
     list.innerHTML = cart.map(function (c) {
       var left = (typeof c.stock === "number" && c.stock >= 0) ? c.stock : -1;
@@ -1015,6 +1093,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     });
 
     if (tot) tot.textContent = netTotal() + " ج.م";
+    paintDiscount();
     renderCouponUI();
   }
 
@@ -1042,8 +1121,6 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     renderPackages();
   }
 
-  var couponMinCache = 0;
-
   function applyCoupon() {
     var code = ($("cpnCode").value || "").trim().toUpperCase().replace(/\s+/g, "");
     if (!code) { setCpnMsg("اكتب الكود الأول", "bad"); return; }
@@ -1063,10 +1140,16 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
       var limit = typeof c.usageLimit === "number" ? c.usageLimit : -1;
       var used = Number(c.usedCount) || 0;
       if (limit >= 0 && used >= limit) { setCpnMsg("الكود ده خلص", "bad"); return; }
-      var min = Number(c.minTotal) || 0;
-      if (min > 0 && cartTotal() < min) { setCpnMsg("الكود ده للطلبات من " + min + " ج.م وطالع", "bad"); return; }
-      couponMinCache = min;
-      coupon = { code: code, type: c.type === "fixed" ? "fixed" : "percent", value: Number(c.value) || 0, minTotal: min };
+      coupon = {
+        code: code,
+        type: c.type === "fixed" ? "fixed" : "percent",
+        value: Number(c.value) || 0,
+        minTotal: Number(c.minTotal) || 0,
+        itemScope: (c.itemScope === "packs" || c.itemScope === "subs") ? c.itemScope : "both",
+        games: Array.isArray(c.games) ? c.games.filter(function (x) { return !!x; }) : []
+      };
+      var badCode = couponProblem();
+      if (badCode) { coupon = null; setCpnMsg(badCode, "bad"); return; }
       $("cpnCode").value = "";
       setCpnMsg("", "");
       renderCart();
@@ -1123,6 +1206,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
         if (v.active === false) return;
         packages.push({
           id: p.id, name: v.name || "", image: v.image || "",
+          type: v.type === "subscription" ? "subscription" : "pack",
           amount: Number(v.amount) || 0, priceEGP: Number(v.priceEGP) || 0,
           sort: Number(v.sort) || 0,
           stock: (v.stock === null || v.stock === undefined || v.stock === "") ? -1 : Number(v.stock)
@@ -1288,15 +1372,18 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
       amount: cart[0].amount,
       priceEGP: netTotal(),
       items: cart.map(function (c) {
-        return { packageId: c.id, packageName: c.name, amount: c.amount, priceEGP: c.priceEGP, qty: c.qty };
+        return { packageId: c.id, packageName: c.name, amount: c.amount, priceEGP: c.priceEGP, qty: c.qty, type: c.type };
       }),
       itemCount: cartCount(),
       totalEGP: netTotal(),
       subtotalEGP: cartTotal(),
       discountEGP: discountValue(),
+      discountBaseEGP: discountBase(),
       couponCode: coupon ? coupon.code : "",
       couponType: coupon ? coupon.type : "",
       couponValue: coupon ? coupon.value : 0,
+      couponScope: coupon ? coupon.itemScope : "",
+      couponGames: coupon ? coupon.games : [],
       playerId: playerId,
       userPhone: userPhone,
       server: server,

@@ -96,6 +96,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .tile-meta{min-width:0;flex:1}
 .tile-name{display:block;font-size:14.5px;font-weight:900;unicode-bidi:isolate;line-height:1.35}
 .tile-desc{display:block;font-size:12.5px;color:var(--gold-hi);margin-top:2px}
+.tile-tag{display:inline-block;margin-top:5px;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.tile-tag.pack{color:#8FB8F0;background:rgba(143,184,240,.1);border:1px solid rgba(143,184,240,.3)}
+.tile-tag.sub{color:var(--gold-hi);background:rgba(232,193,90,.1);border:1px solid rgba(232,193,90,.3)}
 .tile-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--line-soft)}
 .tile-actions{display:flex;gap:7px;flex-wrap:wrap}
 
@@ -116,6 +119,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .fld input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(232,193,90,.12)}
 .fld select{display:block;width:100%;margin-top:6px;height:46px;padding:0 38px 0 14px;border-radius:var(--r-sm);border:1px solid var(--line-soft);background:#070D15;color:var(--text);font-family:inherit;font-size:15px;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#8E9BAA 50%),linear-gradient(135deg,#8E9BAA 50%,transparent 50%);background-position:calc(0% + 18px) 20px,calc(0% + 23px) 20px;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
 .fld select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(232,193,90,.12)}
+/* قايمة اختيار الألعاب في نموذج الكوبون */
+.pick-list{display:flex;flex-direction:column;gap:6px;max-height:210px;overflow:auto;margin-top:7px;padding:9px;border-radius:var(--r-sm);border:1px solid var(--line-soft);background:#070D15}
+.pick-item{display:flex;align-items:center;gap:9px;font-size:13.5px;font-weight:700;color:var(--text);cursor:pointer;padding:3px 0}
+.fld .pick-item input{width:18px;height:18px;flex:0 0 auto;margin:0;accent-color:var(--gold)}
+.pick-empty{margin:0;font-size:12.5px;font-weight:700;color:var(--muted)}
 .o-items{margin:8px 0 2px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--line-soft);padding:8px 12px}
 .o-item{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:800;padding:3px 0}
 .o-item b{color:var(--gold-hi);unicode-bidi:isolate}
@@ -294,8 +302,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         <div class="game-hero" id="gameHero"></div>
         <div class="admin-block">
           <div class="block-head">
-            <h2>الباقات</h2>
-            <button class="btn btn-gold btn-sm" id="addPkgBtn" type="button">+ باقة</button>
+            <h2>الباقات والاشتراكات</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn btn-ghost btn-sm" id="g2ImportBtn" type="button">استيراد من G2Bulk</button>
+              <button class="btn btn-gold btn-sm" id="addPkgBtn" type="button">+ باقة</button>
+            </div>
           </div>
           <div class="tiles" id="pkgList"><p class="empty">مفيش باقات لسه. اضغط "+ باقة".</p></div>
         </div>
@@ -307,6 +318,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
             <h1>الطلبات</h1>
             <span class="admin-who" id="ordersWho">بتتحدّث لوحدها</span>
           </div>
+        </div>
+        <div id="g2bar" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#12161f;border:1px solid #232a38;border-radius:14px;padding:10px 14px;margin:0 0 12px;font-size:13px;line-height:1.6">
+          <span id="g2barTxt">الشحن التلقائي: بنجيب المفتاح...</span>
+          <button class="btn btn-ghost btn-sm" type="button" id="g2KeyBtn">مفتاح G2Bulk</button>
         </div>
         <div class="filters" id="orderFilters">
           <button class="chip is-active" type="button" data-f="all">الكل</button>
@@ -451,6 +466,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           <option value="id_server">ID + سيرفر</option>
         </select>
       </label>
+      <label class="fld">كود G2Bulk (للشحن التلقائي)
+        <input type="text" id="gG2Code" list="g2codeList" placeholder="mlbb — سيبه فاضي = شحن يدوي">
+      </label>
+      <datalist id="g2codeList">
+        <option value="mlbb">Mobile Legends</option>
+        <option value="freefire_me">Free Fire — الشرق الأوسط</option>
+        <option value="pubgm">PUBG Mobile</option>
+      </datalist>
       <div class="fld-row">
         <label class="fld">الترتيب<input type="number" id="gSort" value="0"></label>
         <label class="switch"><input type="checkbox" id="gActive" checked><span>مفعّلة</span></label>
@@ -464,6 +487,26 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   </div>
 </div>
 
+<div class="modal is-hidden" id="g2ImportModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>استيراد الباقات من G2Bulk</h3>
+      <button class="modal-x" type="button" id="g2ImportX" aria-label="إغلاق">&times;</button>
+    </div>
+    <div class="fld-row">
+      <label class="fld">سعر الدولار (ج.م)<input type="number" id="g2ImpFx" step="0.01" value="56.60"></label>
+      <label class="fld">نسبة الربح %<input type="number" id="g2ImpMarkup" step="1" value="25"></label>
+    </div>
+    <p class="form-msg" id="g2ImpMsg" role="alert"></p>
+    <div id="g2ImpList" style="max-height:44vh;overflow:auto;border:1px solid #232a38;border-radius:12px"></div>
+    <p style="font-size:12px;opacity:.7;margin:8px 0 0">الأسعار دي سعر البيع المقترح. تقدر تعدّل أي باقة بعد كده من صفحتها.</p>
+    <div class="modal-actions">
+      <button class="btn btn-gold" type="button" id="g2ImpGo">استورد المعلّم عليه</button>
+      <button class="btn btn-ghost" type="button" id="g2ImpCancel">إلغاء</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal is-hidden" id="pkgModal">
   <div class="modal-card">
     <div class="modal-head">
@@ -473,6 +516,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     <form id="pkgForm" novalidate>
       <input type="hidden" id="pkgId">
       <label class="fld">اسم الباقة<input type="text" id="pName" placeholder="86 جوهرة" required></label>
+      <label class="fld">نوع الصنف
+        <select id="pType">
+          <option value="pack">باقة أساسية</option>
+          <option value="subscription">اشتراك</option>
+        </select>
+      </label>
+      <label class="fld">اسم الباقة عند G2Bulk (اختياري)
+        <input type="text" id="pG2Name" placeholder="مثال: 275 — سيبه فاضي لو الاسم فيه نفس الرقم">
+      </label>
       <div class="fld">صورة الباقة
         <div class="up">
           <div class="up-preview" id="pPreview"><span>مفيش صورة</span></div>
@@ -549,6 +601,22 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       <label class="fld">الكود (العميل بيكتبه بالظبط كده)
         <input type="text" id="cCode" placeholder="SAVE10" required autocapitalize="characters" autocomplete="off" maxlength="24" style="letter-spacing:2px;text-transform:uppercase">
       </label>
+      <label class="fld">الكود بيخصم على إيه
+        <select id="cScope">
+          <option value="both">الباقات والاشتراكات</option>
+          <option value="packs">الباقات الأساسية بس</option>
+          <option value="subs">الاشتراكات بس</option>
+        </select>
+      </label>
+      <label class="fld">الكود شغال على أنهي ألعاب
+        <select id="cGamesMode">
+          <option value="all">كل الألعاب</option>
+          <option value="some">ألعاب محددة</option>
+        </select>
+      </label>
+      <div class="fld is-hidden" id="cGamesWrap">اختار الألعاب
+        <div class="pick-list" id="cGamePick"></div>
+      </div>
       <div class="fld-row">
         <label class="fld">نوع الخصم
           <select id="cType">
@@ -591,6 +659,236 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ============================================================
+   G2Bulk API — الشحن التلقائي
+   بيشتغل من المتصفح مباشرة (CORS مفتوح من عندهم، متأكد منه).
+   المفتاح محفوظ في Firestore: private/api → g2bulkKey
+   ============================================================ */
+(function (global) {
+  "use strict";
+
+  var BASE = "https://api.g2bulk.com/v1";
+  var _key = null;
+
+  function fs() { return firebase.firestore(); }
+
+  function getKey(force) {
+    if (_key && !force) return Promise.resolve(_key);
+    return fs().collection("private").doc("api").get().then(function (doc) {
+      var k = doc.exists ? (doc.data() || {}).g2bulkKey : "";
+      if (!k) throw new Error("مفيش مفتاح G2Bulk محفوظ");
+      _key = String(k).trim();
+      return _key;
+    });
+  }
+
+  function saveKey(k) {
+    _key = null;
+    return fs().collection("private").doc("api")
+      .set({ g2bulkKey: String(k || "").trim() }, { merge: true });
+  }
+
+  function call(path, method, body) {
+    return getKey().then(function (key) {
+      var init = { method: method || "GET", headers: { "X-API-Key": key } };
+      if (body !== undefined && body !== null) {
+        init.headers["Content-Type"] = "application/json";
+        init.body = JSON.stringify(body);
+      }
+      return fetch(BASE + path, init).then(function (res) {
+        return res.text().then(function (txt) {
+          var data = null;
+          try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = { raw: txt }; }
+          if (!res.ok) {
+            var d = data && (data.detail || data);
+            var m = (d && (d.message || d.error)) || ("HTTP " + res.status);
+            var err = new Error(m);
+            err.status = res.status;
+            throw err;
+          }
+          return data;
+        });
+      });
+    });
+  }
+
+  /* ---------- مطابقة اسم الباقة باسم الكتالوج ---------- */
+  function norm(s) {
+    return String(s == null ? "" : s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  }
+  function firstNum(s) {
+    var m = String(s == null ? "" : s).match(/\d+/);
+    return m ? m[0] : "";
+  }
+  function matchItem(list, name, override) {
+    if (!list || !list.length) return null;
+    var i;
+    if (override) {
+      for (i = 0; i < list.length; i++) {
+        if (norm(list[i].name) === norm(override)) return list[i];
+      }
+    }
+    var n = norm(name);
+    for (i = 0; i < list.length; i++) {
+      if (norm(list[i].name) === n) return list[i];
+    }
+    var num = firstNum(name);
+    if (num) {
+      var hits = list.filter(function (x) { return firstNum(x.name) === num; });
+      if (hits.length === 1) return hits[0];
+      if (hits.length > 1) {
+        hits.sort(function (a, b) { return String(a.name).length - String(b.name).length; });
+        return hits[0];
+      }
+    }
+    var sub = list.filter(function (x) { return n && norm(x.name).indexOf(n) > -1; });
+    if (sub.length === 1) return sub[0];
+    if (!n) return null;
+    var rev = list.filter(function (x) {
+      var xn = norm(x.name);
+      return xn && (n.indexOf(xn) > -1 || xn.indexOf(n) > -1);
+    });
+    if (rev.length === 1) return rev[0];
+    return null;
+  }
+
+  /* ---------- العمليات ---------- */
+  function catalogue(code) {
+    return call("/games/" + encodeURIComponent(code) + "/catalogue", "GET")
+      .then(function (d) { return (d && d.catalogues) || []; });
+  }
+
+  function checkPlayer(game, userId, serverId) {
+    var body = { game: game, user_id: String(userId) };
+    if (serverId) body.server_id = String(serverId);
+    return call("/games/checkPlayerId", "POST", body);
+  }
+
+  function placeOrder(game, opts) {
+    var body = {
+      catalogue_name: opts.catalogueName,
+      player_id: String(opts.playerId)
+    };
+    if (opts.serverId) body.server_id = String(opts.serverId);
+    if (opts.remark) body.remark = String(opts.remark);
+    return call("/games/" + encodeURIComponent(game) + "/order", "POST", body);
+  }
+
+  function orderStatus(game, orderId) {
+    return call("/games/order/status", "POST", { game: game, order_id: orderId });
+  }
+
+  function waitFor(game, orderId, opt) {
+    opt = opt || {};
+    var interval = opt.interval || 6000;
+    var deadline = Date.now() + (opt.timeout || 10 * 60 * 1000);
+    return new Promise(function (resolve, reject) {
+      (function tick() {
+        orderStatus(game, orderId).then(function (d) {
+          var o = (d && d.order) || {};
+          if (opt.onUpdate) { try { opt.onUpdate(o); } catch (e) {} }
+          if (o.status === "COMPLETED") return resolve(o);
+          if (o.status === "FAILED") {
+            var e = new Error("المزود رفض الطلب");
+            e.order = o;
+            return reject(e);
+          }
+          if (Date.now() > deadline) {
+            var t = new Error("الطلب لسه معلّق عند المزود");
+            t.order = o;
+            return reject(t);
+          }
+          setTimeout(tick, interval);
+        }).catch(function (err) {
+          if (Date.now() > deadline) return reject(err);
+          setTimeout(tick, interval * 2);
+        });
+      })();
+    });
+  }
+
+  /* ---------- شحن طلب كامل ----------
+     order = { id, playerId, server, items:[{name, qty, g2bulkName}] }
+     opts  = { gameCode, onStep }                          */
+  function deliver(order, opts) {
+    opts = opts || {};
+    var gameCode = opts.gameCode;
+    var step = opts.onStep || function () {};
+    var items = (order.items && order.items.length)
+      ? order.items
+      : [{ name: order.packageName, qty: 1 }];
+    var results = [];
+
+    return catalogue(gameCode).then(function (list) {
+      var plan = [];
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        var qty = Math.max(1, Number(it.qty) || 1);
+        var hit = matchItem(list, it.name || it.packageName, it.g2bulkName);
+        if (!hit) {
+          throw new Error('مش لاقي باقة "' + (it.name || it.packageName) + '" في كتالوج G2Bulk (' +
+            gameCode + "). المتاح: " + list.map(function (x) { return x.name; }).slice(0, 40).join(" | "));
+        }
+        for (var q = 0; q < qty; q++) { plan.push({ cat: hit }); }
+      }
+      if (!plan.length) throw new Error("الطلب مفيهوش باقات");
+      var total = plan.reduce(function (s, p) { return s + (Number(p.cat.amount) || 0); }, 0);
+      return { plan: plan, total: total };
+    }).then(function (prep) {
+      var chain = Promise.resolve();
+      prep.plan.forEach(function (p, idx) {
+        chain = chain.then(function () {
+          step("بشحن " + p.cat.name + " (" + (idx + 1) + "/" + prep.plan.length + ")");
+          return placeOrder(gameCode, {
+            catalogueName: p.cat.name,
+            playerId: order.playerId,
+            serverId: order.server,
+            remark: "order-" + order.id
+          }).then(function (res) {
+            var o = (res && res.order) || {};
+            if (!o.order_id) throw new Error("المزود مردش برقم طلب");
+            step("اتعمل طلب #" + o.order_id + " — " + o.status);
+            return waitFor(gameCode, o.order_id, {
+              onUpdate: function (u) { step("طلب #" + o.order_id + ": " + u.status); }
+            }).then(function (done) {
+              results.push({
+                orderId: done.order_id, status: done.status,
+                catalogue: done.catalogue, price: done.price, playerName: done.player_name
+              });
+            }).catch(function (err) {
+              results.push({
+                orderId: o.order_id,
+                status: (err.order && err.order.status) || "UNKNOWN",
+                catalogue: p.cat.name,
+                error: err.message
+              });
+              err.results = results;
+              throw err;
+            });
+          });
+        });
+      });
+      return chain.then(function () {
+        return { ok: true, results: results, total: prep.total };
+      });
+    });
+  }
+
+  global.G2Bulk = {
+    getKey: getKey,
+    saveKey: saveKey,
+    catalogue: catalogue,
+    checkPlayer: checkPlayer,
+    placeOrder: placeOrder,
+    orderStatus: orderStatus,
+    waitFor: waitFor,
+    matchItem: matchItem,
+    deliver: deliver
+  };
+})(window);
+
+</script>
 <script>
 /* ==========================================================
    rank-ui.js — بيانات الرتب + مكوّن البرواز
@@ -753,6 +1051,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   var gamesView = $("gamesView"), gameView = $("gameView");
   var gamesList = $("gamesList"), pkgList = $("pkgList"), gameHero = $("gameHero");
   var gameModal = $("gameModal"), pkgModal = $("pkgModal");
+  var gamesCache = [];
   var gameMsg = $("gameMsg"), pkgMsg = $("pkgMsg");
 
   var currentGame = null, pkgWatcher = null;
@@ -999,10 +1298,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           image: d.image || "",
           sort: Number(d.sort) || 0,
           active: d.active !== false,
-          playerMode: d.playerMode === "id_server" ? "id_server" : "id"
+          playerMode: d.playerMode === "id_server" ? "id_server" : "id",
+          g2bulkCode: d.g2bulkCode || ""
         });
       });
       rows.sort(function (a, b) { return (a.sort - b.sort) || String(a.name).localeCompare(String(b.name)); });
+      gamesCache = rows;
       renderGames(rows);
       if (currentGame) {
         var fresh = rows.filter(function (r) { return r.id === currentGame.id; })[0];
@@ -1084,6 +1385,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     $("gameId").value = ""; $("gName").value = ""; $("gImage").value = "";
     $("gDesc").value = ""; $("gSort").value = "0"; $("gActive").checked = true;
     $("gPlayerMode").value = "id";
+    $("gG2Code").value = "";
     setPreview($("gPreview"), "");
     setStatus($("gUpStatus"), "", "");
     syncImgField("gImage", "gImageWrap");
@@ -1094,6 +1396,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     $("gameId").value = g.id; $("gName").value = g.name; $("gImage").value = g.image;
     $("gDesc").value = g.desc; $("gSort").value = String(g.sort); $("gActive").checked = g.active;
     $("gPlayerMode").value = (g.playerMode === "id_server") ? "id_server" : "id";
+    $("gG2Code").value = g.g2bulkCode || "";
     setPreview($("gPreview"), g.image);
     setStatus($("gUpStatus"), "", "");
     syncImgField("gImage", "gImageWrap");
@@ -1121,7 +1424,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       image: $("gImage").value.trim(),
       sort: Number($("gSort").value) || 0,
       active: $("gActive").checked,
-      playerMode: $("gPlayerMode").value === "id_server" ? "id_server" : "id"
+      playerMode: $("gPlayerMode").value === "id_server" ? "id_server" : "id",
+      g2bulkCode: $("gG2Code").value.trim().toLowerCase()
     };
     var id = $("gameId").value;
     var btn = $("gameForm").querySelector('button[type="submit"]');
@@ -1169,6 +1473,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
             image: d.image || "",
             sort: Number(d.sort) || 0,
             active: d.active !== false,
+            type: d.type === "subscription" ? "subscription" : "pack",
             stock: (d.stock === null || d.stock === undefined || d.stock === "") ? -1 : Number(d.stock)
           });
         });
@@ -1195,6 +1500,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           "</div>" +
           '<div class="tile-meta">' +
             '<span class="tile-name">' + esc(p.name || "بدون اسم") + "</span>" +
+            '<span class="tile-tag ' + (p.type === "subscription" ? "sub" : "pack") + '">' + (p.type === "subscription" ? "اشتراك" : "باقة") + "</span>" +
             '<span class="tile-desc">' + esc(p.priceEGP) + " ج.م" + (p.stock >= 0 ? " · متبقي " + esc(p.stock) : " · غير محدود") + "</span>" +
           "</div>" +
         "</div>" +
@@ -1216,6 +1522,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     $("pkgId").value = ""; $("pName").value = ""; $("pAmount").value = "0";
     $("pPrice").value = ""; $("pSort").value = "0"; $("pActive").checked = true;
     $("pStock").value = "";
+    $("pType").value = "pack";
+    $("pG2Name").value = "";
     $("pImage").value = "";
     setPreview($("pPreview"), "");
     setStatus($("pUpStatus"), "", "");
@@ -1225,6 +1533,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   function editPkg(p) {
     $("pkgId").value = p.id; $("pName").value = p.name; $("pAmount").value = String(p.amount);
     $("pPrice").value = String(p.priceEGP); $("pSort").value = String(p.sort); $("pActive").checked = p.active;
+    $("pType").value = p.type === "subscription" ? "subscription" : "pack";
+    $("pG2Name").value = p.g2bulkName || "";
     $("pStock").value = (p.stock >= 0) ? String(p.stock) : "";
     $("pImage").value = p.image || "";
     setPreview($("pPreview"), p.image || "");
@@ -1254,6 +1564,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
     var data = {
       name: name,
+      type: $("pType").value === "subscription" ? "subscription" : "pack",
+      g2bulkName: $("pG2Name").value.trim(),
       amount: Number($("pAmount").value) || 0,
       priceEGP: price,
       image: $("pImage").value.trim(),
@@ -1488,7 +1800,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           userName: d.userName || d.customerName || d.name || "",
           userEmail: d.userEmail || d.email || "",
           uid: d.uid || "",
+          gameId: d.gameId || "",
           gameName: d.gameName || d.game || "",
+          packageId: d.packageId || "",
           packageName: d.packageName || d.pkg || "",
           amount: (d.amount === 0 || d.amount) ? d.amount : "",
           price: Number(d.priceEGP || d.price) || 0,
@@ -1502,6 +1816,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           note: d.note || "",
           reason: d.rejectReason || "",
           total: Number(d.totalEGP || d.priceEGP || d.price || d.amount) || 0,
+          discount: Number(d.discountEGP) || 0,
+          couponCode: d.couponCode || "",
           ts: d.createdAt && d.createdAt.toMillis ? d.createdAt.toMillis() : 0
         });
       });
@@ -1548,7 +1864,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           var q = Number(it.qty) || 1;
           return '<div class="o-item"><span>' + esc(it.packageName || "") + ' ×' + q + '</span><b>' +
             ((Number(it.priceEGP) || 0) * q) + ' ج.م</b></div>';
-        }).join("") + '</div>';
+        }).join("") +
+          (o.discount > 0
+            ? '<div class="o-item"><span>خصم كود ' + esc(o.couponCode || "") + '</span><b>−' + esc(o.discount) + ' ج.م</b></div>'
+            : "") +
+          '</div>';
       }
 
       var proof = o.proof
@@ -1653,10 +1973,212 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       } else {
         notifyCustomer(o, status, reason);
       }
+      if (status === "paid") { autoTopup(o); }
     }).catch(function (err) {
       alert("مشكلة في تحديث الطلب: " + (err.code || err.message));
     });
   }
+
+  /* ================= \u0627\u0644\u0634\u062d\u0646 \u0627\u0644\u062a\u0644\u0642\u0627\u0626\u064a \u0639\u0628\u0631 G2Bulk ================= */
+
+  function autoTopup(o) {
+    if (!window.G2Bulk) { alert("ملف g2bulk.js مش محمّل — ارفعه مع باقي الملفات."); return; }
+    if (!o.gameId) { alert("الطلب مش مربوط بلعبة معروفة."); return; }
+    if (!o.playerId) { alert("الطلب ملهوش معرّف لاعب."); return; }
+
+    var ref = db.collection("orders").doc(o.id);
+    var gRef = db.collection("games").doc(o.gameId);
+
+    Promise.all([gRef.get(), gRef.collection("packages").get()]).then(function (res) {
+      var gd = res[0], pgs = res[1];
+      var g = gd.exists ? (gd.data() || {}) : {};
+      var code = String(g.g2bulkCode || "").trim().toLowerCase();
+      if (!code) return;   /* اللعبة يدوي */
+
+      var byId = {};
+      pgs.forEach(function (d) { byId[d.id] = d.data() || {}; });
+
+      var items = (o.items && o.items.length)
+        ? o.items.map(function (it) {
+            var pk = byId[it.packageId] || {};
+            return { name: it.packageName, qty: Number(it.qty) || 1, g2bulkName: pk.g2bulkName || "" };
+          })
+        : [{ name: o.packageName, qty: 1, g2bulkName: (byId[o.packageId] || {}).g2bulkName || "" }];
+
+      var lines = items.map(function (it) { return it.name + " ×" + it.qty; }).join(" + ");
+      if (!confirm("هشحن تلقائي من G2Bulk:\n\n" + (o.gameName || code) + "\n" + lines +
+          "\nاللاعب: " + o.playerId + (o.server ? " — سيرفر " + o.server : "") +
+          "\n\nمتأكد؟")) return;
+
+      var log = [];
+      ref.update({
+        delivery: {
+          provider: "g2bulk", state: "RUNNING",
+          startedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }
+      }).catch(function () {});
+
+      G2Bulk.deliver(
+        { id: o.id, playerId: o.playerId, server: o.server, items: items },
+        { gameCode: code, onStep: function (x) { log.push(x); try { console.log("[g2bulk]", x); } catch (e) {} } }
+      ).then(function (r) {
+        return ref.update({
+          status: "delivered",
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          delivery: {
+            provider: "g2bulk", state: "DONE", total: r.total,
+            results: r.results, log: log.slice(-40),
+            finishedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }
+        }).then(function () {
+          if (!o.xpAwarded) { try { awardXp(o); } catch (e) {} }
+          if (typeof window.openDeliver === "function") { window.openDeliver(o); }
+          else { notifyCustomer(o, "delivered", ""); }
+        });
+      }).catch(function (err) {
+        ref.update({
+          delivery: {
+            provider: "g2bulk", state: "FAILED", error: err.message,
+            results: err.results || [], log: log.slice(-40),
+            finishedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }
+        }).catch(function () {});
+        alert("الشحن التلقائي وقف: " + err.message +
+              "\n\nالطلب سايبه على «تم الدفع». شحنه يدوي أو جرّب تاني.");
+      });
+    }).catch(function (err) {
+      alert("مش عارف أقرا إعدادات اللعبة: " + (err.code || err.message));
+    });
+  }
+
+  (function g2barInit() {
+    var txt = $("g2barTxt"), btn = $("g2KeyBtn");
+    if (!txt || !btn) return;
+    function refresh() {
+      if (!window.G2Bulk) { txt.textContent = "الشحن التلقائي: ملف g2bulk.js مش محمّل"; return; }
+      G2Bulk.getKey().then(function () {
+        txt.textContent = "الشحن التلقائي شغال ✅ — بيتفعّل لما تدوس «تم الدفع» على لعبة ليها كود G2Bulk.";
+      }).catch(function () {
+        txt.textContent = "الشحن التلقائي مقفول — محتاج مفتاح G2Bulk.";
+      });
+    }
+    btn.addEventListener("click", function () {
+      var k = prompt("الصق مفتاح G2Bulk (من @G2BULKBOT أو من g2bulk.com):", "");
+      if (!k) return;
+      G2Bulk.saveKey(k).then(function () { alert("اتحفظ."); refresh(); })
+        .catch(function (e) { alert("مشكلة في الحفظ: " + (e.code || e.message)); });
+    });
+    refresh();
+  })();
+
+  /* ================= استيراد الباقات من كتالوج G2Bulk ================= */
+  var g2ImportRows = [];
+
+  function g2ImpPrice(costUsd) {
+    var fx = Number($("g2ImpFx").value) || 0;
+    var mk = Number($("g2ImpMarkup").value) || 0;
+    if (!fx) return 0;
+    return Math.ceil(costUsd * fx * (1 + mk / 100) * 100) / 100;
+  }
+
+  function g2ImpPaint() {
+    var box = $("g2ImpList");
+    if (!g2ImportRows.length) {
+      box.innerHTML = '<p class="empty" style="padding:14px">الكتالوج فاضي.</p>';
+      return;
+    }
+    var html = "";
+    g2ImportRows.forEach(function (r, i) {
+      var price = g2ImpPrice(Number(r.amount) || 0);
+      html += '<label style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #1b2130;font-size:13px">' +
+        '<input type="checkbox" data-i="' + i + '" checked>' +
+        '<span style="flex:1">' + esc(r.name) + "</span>" +
+        '<span style="opacity:.65">$' + esc(r.amount) + "</span>" +
+        '<b style="min-width:78px;text-align:left">' + price + " ج.م</b>" +
+        "</label>";
+    });
+    box.innerHTML = html;
+  }
+
+  $("g2ImportBtn").addEventListener("click", function () {
+    if (!currentGame) return;
+    if (!window.G2Bulk) { alert("ملف g2bulk.js مش محمّل."); return; }
+    var code = String(currentGame.g2bulkCode || "").trim().toLowerCase();
+    if (!code) {
+      alert("اللعبة دي مش مربوطة بـG2Bulk.\nعدّل اللعبة وحط الكود: mlbb أو freefire_me");
+      return;
+    }
+    var box = $("g2ImpList");
+    box.innerHTML = '<p class="empty" style="padding:14px">بنجيب الكتالوج من G2Bulk...</p>';
+    clearMsg(g2ImpMsg);
+    openModal(g2ImportModal);
+    G2Bulk.catalogue(code).then(function (list) {
+      g2ImportRows = list.slice();
+      g2ImpPaint();
+    }).catch(function (err) {
+      box.innerHTML = '<p class="empty" style="padding:14px">مشكلة: ' + esc(err.message) + "</p>";
+    });
+  });
+
+  $("g2ImpFx").addEventListener("input", g2ImpPaint);
+  $("g2ImpMarkup").addEventListener("input", g2ImpPaint);
+  $("g2ImpCancel").addEventListener("click", function () { closeModal(g2ImportModal); });
+  $("g2ImportX").addEventListener("click", function () { closeModal(g2ImportModal); });
+
+  $("g2ImpGo").addEventListener("click", function () {
+    if (!currentGame) return;
+    var btn = this;
+    var boxes = $("g2ImpList").querySelectorAll('input[type="checkbox"]');
+    var picked = [];
+    boxes.forEach(function (b) {
+      if (!b.checked) return;
+      var r = g2ImportRows[Number(b.getAttribute("data-i"))];
+      if (r) picked.push(r);
+    });
+    if (!picked.length) { msg(g2ImpMsg, "اختار باقة واحدة على الأقل.", false); return; }
+
+    btn.disabled = true;
+    msg(g2ImpMsg, "بستورد " + picked.length + " باقة...", true);
+
+    var col = db.collection("games").doc(currentGame.id).collection("packages");
+    var existing = {};
+
+    col.get().then(function (snap) {
+      snap.forEach(function (d) {
+        var x = d.data() || {};
+        existing[String(x.name || "").trim().toLowerCase()] = true;
+      });
+      var done = 0, skipped = 0, failed = 0;
+      var chain = Promise.resolve();
+      picked.forEach(function (r, idx) {
+        chain = chain.then(function () {
+          var nm = String(r.name).trim();
+          if (existing[nm.toLowerCase()]) { skipped++; return; }
+          var isSub = /weekly|monthly|twilight|pass|elite|prime/i.test(nm);
+          return col.add({
+            name: nm,
+            g2bulkName: nm,
+            type: isSub ? "subscription" : "pack",
+            amount: Number(String(nm).replace(/[^0-9]/g, "")) || 0,
+            priceEGP: g2ImpPrice(Number(r.amount) || 0),
+            image: "",
+            sort: idx,
+            active: true,
+            stock: -1
+          }).then(function () { done++; }).catch(function () { failed++; });
+        });
+      });
+      return chain.then(function () {
+        btn.disabled = false;
+        msg(g2ImpMsg, "اتضاف " + done + (skipped ? " · موجود قبل كده " + skipped : "") +
+          (failed ? " · فشل " + failed : ""), true);
+        setTimeout(function () { closeModal(g2ImportModal); }, 1100);
+      });
+    }).catch(function (err) {
+      btn.disabled = false;
+      msg(g2ImpMsg, "مشكلة: " + (err.code || err.message), false);
+    });
+  });
 
   /* ---------- الإشعارات ---------- */
   var notifsStarted = false;
@@ -1923,6 +2445,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           type: d.type === "fixed" ? "fixed" : "percent",
           value: Number(d.value) || 0,
           minTotal: Number(d.minTotal) || 0,
+          itemScope: (d.itemScope === "packs" || d.itemScope === "subs") ? d.itemScope : "both",
+          games: Array.isArray(d.games) ? d.games : [],
           usageLimit: typeof d.usageLimit === "number" ? d.usageLimit : -1,
           usedCount: Number(d.usedCount) || 0,
           expiresAt: d.expiresAt || "",
@@ -1938,6 +2462,22 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
   function couponValueText(c) {
     return c.type === "percent" ? (c.value + "%") : (c.value + " ج.م");
+  }
+
+  /* الكود بيخصم على إيه: باقات بس / اشتراكات بس / الاتنين */
+  function couponScopeText(c) {
+    if (c.itemScope === "packs") return "على الباقات الأساسية بس";
+    if (c.itemScope === "subs") return "على الاشتراكات بس";
+    return "على الباقات والاشتراكات";
+  }
+
+  /* الألعاب اللي الكود شغال عليها: فاضية = كل الألعاب */
+  function couponGamesText(c) {
+    if (!c.games || !c.games.length) return "كل الألعاب";
+    return c.games.map(function (id) {
+      var g = gamesCache.filter(function (x) { return x.id === id; })[0];
+      return g ? (g.name || id) : id;
+    }).join(" + ");
   }
 
   function renderCoupons() {
@@ -1960,6 +2500,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
             '<span class="tile-desc">خصم ' + esc(couponValueText(c)) + (c.minTotal > 0 ? (" · أقل طلب " + c.minTotal + " ج.م") : "") + '</span>' +
           '</div>' +
         '</div>' +
+        '<div style="font-size:12px;color:#8E9BAA;line-height:1.6">' + esc(couponScopeText(c)) + ' · ' + esc(couponGamesText(c)) + '</div>' +
         '<div style="font-size:12px;color:#8E9BAA;line-height:1.6">استُخدم ' + used +
           (c.expiresAt ? (" · ينتهي " + esc(c.expiresAt)) : " · بدون تاريخ انتهاء") + '</div>' +
         '<div class="tile-foot">' +
@@ -1975,6 +2516,36 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
   var couponMsg = $("couponMsg");
 
+  /* قايمة الألعاب اللي الكود شغال عليها (تتختار لما تختار "ألعاب محددة") */
+  function renderGamePick(selected) {
+    var box = $("cGamePick");
+    if (!box) return;
+    selected = selected || [];
+    if (!gamesCache.length) {
+      box.innerHTML = '<p class="pick-empty">مفيش ألعاب لسه. ضيف لعبة الأول من تبويب الألعاب.</p>';
+      return;
+    }
+    box.innerHTML = gamesCache.map(function (g) {
+      var on = selected.indexOf(g.id) > -1;
+      return '<label class="pick-item"><input type="checkbox" value="' + esc(g.id) + '"' + (on ? " checked" : "") +
+        '><span>' + esc(g.name || "بدون اسم") + '</span></label>';
+    }).join("");
+  }
+
+  function pickGames() {
+    var box = $("cGamePick");
+    if (!box) return [];
+    return Array.prototype.slice.call(box.querySelectorAll("input[type=checkbox]:checked"))
+      .map(function (i) { return i.value; });
+  }
+
+  function syncGamesMode() {
+    var wrap = $("cGamesWrap");
+    if (wrap) wrap.classList.toggle("is-hidden", $("cGamesMode").value !== "some");
+  }
+
+  if ($("cGamesMode")) { $("cGamesMode").addEventListener("change", syncGamesMode); }
+
   function openCoupon(c) {
     $("cId").value = c ? c.id : "";
     $("cOrig").value = c ? c.code : "";
@@ -1986,6 +2557,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     $("cLimit").value = c && c.usageLimit >= 0 ? c.usageLimit : "";
     $("cExp").value = c ? c.expiresAt : "";
     $("cActive").checked = c ? c.active : true;
+    $("cScope").value = c ? c.itemScope : "both";
+    $("cGamesMode").value = (c && c.games && c.games.length) ? "some" : "all";
+    renderGamePick(c && c.games ? c.games : []);
+    syncGamesMode();
     clearMsg(couponMsg);
     openModal(couponModal);
     setTimeout(function () { try { $("cCode").focus(); } catch (e) {} }, 120);
@@ -2025,10 +2600,20 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     if (!value || value <= 0) { msg(couponMsg, "اكتب قيمة الخصم", false); return; }
     if (type === "percent" && value > 100) { msg(couponMsg, "النسبة لازم تكون ١٠٠ أو أقل", false); return; }
 
+    var itemScope = $("cScope").value;
+    if (itemScope !== "packs" && itemScope !== "subs") itemScope = "both";
+    var games = [];
+    if ($("cGamesMode").value === "some") {
+      games = pickGames();
+      if (!games.length) { msg(couponMsg, "اختار لعبة واحدة على الأقل، أو خلّيها كل الألعاب", false); return; }
+    }
+
     var data = {
       code: code,
       type: type,
       value: value,
+      itemScope: itemScope,
+      games: games,
       minTotal: Math.max(0, Number($("cMin").value) || 0),
       usageLimit: $("cLimit").value === "" ? -1 : Math.max(0, Number($("cLimit").value) || 0),
       expiresAt: $("cExp").value || "",
