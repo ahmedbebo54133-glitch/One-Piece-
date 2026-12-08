@@ -817,6 +817,24 @@ ul,ol{list-style:none}
     if (!listEl) return;
     var uid = myUid();
 
+    /* نقاطك انت بتتحسب من بروفايل الحساب (users) مش من نسخة الترتيب */
+    if (uid && me) {
+      var hit = -1;
+      for (var k = 0; k < rows.length; k++) { if (rows[k].uid === uid) { hit = k; break; } }
+      var myXp = Number(me.xp) || 0;
+      if (hit >= 0) {
+        rows[hit].xp = myXp;
+        if (me.name) rows[hit].name = me.name;
+        if (me.photo) rows[hit].photo = me.photo;
+      } else if (myXp > 0) {
+        rows.push({ uid: uid, name: me.name || "أنت", xp: myXp, photo: me.photo || "", pos: 0 });
+      }
+      if (hit >= 0 || myXp > 0) {
+        rows.sort(function (a, b) { return b.xp - a.xp; });
+        for (var k2 = 0; k2 < rows.length; k2++) rows[k2].pos = k2 + 1;
+      }
+    }
+
     if (meEl) {
       if (!uid) { meEl.className = "lb-me"; meEl.innerHTML = ""; }
       else {
@@ -908,7 +926,7 @@ ul,ol{list-style:none}
         });
         paint();
       }, function () { rows = []; paint(); });
-      fs.collection("leaderboard").doc(u.uid).get().then(function (snap) {
+      fs.collection("users").doc(u.uid).get().then(function (snap) {
         if (snap.exists) me = snap.data() || {};
         paint();
       }).catch(function () {});

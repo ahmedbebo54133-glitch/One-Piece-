@@ -1174,19 +1174,39 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
       var limit = typeof c.usageLimit === "number" ? c.usageLimit : -1;
       var used = Number(c.usedCount) || 0;
       if (limit >= 0 && used >= limit) { setCpnMsg("الكود ده خلص", "bad"); return; }
-      coupon = {
-        code: code,
-        type: c.type === "fixed" ? "fixed" : "percent",
-        value: Number(c.value) || 0,
-        minTotal: Number(c.minTotal) || 0,
-        itemScope: (c.itemScope === "packs" || c.itemScope === "subs") ? c.itemScope : "both",
-        games: Array.isArray(c.games) ? c.games.filter(function (x) { return !!x; }) : []
-      };
-      var badCode = couponProblem();
-      if (badCode) { coupon = null; setCpnMsg(badCode, "bad"); return; }
-      $("cpnCode").value = "";
-      setCpnMsg("", "");
-      renderCart();
+
+      function useIt() {
+        coupon = {
+          code: code,
+          type: c.type === "fixed" ? "fixed" : "percent",
+          value: Number(c.value) || 0,
+          minTotal: Number(c.minTotal) || 0,
+          itemScope: (c.itemScope === "packs" || c.itemScope === "subs") ? c.itemScope : "both",
+          games: Array.isArray(c.games) ? c.games.filter(function (x) { return !!x; }) : []
+        };
+        var badCode = couponProblem();
+        if (badCode) { coupon = null; setCpnMsg(badCode, "bad"); return; }
+        $("cpnCode").value = "";
+        setCpnMsg("", "");
+        renderCart();
+      }
+
+      /* حد الاستخدام لكل حساب */
+      var perUser = typeof c.perUserLimit === "number" ? c.perUserLimit : -1;
+      if (perUser < 0) { useIt(); return; }
+      return db.collection("users").doc(user.uid).get().then(function (us) {
+        var ud = us.exists ? (us.data() || {}) : {};
+        var mine = Number((ud.couponUses || {})[code]) || 0;
+        if (mine >= perUser) {
+          setCpnMsg(perUser === 1
+            ? "الكود ده بيتستخدم مرة واحدة بس لكل حساب"
+            : ("الكود ده لحسابك " + perUser + " مرات بس"), "bad");
+          return;
+        }
+        useIt();
+      }).catch(function () {
+        setCpnMsg("مش قادرين نتأكد من استخدامات الكود، جرّب تاني", "bad");
+      });
     }).catch(function (err) {
       var m = err.code || err.message || "";
       setCpnMsg(String(m).indexOf("permission") > -1 ? "سجّل دخول الأول علشان تستخدم كود" : ("مشكلة: " + m), "bad");
@@ -1209,6 +1229,20 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
         var used = Number(d.usedCount) || 0;
         if (limit >= 0 && used >= limit) return;
         tx.update(ref, { usedCount: used + 1 });
+      });
+    }).catch(function () {});
+
+    /* عدّاد استخدام الكود لكل حساب */
+    if (!user || !user.uid) return;
+    var uref = db.collection("users").doc(user.uid);
+    db.runTransaction(function (tx) {
+      return tx.get(uref).then(function (doc) {
+        var d = doc.exists ? (doc.data() || {}) : {};
+        var uses = {};
+        var src = d.couponUses || {};
+        Object.keys(src).forEach(function (k) { uses[k] = Number(src[k]) || 0; });
+        uses[code] = (Number(uses[code]) || 0) + 1;
+        tx.set(uref, { couponUses: uses }, { merge: true });
       });
     }).catch(function () {});
   }

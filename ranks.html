@@ -303,6 +303,23 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
   function buildLadder() {}
 
+  /* نقاطك انت بتتحسب من بروفايل الحساب (users) مش من نسخة الترتيب */
+  function syncMeRow() {
+    if (!uid || !me) return;
+    var xp = Number(me.xp) || 0;
+    var found = -1;
+    for (var k = 0; k < rows.length; k++) { if (rows[k].uid === uid) { found = k; break; } }
+    if (found >= 0) {
+      rows[found].xp = xp;
+      if (me.name) rows[found].name = me.name;
+      if (me.photo) rows[found].photo = me.photo;
+    } else if (xp > 0) {
+      rows.push({ uid: uid, name: me.name || "أنت", xp: xp, photo: me.photo || "", pos: 0 });
+    } else { return; }
+    rows.sort(function (a, b) { return b.xp - a.xp; });
+    for (var j = 0; j < rows.length; j++) rows[j].pos = j + 1;
+  }
+
   function paintList() {
     var host = $("list");
     if (!rows.length) {
@@ -339,6 +356,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           var v = d.data() || {};
           return { uid: d.id, name: v.name || "لاعب", xp: Number(v.xp) || 0, photo: v.photo || "", pos: i + 1 };
         });
+        syncMeRow();
         paintList(); paintMe();
       }, function () {
         rows = [];
@@ -357,10 +375,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         return;
       }
       startBoard();
-      unsub = fs.collection("leaderboard").doc(u.uid).onSnapshot(function (snap) {
+      unsub = fs.collection("users").doc(u.uid).onSnapshot(function (snap) {
         me = snap.exists ? (snap.data() || {}) : null;
         meXp = me ? (Number(me.xp) || 0) : 0;
-        paintBanner(meXp); paintMe(); buildLadder();
+        syncMeRow();
+        paintBanner(meXp); paintMe(); buildLadder(); paintList();
       }, function () {
         me = null; meXp = 0;
         paintBanner(0); paintMe(); buildLadder();
