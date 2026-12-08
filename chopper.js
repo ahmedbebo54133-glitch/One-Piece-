@@ -20,7 +20,7 @@
      كل سطر: كلمات مفتاحية + الرد.
   ------------------------------------------ */
   var KB = [
-    { k: ['سلام','اهلا','أهلا','ازيك','إزيك','هاي','هلا','صباح','مساء','يوتشوبر','تشوبر'],
+    { k: ['سلام','اهلا','أهلا','ازيك','إزيك','هاي','هلا','صباح','مساء','يوتشوبر','تشوبر','عامل اي','عامل ايه','اخبارك','ايه الاخبار','ايه الجديد'],
       a: 'أهلاً بيك! أنا تشوبر 🦌 مساعد المتجر.\nاسألني عن الدفع، التوصيل، أو إزاي تطلب وأنا أجاوبك.' },
 
     { k: ['دفع','أدفع','ادفع','فودافون','كاش','تحويل','فلوس','فيزا','فوري','انستاباي','إنستاباي'],
@@ -86,7 +86,7 @@
 
   var root, charBtn, imgEl, badgeEl, panel, msgsEl, chipsEl, formEl, inputEl, sendEl, nfEl, nfCountEl, tabBtns = [];
   var cur = 'idle', exprTimer = null, sleepTimer = null, opened = false, greeted = false;
-  var items = [], unsubs = [], busy = false, storeInfo = '';
+  var items = [], unsubs = [], busy = false, storeInfo = '', convo = [];
 
   function setExpr(name, holdMs) {
     if (!imgEl) return;
@@ -260,7 +260,7 @@
     fetch(AI_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ q: q, ctx: storeInfo })
+      body: JSON.stringify({ q: q, ctx: storeInfo, hist: convo.slice(-8) })
     }).then(function (r) {
       if (!r.ok) throw new Error('bad');
       return r.json();
@@ -286,8 +286,11 @@
       var ans = ai || kbAnswer(q);
       var fromAI = !!ai;
       if (!ans) { ans = FALLBACK; setExpr('sad', 2200); }
+      else if (/(غالي|نصب|غش|وحش|زفت|حرام|شكوي|مش راضي|مش شغال|متاخر|تاخير|اتاخر|زعلان|هشتكي|مش محترم|كرهت|قرف|غبي|فاشل|سخيف)/.test(norm(q))) { setExpr('angry', 3200); }
       else { setExpr('happy', 2000); }
       addMsg(ans, 'bot');
+      convo.push({ r: 'me', t: q }, { r: 'bot', t: ans });
+      if (convo.length > 12) convo = convo.slice(-12);
       busy = false;
       sendEl.disabled = false;
       if (fromAI) { /* الرد جه من Gemini */ }
