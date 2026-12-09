@@ -31,7 +31,7 @@ module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'POST') return res.status(200).json({ ok: true, v: 4, hasKey: !!process.env.GEMINI_API_KEY });
+  if (req.method !== 'POST') return res.status(200).json({ ok: true, v: 5, hasKey: !!process.env.GEMINI_API_KEY });
   const key = process.env.GEMINI_API_KEY;
   if (!key) return res.status(503).json({ error: 'no_key' });
   let b = req.body;
@@ -40,11 +40,12 @@ module.exports = async function handler(req, res) {
   if (!q) return res.status(400).json({ error: 'empty' });
   const ctx = String((b && b.ctx) || '').slice(0, 6000).trim();
   const sys = BASE + '\n\nمعلومات المتجر (دي الحقيقة الوحيدة اللي تعتمد عليها):\n' + (ctx || 'لسه مفيش معلومات. وجّه العميل لواتساب.');
+  const t0 = Date.now();
   const CFGS = [
     { temperature: 0.75, maxOutputTokens: 400, thinkingConfig: { thinkingBudget: 0 } },
     { temperature: 0.75, maxOutputTokens: 400 }
   ];
-  const MODELS = ['gemini-flash-latest', 'gemini-2.5-flash'];
+  const MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest'];
   for (const m of MODELS) {
     for (const gc of CFGS) {
       try {
@@ -61,7 +62,7 @@ module.exports = async function handler(req, res) {
         const d = await r.json();
         const c = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
         const a = c.map(function (p) { return p.text || ''; }).join('').trim();
-        if (a) return res.status(200).json({ answer: a, model: m });
+        if (a) return res.status(200).json({ answer: a, model: m, ms: Date.now() - t0 });
       } catch (e) {}
     }
   }
