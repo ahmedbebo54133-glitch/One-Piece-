@@ -1917,6 +1917,10 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
 #chopGreet .cg-btn:active{transform:scale(.97)}
 #chopGreet .cg-ask{margin-top:8px;border:0;background:rgba(232,193,90,.16);color:#E8C15A;font-family:inherit;
   font-size:11.5px;font-weight:900;padding:5px 11px;border-radius:999px;cursor:pointer}
+@keyframes cgAttn{0%,100%{transform:translateY(0) scale(1)}15%{transform:translateY(-12px) scale(1.07)}30%{transform:translateY(0) scale(1)}
+  45%{transform:translateY(-8px) scale(1.05)}60%{transform:translateY(0) scale(1)}}
+@keyframes cgPulse{0%{box-shadow:0 0 0 0 rgba(232,193,90,.55)}100%{box-shadow:0 0 0 22px rgba(232,193,90,0)}}
+#chopRoot .cg-attn,#chopGreetSolo .cg-attn{animation:cgAttn 1.4s ease-out 1,cgPulse 1.2s ease-out 2;border-radius:50%}
 #chopGreetSolo{position:fixed;left:12px;bottom:78px;z-index:9000;width:88px;height:88px;direction:rtl}
 #chopGreetSolo .cg-char{width:88px;height:88px;padding:0;border:0;background:transparent;cursor:pointer;display:block;
   -webkit-tap-highlight-color:transparent}
@@ -1933,8 +1937,48 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
   var root = null, imgEl = null, charBtn = null, bubble = null, solo = null;
   var hideT = null, waveT = null, allowPanel = false, watch = null;
 
-  function gender() { try { return localStorage.getItem(LS) || ''; } catch (e) { return ''; } }
-  function setGender(v) { try { localStorage.setItem(LS, v); } catch (e) {} }
+  /* النوع: لو مسجل دخول يتقرا ويتحفظ في users/{uid}.gender (ذكر / أنثى)، غير كده localStorage */
+  var authDone = false, authUser = null, profG = '', profLoaded = false;
+
+  function lsGet() { try { return localStorage.getItem(LS) || ''; } catch (e) { return ''; } }
+  function fromProfile(v) {
+    v = String(v || '').trim();
+    if (v === 'ذكر' || v === 'male' || v === 'm') return 'm';
+    if (v === 'أنثى' || v === 'انثى' || v === 'female' || v === 'f') return 'f';
+    return '';
+  }
+  function gender() {
+    if (authUser) return profLoaded ? profG : '';
+    return lsGet();
+  }
+  function setGender(v) {
+    if (authUser) {
+      profG = v; profLoaded = true;
+      try {
+        firebase.firestore().collection('users').doc(authUser.uid)
+          .set({ gender: v === 'f' ? 'أنثى' : 'ذكر' }, { merge: true }).catch(function () {});
+      } catch (e) {}
+      return;
+    }
+    try { localStorage.setItem(LS, v); } catch (e) {}
+  }
+  function watchAuth() {
+    try {
+      firebase.auth().onAuthStateChanged(function (u) {
+        authUser = u || null; profG = ''; profLoaded = false; authDone = true;
+        if (!u) return;
+        var uid = u.uid;
+        try {
+          firebase.firestore().collection('users').doc(uid).get().then(function (d) {
+            if (!authUser || authUser.uid !== uid) return;
+            profG = fromProfile(d.exists ? (d.data() || {}).gender : '');
+            profLoaded = true;
+          }).catch(function () { if (authUser && authUser.uid === uid) { profLoaded = true; } });
+        } catch (e) { profLoaded = true; }
+      });
+    } catch (e) { authDone = true; }
+  }
+  function ready() { return authDone && (!authUser || profLoaded); }
 
   function bubbleHTML(mode) {
     if (mode === 'ask') {
@@ -1963,6 +2007,14 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     }, 2600);
   }
 
+  function attention() {
+    if (!charBtn) return;
+    charBtn.classList.remove('cg-attn');
+    void charBtn.offsetWidth;
+    charBtn.classList.add('cg-attn');
+    setTimeout(function () { if (charBtn) charBtn.classList.remove('cg-attn'); }, 2000);
+  }
+
   function hide() {
     if (hideT) { clearTimeout(hideT); hideT = null; }
     if (bubble) bubble.classList.remove('is-on');
@@ -1980,6 +2032,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     bubble.innerHTML = bubbleHTML(mode);
     bubble.classList.add('is-on');
     wave();
+    attention();
     if (hideT) clearTimeout(hideT);
     hideT = setTimeout(hide, mode === 'ask' ? T_ASK : T_GREET);
   }
@@ -2022,10 +2075,13 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
       });
       mo.observe(r, { attributes: true, attributeFilter: ['class'] });
     } catch (e) {}
-    setTimeout(function () {
+    var t0 = Date.now();
+    (function auto() {
+      if (!ready() && Date.now() - t0 < 4000) { setTimeout(auto, 250); return; }
       if (bubble && bubble.classList.contains('is-on')) return;
+      if (r.classList.contains('is-open')) return;
       show(gender() ? 'greet' : 'ask');
-    }, 1400);
+    })();
   }
 
   function mountSolo() {
@@ -2048,6 +2104,8 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     }, 2000);
     setTimeout(function () { if (watch) { clearInterval(watch); watch = null; } }, 90000);
   }
+
+  watchAuth();
 
   function boot() {
     var r = document.getElementById('chopRoot');
