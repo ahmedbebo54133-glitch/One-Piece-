@@ -157,7 +157,10 @@ const BASE = `انت "تشوبر" (Chopper)، تميمة متجر ONE PIECE STOR
 - إيموجي بسيط بس (🦌 🎮 💛) ومتكثرش.
 - الدعم البشري على واتساب: https://wa.me/201140597833 — لو وجهت العميل لواتساب اكتب اللينك كامل زي ما هو، ومتكتبش [رابط] ولا أي حاجة بين أقواس.
 - طرق الدفع بتتقرا من قاعدة البيانات، ولو في قائمة "طرق الدفع المتاحة" في المعلومات تحت يبقى هي الأدق: متقولش طريقة دفع مش موجودة فيها، ومتقولش "فودافون كاش بس" لو في غيرها.
-- لو عرفت اسم العميل، ناديه باسمه في أول رد بس، وبعد كده متكررش الاسم في كل رسالة.`;
+- لو عرفت اسم العميل، ناديه باسمه في أول رد بس، وبعد كده متكررش الاسم في كل رسالة.
+- الكاونترات (مين بيكسر مين) ممنوع تجيبها من معرفتك خالص. اعتمد بس على ملف الكاونترات اللي بيوصلك في المعلومات تحت.
+- لو سأل عن كاونتر بطل ومفيش في ملف الكاونترات سطر مؤكد عنه، قول بالحرف: «مش عندي معلومة مؤكدة عن كاونتر البطل ده» ومتزودش أي اسم بطل من عندك.
+- في الكاونترات بالتحديد: متذكرش اسم بطل مش مكتوب في ملف الكاونترات، ولا تخترع أسماء.`;
 
 function buildContents(q, hist) {
   const out = [];
@@ -458,7 +461,7 @@ module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'POST') return res.status(200).json({ ok: true, v: 15, mem: true, hasKey: !!process.env.GEMINI_API_KEY });
+  if (req.method !== 'POST') return res.status(200).json({ ok: true, v: 16, mem: true, hasKey: !!process.env.GEMINI_API_KEY });
   const key = process.env.GEMINI_API_KEY;
   if (!key) return res.status(503).json({ error: 'no_key' });
   let b = req.body;
