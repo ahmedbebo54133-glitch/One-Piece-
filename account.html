@@ -313,6 +313,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .ed-row{display:flex;gap:9px}
 .ed-row label{flex:1 1 0;min-width:0}
 
+/* ===== الـ ID بتاعي ===== */
+.idp-list{display:grid;gap:10px;margin-top:14px;max-height:52vh;overflow-y:auto;overscroll-behavior:contain}
+.idp-item{padding:11px 12px;border-radius:13px;background:rgba(0,0,0,.22);border:1px solid var(--line-soft)}
+.idp-name{display:block;font-size:12.5px;font-weight:900;color:var(--gold);margin-bottom:8px}
+.idp-f{display:block;font-size:11.5px;font-weight:800;color:var(--muted)}
+.idp-f+.idp-f{margin-top:8px}
+.idp-f input{width:100%;height:42px;margin-top:5px;padding:0 12px;background:rgba(0,0,0,.32);border:1px solid var(--line-soft);border-radius:11px;color:var(--text);font:inherit;font-size:14px;font-weight:600;transition:.18s var(--ease)}
+.idp-f input:focus{outline:none;border-color:rgba(232,193,90,.5);box-shadow:0 0 0 3px rgba(232,193,90,.1)}
+.idp-empty{font-size:12.5px;color:var(--muted);text-align:center;padding:16px 0}
+
 /* ===== المودال ===== */
 .modal{position:fixed;inset:0;z-index:90;background:rgba(3,6,10,.86);display:grid;justify-items:center;align-items:start;padding:18px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;animation:fade .18s var(--ease)}
 .modal-card{
@@ -368,7 +378,6 @@ body{padding-bottom:86px}
     <nav class="nav">
       <a href="index.html">الرئيسية</a>
       <a href="account.html" class="is-active">حسابي</a>
-      <a href="profile.html">بروفايلي</a>
     </nav>
   </div>
 </header>
@@ -523,8 +532,23 @@ body{padding-bottom:86px}
     <h3>الإعدادات</h3>
     <div class="modal-actions" style="flex-direction:column;gap:8px;margin-top:14px">
       <button class="btn btn-ghost" type="button" id="editBtn">تعديل</button>
+      <button class="btn btn-ghost" type="button" id="myIdBtn">الـ ID بتاعي</button>
       <button class="btn btn-ghost" type="button" id="logoutBtn">تسجيل الخروج</button>
       <button class="btn btn-gold" type="button" id="gearClose">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== نافذة الـ ID بتاعي ===== -->
+<div class="modal hidden" id="myIdModal">
+  <div class="modal-card" style="max-width:340px">
+    <h3>الـ ID بتاعي</h3>
+    <p>الـ ID بتاعك في كل لعبة، وبيتعبّى لوحده في صفحة الشحن.</p>
+    <div class="idp-list" id="myIdList"><p class="idp-empty">بنجيب الألعاب...</p></div>
+    <p class="form-msg" id="myIdMsg" role="alert"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" id="myIdCancel">إلغاء</button>
+      <button class="btn btn-gold" type="button" id="myIdSave">حفظ</button>
     </div>
   </div>
 </div>
@@ -1000,10 +1024,105 @@ body{padding-bottom:86px}
   var gearBtn = $("gearBtn"), gearMenu = $("gearMenu");
   function closeGear(){ if (gearMenu) gearMenu.classList.add("hidden"); }
   if (gearBtn && gearMenu) {
-    /* زرار الترس بقى بيفتح صفحة البروفايل */
-    gearBtn.addEventListener("click", function(){ location.href = "profile.html"; });
+    gearBtn.addEventListener("click", function(){ gearMenu.classList.remove("hidden"); });
     if ($("gearClose")) $("gearClose").addEventListener("click", closeGear);
+    if ($("myIdBtn")) $("myIdBtn").addEventListener("click", function(){ closeGear(); myIdOpen(); });
     gearMenu.addEventListener("click", function(e){ if (e.target === gearMenu) closeGear(); });
+  }
+
+  /* ===== الـ ID بتاعي ===== */
+  var myIdModal = $("myIdModal"), myIdList = $("myIdList"), myIdMsg = $("myIdMsg");
+  var myIdGames = [], myIdPlayers = {};
+
+  function myIdClose(){ if (myIdModal) myIdModal.classList.add("hidden"); }
+  function myIdKey(gid){ return String(gid || "").replace(/[.~*\/\[\]]/g, "_"); }
+
+  function myIdRender(){
+    if (!myIdList) return;
+    if (!myIdGames.length){
+      myIdList.innerHTML = '<p class="idp-empty">مفيش ألعاب متاحة دلوقتي.</p>';
+      return;
+    }
+    myIdList.innerHTML = myIdGames.map(function(g){
+      var p = myIdPlayers[myIdKey(g.id)] || {};
+      return '<div class="idp-item" data-g="' + esc(g.id) + '">' +
+        '<span class="idp-name">' + esc(g.name || "لعبة") + '</span>' +
+        '<label class="idp-f">الـ ID' +
+          '<input type="text" inputmode="numeric" autocomplete="off" data-f="id" value="' + esc(p.id || "") + '" placeholder="123456789">' +
+        '</label>' +
+        (g.playerMode === "id_server"
+          ? '<label class="idp-f">السيرفر<input type="text" inputmode="numeric" autocomplete="off" data-f="server" value="' + esc(p.server || "") + '" placeholder="2001"></label>'
+          : '') +
+      '</div>';
+    }).join("");
+  }
+
+  function myIdOpen(){
+    if (!myIdModal) return;
+    var u = auth.currentUser;
+    if (!u) return;
+    showMsg(myIdMsg, "", "");
+    myIdList.innerHTML = '<p class="idp-empty">بنجيب الألعاب...</p>';
+    myIdModal.classList.remove("hidden");
+    db.collection("games").get().then(function(snap){
+      var rows = [];
+      snap.forEach(function(d){
+        var g = d.data() || {};
+        if (g.active === false) return;
+        rows.push({ id: d.id, name: g.name || "", sort: Number(g.sort) || 0,
+          playerMode: g.playerMode === "id_server" ? "id_server" : "id" });
+      });
+      rows.sort(function(a, b){ return (a.sort - b.sort) || String(a.name).localeCompare(String(b.name)); });
+      myIdGames = rows;
+      return db.collection("users").doc(u.uid).get();
+    }).then(function(snap){
+      var v = (snap && snap.exists) ? (snap.data() || {}) : {};
+      myIdPlayers = v.players || {};
+      myIdRender();
+    }).catch(function(){
+      myIdList.innerHTML = '<p class="idp-empty">مشكلة في تحميل الألعاب.</p>';
+    });
+  }
+
+  function myIdSave(){
+    var u = auth.currentUser;
+    if (!u || !myIdList) return;
+    var btn = $("myIdSave");
+    var next = {};
+    /* بنحتفظ بأي لعبة قديمة مش ظاهرة في القايمة */
+    for (var k in myIdPlayers){ if (myIdPlayers.hasOwnProperty(k)) next[k] = myIdPlayers[k]; }
+    myIdList.querySelectorAll(".idp-item").forEach(function(item){
+      var key = myIdKey(item.getAttribute("data-g"));
+      var idEl = item.querySelector('[data-f="id"]');
+      var svEl = item.querySelector('[data-f="server"]');
+      var idv = idEl ? idEl.value.replace(/[^0-9]/g, "") : "";
+      var svv = svEl ? svEl.value.replace(/[^0-9]/g, "") : "";
+      if (idEl) idEl.value = idv;
+      if (svEl) svEl.value = svv;
+      var nm = item.querySelector(".idp-name");
+      if (!idv && !svv){ delete next[key]; return; }
+      next[key] = {
+        id: idv,
+        server: svv,
+        name: nm ? nm.textContent : ((next[key] && next[key].name) || ""),
+        at: firebase.firestore.FieldValue.serverTimestamp()
+      };
+    });
+    if (btn) btn.disabled = true;
+    showMsg(myIdMsg, "بنحفظ...", "");
+    db.collection("users").doc(u.uid).set({ players: next }, { merge: true }).then(function(){
+      myIdPlayers = next;
+      showMsg(myIdMsg, "تم الحفظ ✓", "is-ok");
+      setTimeout(myIdClose, 700);
+    }).catch(function(err){
+      showMsg(myIdMsg, "مشكلة في الحفظ: " + ((err && err.code) || (err && err.message) || ""), "is-error");
+    }).finally(function(){ if (btn) btn.disabled = false; });
+  }
+
+  if (myIdModal){
+    if ($("myIdCancel")) $("myIdCancel").addEventListener("click", myIdClose);
+    if ($("myIdSave")) $("myIdSave").addEventListener("click", myIdSave);
+    myIdModal.addEventListener("click", function(e){ if (e.target === myIdModal) myIdClose(); });
   }
 
   /* ===== نافذة المستويات والمميزات ===== */
