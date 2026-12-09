@@ -1535,17 +1535,14 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
   });
 
   /* ---------- إشعار تليجرام لصاحب المتجر ---------- */
-  var TG_TOKEN = "9088875434:AAEg5z9FV-zqkC-5QDqlzITnkiBQ3MKQ1Gw";
-  var TG_CHAT  = "7604770859";
+  /* الإرسال بقى من السيرفر (/api/notify) والتوكن مش موجود في الصفحة خالص. */
   function tgNotify(text) {
-    if (!TG_TOKEN || !TG_CHAT) return;
+    if (!text) return;
     try {
-      fetch("https://api.telegram.org/bot" + TG_TOKEN + "/sendMessage", {
+      fetch("/api/notify", {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: "chat_id=" + encodeURIComponent(TG_CHAT) +
-              "&text=" + encodeURIComponent(text) +
-              "&disable_web_page_preview=true"
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: text })
       }).catch(function () {});
     } catch (e) {}
   }
