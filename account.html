@@ -368,6 +368,7 @@ body{padding-bottom:86px}
     <nav class="nav">
       <a href="index.html">الرئيسية</a>
       <a href="account.html" class="is-active">حسابي</a>
+      <a href="profile.html">بروفايلي</a>
     </nav>
   </div>
 </header>
@@ -986,7 +987,7 @@ body{padding-bottom:86px}
     showMsg(signupMsg, "بننشئ حسابك...", "");
     auth.createUserWithEmailAndPassword(email, pass)
       .then(function(cred){
-        var extra = { phone: phone, gender: gen, gameId: gid, gameServer: gs };
+        var extra = { phone: phone, gender: gen, gameId: gid, gameServer: gs, profileDone: true };
         if (suPhotoData) extra.photo = suPhotoData;
         return cred.user.updateProfile({ displayName: name })
           .then(function(){ return ensureUserDoc(cred.user, name, extra); });
@@ -999,7 +1000,8 @@ body{padding-bottom:86px}
   var gearBtn = $("gearBtn"), gearMenu = $("gearMenu");
   function closeGear(){ if (gearMenu) gearMenu.classList.add("hidden"); }
   if (gearBtn && gearMenu) {
-    gearBtn.addEventListener("click", function(){ gearMenu.classList.remove("hidden"); });
+    /* زرار الترس بقى بيفتح صفحة البروفايل */
+    gearBtn.addEventListener("click", function(){ location.href = "profile.html"; });
     if ($("gearClose")) $("gearClose").addEventListener("click", closeGear);
     gearMenu.addEventListener("click", function(e){ if (e.target === gearMenu) closeGear(); });
   }
@@ -1736,6 +1738,7 @@ body{padding-bottom:86px}
 </script>
 
 <link rel="stylesheet" href="chopper.css">
+<script src="profile.js" defer></script>
 <script src="chopper.js" defer></script>
 
 </body>
