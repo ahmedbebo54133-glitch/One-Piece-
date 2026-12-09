@@ -63,12 +63,20 @@ function askTelegram(token, chatId, text) {
     body: JSON.stringify({ chat_id: chatId, text: text, disable_web_page_preview: true }),
     signal: ctrl ? ctrl.signal : undefined
   }).then(function (r) {
-    if (!r.ok) return { ok: false };
-    return r.json().then(function (d) {
+    return r.text().then(function (raw) {
+      var d = null;
+      try { d = JSON.parse(raw); } catch (e) {}
+      if (!r.ok) {
+        return {
+          ok: false,
+          status: r.status,
+          desc: d && d.description ? String(d.description) : String(raw).slice(0, 200)
+        };
+      }
       return { ok: !!(d && d.ok === true) };
-    }, function () { return { ok: false }; });
-  }).catch(function () {
-    return { ok: false };
+    }, function () { return { ok: false, status: 0 }; });
+  }).catch(function (e) {
+    return { ok: false, net: String((e && e.message) || e).slice(0, 200) };
   }).then(function (out) {
     clearTimeout(timer);
     return out;
@@ -111,7 +119,7 @@ module.exports = async function handler(req, res) {
 
   var out = await askTelegram(token, chatId, text);
   if (!out.ok) {
-    send(res, 502, { ok: false });
+    send(res, 502, { ok: false, diag: { status: out.status || 0, desc: out.desc || null, net: out.net || null } });
     return;
   }
   send(res, 200, { ok: true });
