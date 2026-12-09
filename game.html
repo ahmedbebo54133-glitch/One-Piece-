@@ -951,9 +951,9 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
 
   function idCheckGame() {
     if (!game) return false;
-    var hay = ((game.id || "") + " " + (game.name || "")).toLowerCase();
+    var hay = ((game.id || "") + " " + (game.name || "")).toLowerCase().replace(/[\s\-_]+/g, "");
     for (var i = 0; i < ID_CHECK_KEYS.length; i++) {
-      if (hay.indexOf(ID_CHECK_KEYS[i]) > -1) return true;
+      if (hay.indexOf(String(ID_CHECK_KEYS[i]).replace(/[\s\-_]+/g, "")) > -1) return true;
     }
     return false;
   }
