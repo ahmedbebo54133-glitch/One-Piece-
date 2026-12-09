@@ -631,7 +631,16 @@ body{padding-bottom:86px}
 
     db.collection("users").doc(u.uid).get().then(function (snap) {
       var d = snap.exists ? (snap.data() || {}) : {};
-      players = d.players || {};
+      /* بنجيب IDs الألعاب من players، وبنلمّ أي حقول قديمة متخزنة
+         بالشكل القديم "players.<gameId>" عشان محدش يفقد اللي كتبه */
+      var raw = d.players || {};
+      Object.keys(d).forEach(function (k) {
+        if (k.indexOf("players.") === 0 && d[k] && (d[k].id || d[k].server)) {
+          var gid = k.slice(8);
+          if (!raw[gid]) raw[gid] = d[k];
+        }
+      });
+      players = raw;
       var name = d.name || u.displayName || "";
       var photo = d.photo || u.photoURL || "";
       photoData = photo;
@@ -670,23 +679,23 @@ body{padding-bottom:86px}
     var upd = { name: nm, gender: gd, phone: ph, profileDone: true };
     if (photoData) upd.photo = photoData;
 
-    /* IDs الألعاب — بنحفظ اللي اتغيّر بس */
+    /* IDs الألعاب — خريطة واحدة جوه users/{uid}.players
+       مفتاحها رقم اللعبة في مجموعة games */
     var changed = 0;
+    var map = {};
     games.forEach(function (g) {
       var idEl = $("gid_" + g.id + "_id");
       var svEl = $("gid_" + g.id + "_server");
       var old = players[g.id] || {};
       var pid = idEl ? idEl.value.trim() : (old.id || "");
       var srv = svEl ? svEl.value.trim() : (old.server || "");
-      if (pid === (old.id || "") && srv === (old.server || "")) return;
-      upd["players." + g.id] = {
-        id: pid,
-        server: srv,
-        name: g.name || "",
-        at: firebase.firestore.FieldValue.serverTimestamp()
-      };
-      changed++;
+      map[g.id] = { id: pid, server: srv, name: g.name || "" };
+      if (pid !== (old.id || "") || srv !== (old.server || "")) {
+        map[g.id].at = firebase.firestore.FieldValue.serverTimestamp();
+        changed++;
+      }
     });
+    upd.players = map;
 
     btn.disabled = true;
     msg(m, "بنحفظ...", "");
