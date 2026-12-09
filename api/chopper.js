@@ -7,7 +7,7 @@ const FS_BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/da
 const MEM_COLL = 'chopper_memory';
 const MEM_MAX_ITEMS = 12;
 const MEM_ITEM_CHARS = 140;
-const MEM_BLOCK_CHARS = 900;
+const MEM_BLOCK_CHARS = 1200;
 const SESSION_GAP_MS = 6 * 60 * 60 * 1000;
 const TOUCH_MS = 10 * 60 * 1000;
 
@@ -50,7 +50,7 @@ async function verifyToken(tok) {
     if (typeof c.iat !== 'number' || c.iat > now + 60) return null;
     const uid = String(c.sub || c.user_id || '');
     if (!uid || uid.length > 128 || uid.indexOf('/') >= 0) return null;
-    return uid;
+    return { uid: uid, name: String(c.name || '').slice(0, 60) };
   } catch (e) {
     return null;
   }
@@ -175,16 +175,9 @@ function buildContents(q, hist) {
 }
 
 /* ---------- قواعد استخدام الذاكرة جوه البرومبت ---------- */
-const MEM_RULES = `حاجات فاكرها عن العميل من كلامه قبل كده (دي كلامه هو، مش معلومات متجر):
+const MEM_RULES = `حاجات فاكرها عن العميل من كلامه قبل كده (كلامه هو، مش معلومات متجر):
 __MEM__
-قواعد الذاكرة:
-- دي مش معلومات متجر. لو اتعارضت مع معلومات المتجر تحت، المتجر هو الصح دايمًا.
-- استخدمها طبيعي زي صاحب بيفتكر، من غير ما تقول إنك سجلت أو حفظت أي حاجة، ومن غير ما تقول "الذاكرة" أو "آخر مرة" أكتر من مرة في الرد.
-- [hard] ده كلام صعب في حياته: ممنوع تفتحه من نفسك أبدًا. استخدمه بس عشان تبقى رحيم لو هو رجع للكلام عنه.
-- [prob] مشكلة، [want] حاجة عايزها، [play] لعبة أو هيرو بيلعبه، [me] حاجة ثابتة عنه.
-- أقصى إشارة واحدة للذاكرة في الرد، ومتخليهاش تطول الرد عن 2-4 سطور.
-- لو دي أول رسالة في جلسة جديدة (عدّى أكتر من 6 ساعات): مسموح تسأل سؤال واحد قصير عن [prob] أو [want] بس. غير كده متفتحش أي حاجة من نفسك، استخدمها بس لو هو رجع للكلام عنها.
-- لو سأل عن سعر أو طلب أو حاجة في المتجر، جاوب على ده الأول، والذاكرة بعد كده لو ليها لازمة.`;
+قواعدها: دي مش معلومات متجر، ولو اتعارضت مع معلومات المتجر تحت يبقى المتجر هو الصح. استخدمها زي صاحب بيفتكر، من غير ما تقول إنك سجلت أو حفظت حاجة. [hard] ممنوع تفتحه من نفسك أبدًا، خليك رحيم بس لو هو رجع له. أقصى إشارة واحدة في الرد. لو دي أول رسالة بعد أكتر من 6 ساعات مسموح سؤال واحد قصير عن [prob] أو [want]، غير كده متفتحش حاجة من نفسك.`;
 
 /* ---------- استخراج الحقايق من كلام العميل (بيشتغل بالتوازي مع الرد) ---------- */
 const EXTRACT_SYS = `انت بتلخص كلام عميل متجر في حقايق صغيرة تتحفظ عنه عشان المساعد يفتكرها بعد كده.
@@ -204,6 +197,25 @@ function normT(s) {
     .replace(/[^\p{L}\p{N} ]/gu, '').toLowerCase();
 }
 
+/* نفس الحقيقة؟ تشابه الكلمات، عشان "رقم 1" ميتلخبطش مع "رقم 10" */
+function toks(s) {
+  return normT(s).split(' ').filter(Boolean);
+}
+function sameFact(a, b, ratio) {
+  const x = normT(a), y = normT(b);
+  if (!x || !y) return false;
+  if (x === y) return true;
+  const A = toks(a), B = toks(b);
+  if (!A.length || !B.length) return false;
+  const setB = {};
+  B.forEach(function (t) { setB[t] = 1; });
+  let inter = 0;
+  A.forEach(function (t) { if (setB[t]) inter++; });
+  const uni = A.length + B.length - inter;
+  if (!uni) return false;
+  return (inter / uni) >= (ratio || 0.8);
+}
+
 const KEEP_PRI = { prob: 0, hard: 1, want: 2, play: 3, me: 4 };
 
 function mergeItems(oldItems, patch, now) {
@@ -211,11 +223,7 @@ function mergeItems(oldItems, patch, now) {
   const res = (patch && patch.resolve) || [];
   if (res.length) {
     items = items.filter(function (it) {
-      const nt = normT(it.t);
-      return !res.some(function (r) {
-        const nr = normT(r);
-        return nr.length > 3 && (nt.indexOf(nr) >= 0 || nr.indexOf(nt) >= 0);
-      });
+      return !res.some(function (r) { return sameFact(it.t, r, 0.6); });
     });
   }
   const adds = (patch && patch.add) || [];
@@ -224,11 +232,7 @@ function mergeItems(oldItems, patch, now) {
     const k = Object.prototype.hasOwnProperty.call(KEEP_PRI, a.k) ? a.k : 'me';
     const t = String(a.t || '').replace(/\s+/g, ' ').trim().slice(0, MEM_ITEM_CHARS);
     if (t.length < 3) return;
-    const nt = normT(t);
-    const dup = items.filter(function (it) {
-      const o = normT(it.t);
-      return o === nt || (o.length > 6 && nt.length > 6 && (o.indexOf(nt) >= 0 || nt.indexOf(o) >= 0));
-    })[0];
+    const dup = items.filter(function (it) { return sameFact(it.t, t, 0.8); })[0];
     if (dup) { dup.ts = now; dup.n = (dup.n || 1) + 1; return; }
     items.push({ k: k, t: t, ts: now, ask: 0, n: 1 });
   });
@@ -254,7 +258,7 @@ function memBlock(mem, newSession) {
     return pa - pb || (b.ts || 0) - (a.ts || 0);
   });
   const fixed = MEM_RULES.length - 4; /* طول القواعد من غير __MEM__ */
-  let budget = MEM_BLOCK_CHARS - fixed;
+  let budget = MEM_BLOCK_CHARS - fixed - 70;
   const lines = [];
   for (let i = 0; i < sorted.length; i++) {
     const it = sorted[i];
@@ -351,13 +355,16 @@ module.exports = async function handler(req, res) {
   /* الهوية من التوكن بس. أي uid أو اسم جاي في الـ body بيتجاهل تمامًا. */
   const hdr = String((req.headers && (req.headers.authorization || req.headers.Authorization)) || '');
   const tok = hdr.slice(0, 7).toLowerCase() === 'bearer ' ? hdr.slice(7).trim() : '';
-  const uid = tok ? await verifyToken(tok) : null;
+  const ident = tok ? await verifyToken(tok) : null;
+  const uid = ident ? ident.uid : null;
   let mem = null;
   if (uid) mem = await memGet(uid, tok);
   const now = Date.now();
   const newSession = !!(mem && mem.lastSeenAt && (now - mem.lastSeenAt > SESSION_GAP_MS));
 
-  const whoBlock = who ? ('العميل الحالي اسمه: ' + who + ' (مسجل وداخل على حسابه). ناديه باسمه في أول رد بس.\n\n') : '';
+  /* الاسم: من التوكن لو فيه توكن، وإلا من الـ body (زائر) */
+  const nm = (ident && ident.name) ? ident.name : who;
+  const whoBlock = nm ? ('العميل الحالي اسمه: ' + nm + ' (مسجل وداخل على حسابه). ناديه باسمه في أول رد بس.\n\n') : '';
   const memText = memBlock(mem, newSession);
   const sys = whoBlock + BASE + (memText ? ('\n\n' + memText) : '') +
     '\n\nمعلومات المتجر (دي الحقيقة الوحيدة اللي تعتمد عليها):\n' +
