@@ -101,9 +101,9 @@ function encItems(items) {
 /* null معناها الذاكرة مش متاحة (توكن مرفوض أو القواعد مش منزّلة) — والشات بيكمل عادي */
 async function memGet(uid, tok) {
   try {
-    const r = await fetch(FS_BASE + '/' + MEM_COLL + '/' + encodeURIComponent(uid), {
+    const r = await fetchT(FS_BASE + '/' + MEM_COLL + '/' + encodeURIComponent(uid), {
       headers: { Authorization: 'Bearer ' + tok }
-    });
+    }, 3000);
     if (r.status === 404) return { items: [], lastSeenAt: 0, exists: false };
     if (!r.ok) return null;
     const d = await r.json();
@@ -125,7 +125,7 @@ async function memSet(uid, tok, items, lastSeenAt, now) {
       '&updateMask.fieldPaths=items' +
       '&updateMask.fieldPaths=lastSeenAt' +
       '&updateMask.fieldPaths=updatedAt';
-    const r = await fetch(url, {
+    const r = await fetchT(url, {
       method: 'PATCH',
       headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -136,7 +136,7 @@ async function memSet(uid, tok, items, lastSeenAt, now) {
           updatedAt: { integerValue: String(now) }
         }
       })
-    });
+    }, 3000);
     return r.ok;
   } catch (e) {
     return false;
@@ -301,7 +301,7 @@ async function extractFacts(key, mem, q, hist) {
     }).join('\n');
     const user = 'المتسجل عنه دلوقتي:\n' + known + '\n\nآخر كلام في المحادثة:\n' +
       (turns ? turns + '\n' : '') + 'العميل: ' + q;
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=' + key, {
+    const r = await fetchT('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=' + key, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -309,7 +309,7 @@ async function extractFacts(key, mem, q, hist) {
         contents: [{ role: 'user', parts: [{ text: user }] }],
         generationConfig: { temperature: 0.2, maxOutputTokens: 300, responseMimeType: 'application/json' }
       })
-    });
+    }, 8000);
     if (!r.ok) return null;
     const d = await r.json();
     const parts = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
@@ -325,8 +325,23 @@ async function extractFacts(key, mem, q, hist) {
   }
 }
 
-async function answerCall(key, sys, q, hist) {
+/* fetch بسقف زمني: عشان مكالمة معلقة متعطّلش الرد كله */
+function fetchT(url, opts, ms) {
+  const ctl = new AbortController();
+  const t = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, ms);
+  return fetch(url, Object.assign({}, opts, { signal: ctl.signal })).then(function (r) {
+    clearTimeout(t);
+    return r;
+  }).catch(function (e) {
+    clearTimeout(t);
+    throw e;
+  });
+}
+
+async function answerCall(key, sys, q, hist, deadlineAt) {
   const t0 = Date.now();
+  const ATTEMPT_MS = 10000;
+  const HARD_MS = Math.max(4000, Math.min(16000, (deadlineAt || (t0 + 16000)) - t0));
   const CFGS = [
     { temperature: 0.75, maxOutputTokens: 400, thinkingConfig: { thinkingBudget: 0 } },
     { temperature: 0.75, maxOutputTokens: 400 }
@@ -334,8 +349,10 @@ async function answerCall(key, sys, q, hist) {
   const MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest'];
   for (const m of MODELS) {
     for (const gc of CFGS) {
+      const left = HARD_MS - (Date.now() - t0);
+      if (left < 2500) return null;
       try {
-        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + key, {
+        const r = await fetchT('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + key, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -343,7 +360,7 @@ async function answerCall(key, sys, q, hist) {
             contents: buildContents(q, hist),
             generationConfig: gc
           })
-        });
+        }, Math.min(ATTEMPT_MS, left));
         if (!r.ok) continue;
         const d = await r.json();
         const c = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
@@ -359,12 +376,13 @@ module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'POST') return res.status(200).json({ ok: true, v: 13, mem: true, hasKey: !!process.env.GEMINI_API_KEY });
+  if (req.method !== 'POST') return res.status(200).json({ ok: true, v: 14, mem: true, hasKey: !!process.env.GEMINI_API_KEY });
   const key = process.env.GEMINI_API_KEY;
   if (!key) return res.status(503).json({ error: 'no_key' });
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
   b = b || {};
+  const REQ_T0 = Date.now();
   const q = String(b.q || '').slice(0, 500).trim();
   if (!q) return res.status(400).json({ error: 'empty' });
   const ctx = String(b.ctx || '').slice(0, 40000).trim();
@@ -389,7 +407,7 @@ module.exports = async function handler(req, res) {
     '\n\nمعلومات المتجر (دي الحقيقة الوحيدة اللي تعتمد عليها):\n' +
     (ctx || 'لسه مفيش معلومات. وجّه العميل لواتساب.');
 
-  const jobs = [answerCall(key, sys, q, newSession ? [] : b.hist)];
+  const jobs = [answerCall(key, sys, q, newSession ? [] : b.hist, REQ_T0 + 16000)];
   jobs.push((uid && mem) ? extractFacts(key, mem, q, b.hist) : Promise.resolve(null));
   const out = await Promise.all(jobs);
   const ans = out[0];
@@ -404,7 +422,7 @@ module.exports = async function handler(req, res) {
       }
       const changed = JSON.stringify(items) !== JSON.stringify(mem.items || []);
       const stale = !mem.lastSeenAt || (now - mem.lastSeenAt > TOUCH_MS);
-      if (changed || stale || !mem.exists) await memSet(uid, tok, items, now, now);
+      if ((changed || stale || !mem.exists) && (Date.now() - REQ_T0) < 15500) await memSet(uid, tok, items, now, now);
     } catch (e) {}
   }
 
