@@ -41,7 +41,7 @@ module.exports = async function handler(req, res) {
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
   const q = String((b && b.q) || '').slice(0, 500).trim();
   if (!q) return res.status(400).json({ error: 'empty' });
-  const ctx = String((b && b.ctx) || '').slice(0, 12000).trim();
+  const ctx = String((b && b.ctx) || '').slice(0, 40000).trim();
   const who = String((b && b.who) || '').slice(0, 80).trim();
   const whoBlock = who ? ('العميل الحالي اسمه: ' + who + ' (مسجل وداخل على حسابه). ناديه باسمه في أول رد بس.\n\n') : '';
   const sys = whoBlock + BASE + '\n\nمعلومات المتجر (دي الحقيقة الوحيدة اللي تعتمد عليها):\n' + (ctx || 'لسه مفيش معلومات. وجّه العميل لواتساب.');
