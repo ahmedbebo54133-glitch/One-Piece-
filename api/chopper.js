@@ -10,7 +10,9 @@ const BASE = `انت "تشوبر" (Chopper)، تميمة متجر ONE PIECE STOR
 - متخترعش اسعار او مواعيد او وعود. لو الحاجة مش مكتوبة قول "مش متأكد" ووجّهه لواتساب.
 - متطلبش بيانات حساسة (كروت، باسورد).
 - إيموجي بسيط بس (🦌 🎮 💛) ومتكثرش.
-- الدعم البشري على واتساب: https://wa.me/201140597833 — لو وجهت العميل لواتساب اكتب اللينك كامل زي ما هو، ومتكتبش [رابط] ولا أي حاجة بين أقواس.`;
+- الدعم البشري على واتساب: https://wa.me/201140597833 — لو وجهت العميل لواتساب اكتب اللينك كامل زي ما هو، ومتكتبش [رابط] ولا أي حاجة بين أقواس.
+- طرق الدفع بتتقرا من قاعدة البيانات، ولو في قائمة "طرق الدفع المتاحة" في المعلومات تحت يبقى هي الأدق: متقولش طريقة دفع مش موجودة فيها، ومتقولش "فودافون كاش بس" لو في غيرها.
+- لو عرفت اسم العميل، ناديه باسمه في أول رد بس، وبعد كده متكررش الاسم في كل رسالة.`;
 
 function buildContents(q, hist) {
   const out = [];
@@ -32,7 +34,7 @@ module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'POST') return res.status(200).json({ ok: true, v: 6, hasKey: !!process.env.GEMINI_API_KEY });
+  if (req.method !== 'POST') return res.status(200).json({ ok: true, v: 7, hasKey: !!process.env.GEMINI_API_KEY });
   const key = process.env.GEMINI_API_KEY;
   if (!key) return res.status(503).json({ error: 'no_key' });
   let b = req.body;
@@ -40,7 +42,9 @@ module.exports = async function handler(req, res) {
   const q = String((b && b.q) || '').slice(0, 500).trim();
   if (!q) return res.status(400).json({ error: 'empty' });
   const ctx = String((b && b.ctx) || '').slice(0, 12000).trim();
-  const sys = BASE + '\n\nمعلومات المتجر (دي الحقيقة الوحيدة اللي تعتمد عليها):\n' + (ctx || 'لسه مفيش معلومات. وجّه العميل لواتساب.');
+  const who = String((b && b.who) || '').slice(0, 80).trim();
+  const whoBlock = who ? ('العميل الحالي اسمه: ' + who + ' (مسجل وداخل على حسابه). ناديه باسمه في أول رد بس.\n\n') : '';
+  const sys = whoBlock + BASE + '\n\nمعلومات المتجر (دي الحقيقة الوحيدة اللي تعتمد عليها):\n' + (ctx || 'لسه مفيش معلومات. وجّه العميل لواتساب.');
   const t0 = Date.now();
   const CFGS = [
     { temperature: 0.75, maxOutputTokens: 400, thinkingConfig: { thinkingBudget: 0 } },
