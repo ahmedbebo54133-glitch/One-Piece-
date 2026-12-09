@@ -280,7 +280,7 @@ function memBlock(mem, newSession, now) {
     if (surfaced) {
       open = 'دي أول رسالة في جلسة جديدة، وفيه حاجة من كلامه لسه مفتوحة: «' +
         String(surfaced.t || '').slice(0, 120) +
-        '». بعد التحية القصيرة، اسأله سؤال واحد بس عنها في نفس الرد، بأسلوب صاحب بيفتكر (مثال: "عملت إيه في ...؟"). متسألش عن أي حاجة تانية من الذاكرة في نفس الرد.';
+        '». بعد التحية القصيرة، اسأله سؤال واحد بس عنها في نفس الرد، بأسلوب صاحب بيفتكر (مثال: "عملت إيه في ...؟"). متسألش عن أي حاجة تانية من الذاكرة في نفس الرد. ومهما كان فيه كلام قديم في المحادثة، السؤال ده لازم يبقى في الرد الحالي.';
     } else {
       open = 'دي أول رسالة في جلسة جديدة، بس متفتحش أي حاجة من الذاكرة من نفسك النهاردة.';
     }
@@ -359,7 +359,7 @@ module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'POST') return res.status(200).json({ ok: true, v: 11, mem: true, hasKey: !!process.env.GEMINI_API_KEY });
+  if (req.method !== 'POST') return res.status(200).json({ ok: true, v: 12, mem: true, hasKey: !!process.env.GEMINI_API_KEY });
   const key = process.env.GEMINI_API_KEY;
   if (!key) return res.status(503).json({ error: 'no_key' });
   let b = req.body;
@@ -389,7 +389,7 @@ module.exports = async function handler(req, res) {
     '\n\nمعلومات المتجر (دي الحقيقة الوحيدة اللي تعتمد عليها):\n' +
     (ctx || 'لسه مفيش معلومات. وجّه العميل لواتساب.');
 
-  const jobs = [answerCall(key, sys, q, b.hist)];
+  const jobs = [answerCall(key, sys, q, newSession ? [] : b.hist)];
   jobs.push((uid && mem) ? extractFacts(key, mem, q, b.hist) : Promise.resolve(null));
   const out = await Promise.all(jobs);
   const ans = out[0];
