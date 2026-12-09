@@ -130,7 +130,7 @@
   var root, charBtn, imgEl, badgeEl, panel, msgsEl, chipsEl, formEl, inputEl, sendEl, nfEl, nfCountEl, tabBtns = [];
   var cur = 'idle', exprTimer = null, sleepTimer = null, opened = false, greeted = false;
   var items = [], unsubs = [], busy = false, storeInfo = '', convo = [], catalog = '', catalogLoaded = false;
-  var payList = '', payLoaded = false, whoName = '', gameLinks = [];
+  var payList = '', payLoaded = false, whoName = '', gameLinks = [], drawEvents = [];
 
   function setExpr(name, holdMs) {
     if (!imgEl) return;
@@ -354,10 +354,90 @@
     });
   }
 
+  /* ---------- حاسبة السحبات ----------
+     الأرقام بتتقرا من نص تاب «تشوبر» في الأدمن، بشكل زي ده:
+     سحبات ليجند: الضمان=200، الفردية=60، الخمسة=270
+  ------------------------------------------ */
+  function arNum(s) {
+    return String(s || '').replace(/[\u0660-\u0669]/g, function (d) {
+      return String(d.charCodeAt(0) - 0x0660);
+    });
+  }
+  function loadDrawEvents() {
+    drawEvents = [];
+    var re = /^([^\n:]{2,60}):[^\n]*?الضمان\s*=\s*(\d+)[^\n]*?الفردية\s*=\s*(\d+)[^\n]*?الخمسة\s*=\s*(\d+)/gm;
+    var m;
+    while ((m = re.exec(storeInfo)) !== null) {
+      drawEvents.push({ name: m[1].trim(), guarantee: Number(m[2]), single: Number(m[3]), five: Number(m[4]) });
+    }
+  }
+  function drawWord(n) {
+    return (n >= 3 && n <= 10) ? 'سحبات' : 'سحبة';
+  }
+  function drawCalc(q) {
+    if (!drawEvents.length) return null;
+    var raw = arNum(q);
+    if (raw.indexOf('سحب') < 0) return null;
+    var mm = raw.match(/(\d{1,4})\s*سحب/);
+    if (!mm) return null;
+    var drawn = parseInt(mm[1], 10);
+    if (isNaN(drawn) || drawn < 0) return null;
+    var nq = norm(q), ev = null, i;
+    for (i = 0; i < drawEvents.length; i++) {
+      var w = norm(drawEvents[i].name).split(/\s+/);
+      var key = w[w.length - 1] || '';
+      if (key && nq.indexOf(key) > -1) { ev = drawEvents[i]; break; }
+    }
+    if (!ev && drawEvents.length === 1) ev = drawEvents[0];
+    if (!ev) return null;
+    if (drawn >= ev.guarantee) {
+      return 'انت خلاص وصلت للضمان في ' + ev.name + ' 🦌\nمش محتاج سحبات زيادة.';
+    }
+    var rem = ev.guarantee - drawn;
+    var packs = Math.floor(rem / 5), extra = rem % 5;
+    var direct = packs * ev.five + extra * ev.single;
+    var single = rem * ev.single;
+    var out = (rem === 2 ? 'ناقصك سحبتين على الضمان 🦌' : 'ناقصك ' + rem + ' ' + drawWord(rem) + ' على الضمان 🦌') + '\n';
+    if (packs) {
+      out += '• بالسحب المباشر: ' + packs + ' باقة × ' + ev.five;
+      if (extra) out += ' + ' + extra + ' ' + drawWord(extra) + ' فردية × ' + ev.single;
+      out += ' = ' + direct + ' جوهرة';
+      out += '\n• بالسحب الفردي: ' + rem + ' × ' + ev.single + ' = ' + single + ' جوهرة';
+      if (single > direct) out += '\nالفرق ' + (single - direct) + ' جوهرة لو سحبت مباشر 💛';
+    } else {
+      out += '• ' + rem + ' × ' + ev.single + ' = ' + single + ' جوهرة (مفيش باقة ٥ تنفع هنا)';
+    }
+    var gl = null, g;
+    for (g = 0; g < gameLinks.length; g++) {
+      var w2 = norm(ev.name).split(/\s+/), k2 = w2[w2.length - 1] || '';
+      if (k2 && norm(gameLinks[g].name).indexOf(k2) > -1) { gl = gameLinks[g]; break; }
+    }
+    if (!gl && /ليجند|legend/i.test(ev.name)) {
+      for (g = 0; g < gameLinks.length; g++) {
+        if (norm(gameLinks[g].name).indexOf('legend') > -1) { gl = gameLinks[g]; break; }
+      }
+    }
+    if (gl) out += '\nاشحن الجواهر من [هنا](' + gl.url + ')';
+    return out;
+  }
+
   function respond(q) {
     busy = true;
     sendEl.disabled = true;
     addMsg(q, 'me');
+    var calc = drawCalc(q);
+    if (calc) {
+      setExpr('think');
+      setTimeout(function () {
+        setExpr('happy', 2200);
+        addMsg(calc, 'bot');
+        convo.push({ r: 'me', t: q }, { r: 'bot', t: calc });
+        if (convo.length > 12) convo = convo.slice(-12);
+        busy = false;
+        sendEl.disabled = false;
+      }, 450);
+      return;
+    }
     var t = addTyping();
     setExpr('think');
     askAI(q, function (ai) {
@@ -498,6 +578,7 @@
           .replace(/^\s*الدفع\s*:.*$/gm, '')
           .replace(/\n{3,}/g, '\n\n')
           .trim();
+        loadDrawEvents();
       }).catch(function () {});
       loadCatalog();
       loadPayments();
