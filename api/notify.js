@@ -109,8 +109,8 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  var token = process.env.TELEGRAM_BOT_TOKEN;
-  var chatId = process.env.TELEGRAM_CHAT_ID;
+  var token = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
+  var chatId = String(process.env.TELEGRAM_CHAT_ID || '').trim();
   if (!token || !chatId) {
     /* من غير إعدادات مفيش إرسال — والفرونت بيتعامل معاها كفشل عادي */
     send(res, 500, { ok: false, error: 'config' });
@@ -119,7 +119,9 @@ module.exports = async function handler(req, res) {
 
   var out = await askTelegram(token, chatId, text);
   if (!out.ok) {
-    send(res, 502, { ok: false, diag: { status: out.status || 0, desc: out.desc || null, net: out.net || null } });
+    send(res, 502, { ok: false, diag: { status: out.status || 0, desc: out.desc || null, net: out.net || null,
+      tokLen: token.length, tokOk: /^[0-9]{6,12}:[A-Za-z0-9_-]{30,}$/.test(token), tokSpace: /\s/.test(token),
+      chatLen: chatId.length, chatOk: /^-?[0-9]{5,15}$/.test(chatId) } });
     return;
   }
   send(res, 200, { ok: true });
