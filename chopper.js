@@ -12,6 +12,7 @@
   var BASE = '';                       // فولدر الصور
   var WA   = 'https://wa.me/201140597833';     // واتساب المتجر
   var AI_URL = (typeof window.CHOPPER_AI_URL === 'string') ? window.CHOPPER_AI_URL : '/api/chopper';
+  var ORIGIN = (typeof location !== 'undefined' && location.origin) ? location.origin : '';
   var LS_READ = 'chop_nf_read';
   /* ============================================ */
 
@@ -19,18 +20,29 @@
      عدّل الكلام هنا براحتك، ده اللي تشوبر بيرد بيه.
      كل سطر: كلمات مفتاحية + الرد.
   ------------------------------------------ */
+  /* جواب الدفع بيتكوّن من طرق الدفع اللي في قاعدة البيانات نفسها */
+  function PAY_KB() {
+    if (!payList) return 'الدفع بيتم بتحويل على رقم المتجر، وأي طريقة دفع متاحة بتظهرلك في صفحة الطلب 💛\nبتحوّل مبلغ الطلب، وبعدها ترفع صورة التحويل، وأول ما الأدمن يراجعها طلبك بيتنفّذ على طول.';
+    return 'الدفع عندنا: ' + payList + ' 💛\nبتحوّل مبلغ الطلب على رقم المتجر، وبعدها ترفع صورة التحويل في صفحة الطلب. أول ما الأدمن يراجعها، طلبك بيتنفّذ على طول.';
+  }
+  function applyPayments() {
+    for (var i = 0; i < KB.length; i++) {
+      if (KB[i].k && KB[i].k.indexOf('فودافون') >= 0) KB[i].a = PAY_KB();
+    }
+  }
+
   var KB = [
     { k: ['سلام','اهلا','أهلا','ازيك','إزيك','هاي','هلا','صباح','مساء','يوتشوبر','تشوبر','عامل اي','عامل ايه','اخبارك','ايه الاخبار','ايه الجديد'],
       a: 'أهلاً بيك! أنا تشوبر 🦌 مساعد المتجر.\nاسألني عن الدفع، التوصيل، أو إزاي تطلب وأنا أجاوبك.' },
 
     { k: ['دفع','أدفع','ادفع','فودافون','كاش','تحويل','فلوس','فيزا','فوري','انستاباي','إنستاباي'],
-      a: 'الدفع فودافون كاش 💛\nبتحوّل مبلغ الطلب على رقم المتجر، وبعدها ترفع صورة التحويل في صفحة الطلب. أول ما الأدمن يراجعها، طلبك بيتنفّذ على طول.' },
+      a: PAY_KB() },
 
     { k: ['توصيل','امتى','إمتى','وقت','مدة','ياخد','يوصل','وصل','تأخير','متأخر'],
       a: 'بعد ما ترفع صورة التحويل، الأدمن بيراجعها وبيوصّل الجواهر على ID اللعبة اللي كتبته.\nعادةً دقايق، وفي وقت الزحمة ممكن توصل لساعة. لو عدّت ساعة، كلمني على واتساب وأنا أتابعها.' },
 
     { k: ['ازاي','إزاي','طريقة','خطوات','أطلب','اطلب','أشتري','اشتري','شراء'],
-      a: 'الطلب ٤ خطوات بس:\n١. اختار اللعبة\n٢. حدد الباقة\n٣. حوّل على فودافون كاش\n٤. ارفع صورة التحويل\nوبعدها الجواهر توصل لحسابك على طول.' },
+      a: 'الطلب ٤ خطوات بس:\n١. اختار اللعبة\n٢. حدد الباقة\n٣. حوّل المبلغ على أي طريقة دفع من اللي في صفحة الطلب\n٤. ارفع صورة التحويل\nوبعدها الجواهر توصل لحسابك على طول.' },
 
     { k: ['ايدي','id','آي دي','حساب','اكتب'],
       a: '⚠️ أهم حاجة: اكتب ID الحساب صح.\nلو الـ ID غلط، الجواهر بتروح لحساب تاني ومش بنقدر نرجّعها. راجع الـ ID من داخل اللعبة قبل ما تأكد الطلب.' },
@@ -68,8 +80,39 @@
       .trim();
   }
 
+  /* أسماء الألعاب بالعربي والإنجليزي عشان تشوبر يعرف العميل بيتكلم عن أنهي لعبة */
+  var GAME_ALIAS = {
+    'mobile legends': ['موبايل ليجند', 'موبايل ليجندز', 'mobile legends', 'mlbb'],
+    'free fire': ['فري فاير', 'فري فير', 'free fire'],
+    'pubg': ['ببجي', 'pubg'],
+    'honor of kings': ['هونر', 'honor of kings'],
+    'fc': ['fc موبايل', 'fc mobile', 'fc mobil', 'fc']
+  };
+  function gameAliases(name) {
+    var k = norm(name);
+    for (var key in GAME_ALIAS) {
+      if (k.indexOf(norm(key)) > -1) return GAME_ALIAS[key];
+    }
+    return [name];
+  }
+  function findGame(q) {
+    var n = norm(q);
+    for (var g = 0; g < gameLinks.length; g++) {
+      var al = gameAliases(gameLinks[g].name);
+      for (var i = 0; i < al.length; i++) {
+        var a = norm(al[i]);
+        if (a && n.indexOf(a) > -1) return gameLinks[g];
+      }
+    }
+    return null;
+  }
+
   function kbAnswer(q) {
     var n = norm(q);
+    var hit = findGame(q);
+    if (hit) {
+      return 'شحن ' + hit.name + ' موجود عندنا 🎮\nاختار الباقة اللي عايزها من [هنا](' + hit.url + ') وأنا معاك لو محتاج حاجة.';
+    }
     for (var i = 0; i < KB.length; i++) {
       for (var j = 0; j < KB[i].k.length; j++) {
         if (n.indexOf(norm(KB[i].k[j])) > -1) return KB[i].a;
@@ -87,6 +130,7 @@
   var root, charBtn, imgEl, badgeEl, panel, msgsEl, chipsEl, formEl, inputEl, sendEl, nfEl, nfCountEl, tabBtns = [];
   var cur = 'idle', exprTimer = null, sleepTimer = null, opened = false, greeted = false;
   var items = [], unsubs = [], busy = false, storeInfo = '', convo = [], catalog = '', catalogLoaded = false;
+  var payList = '', payLoaded = false, whoName = '', gameLinks = [];
 
   function setExpr(name, holdMs) {
     if (!imgEl) return;
@@ -113,8 +157,18 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  var LINK_STYLE = 'color:#4DA3FF;font-weight:900;text-decoration:none';
   function linkify(t) {
-    return esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+    var s = esc(t);
+    /* [هنا](الرابط) — الكلمة اللي بين القوسين هي اللي بتظهر زرقا وتفتح الصفحة */
+    s = s.replace(/\[\s*([^\]\n]+?)\s*\]\(\s*(https?:\/\/[^\s)]+?)\s*\)/g, function (m, txt, url) {
+      return '<a href="' + url + '" target="_blank" rel="noopener" style="' + LINK_STYLE + '">' + txt + '</a>';
+    });
+    /* أي لينك لوحده */
+    s = s.replace(/(^|[\s>])(https?:\/\/[^\s<]+)/g, function (m, pre, url) {
+      return pre + '<a href="' + url + '" target="_blank" rel="noopener" style="' + LINK_STYLE + '">' + url + '</a>';
+    });
+    return s;
   }
   function ago(ts) {
     if (!ts) return '';
@@ -253,6 +307,27 @@
   }
   function drop(el) { if (el && el.parentNode) el.parentNode.removeChild(el); }
 
+  /* المعلومات اللي بتتبعت للذكاء الاصطناعي: العميل + معلومات المتجر + الدفع + الكتالوج */
+  function buildCtx() {
+    var out = '';
+    if (whoName) {
+      out += 'بيانات العميل الحالي: اسمه ' + whoName + '، ومسجل وداخل على حسابه.\n' +
+             'ناديه باسمه في أول رد بس (مرة واحدة)، وبعد كده كمّل الكلام عادي من غير ما تكرر اسمه في كل رسالة.\n\n';
+    }
+    out += storeInfo;
+    if (payList) out += '\n\nطرق الدفع المتاحة حاليًا (من قاعدة البيانات، ودي الأدق — متقولش طريقة دفع مش موجودة هنا):\n' + payList;
+    if (catalog) out += '\n\n' + catalog;
+    if (gameLinks.length) {
+      out += '\n\nصفحات الألعاب (لينك صفحة كل لعبة، استخدمه زي ما هو):\n' +
+             gameLinks.map(function (g) { return '• ' + g.name + ': ' + g.url; }).join('\n');
+      out += '\n\nقاعدة اللينكات: لو الرد بيتكلم عن لعبة أو باقة أو اشتراك، اقفل الرد بسطر فيه لينك لصفحة اللعبة بالشكل ده بالظبط:\n' +
+             '«اشتراك ' + gameLinks[0].name + ' من [هنا](' + gameLinks[0].url + ')»\n' +
+             'الكلمة اللي بين القوسين المربعين هي اللي بتظهر زرقا وتفتح الصفحة، فخليها كلمة قصيرة زي «هنا» أو «من هنا». ' +
+             'ممنوع تكتب اللينك عريان لوحده، وممنوع تكتب [رابط] أو أي حاجة بين أقواس غير اللينك الصح.';
+    }
+    return out.slice(0, 12000);
+  }
+
   function askAI(q, cb) {
     if (!AI_URL || typeof fetch !== 'function') { cb(null); return; }
     var done = false;
@@ -260,7 +335,7 @@
     fetch(AI_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ q: q, ctx: (storeInfo + (catalog ? '\n\n' + catalog : '')).slice(0, 11000), hist: convo.slice(-8) })
+      body: JSON.stringify({ q: q, ctx: buildCtx(), who: whoName, hist: convo.slice(-8) })
     }).then(function (r) {
       if (!r.ok) throw new Error('bad');
       return r.json();
@@ -356,14 +431,73 @@
     };
   }
 
+  /* ---------- طرق الدفع من قاعدة البيانات (نفس اللي في صفحة الطلب) ---------- */
+  function loadPayments() {
+    try {
+      if (payLoaded) return;
+      if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) return;
+      var opts = (firebase.apps[0] && firebase.apps[0].options) || {};
+      if (!opts.projectId || !opts.apiKey || typeof fetch !== 'function') return;
+      payLoaded = true;
+      var url = 'https://firestore.googleapis.com/v1/projects/' + opts.projectId +
+                '/databases/(default)/documents:runQuery?key=' + opts.apiKey;
+      var body = { structuredQuery: {
+        from: [{ collectionId: 'settings' }],
+        where: { fieldFilter: { field: { fieldPath: 'kind' }, op: 'EQUAL', value: { stringValue: 'paymethod' } } },
+        select: { fields: [{ fieldPath: 'name' }, { fieldPath: 'number' }, { fieldPath: 'active' }, { fieldPath: 'sort' }] }
+      } };
+      fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (rows) {
+          if (!rows || !rows.length) return;
+          var list = [];
+          rows.forEach(function (row) {
+            var f = row && row.document && row.document.fields;
+            if (!f) return;
+            var nm = (f.name && f.name.stringValue) || '';
+            var num = (f.number && f.number.stringValue) || '';
+            if (f.active && f.active.booleanValue === false) return;
+            var srt = Number((f.sort && f.sort.integerValue) || 99);
+            if (!nm) return;
+            list.push({ name: nm, number: num, sort: srt });
+          });
+          if (!list.length) return;
+          list.sort(function (a, b) { return a.sort - b.sort; });
+          payList = list.map(function (m) { return m.number ? (m.name + ' (' + m.number + ')') : m.name; }).join('، ');
+          applyPayments();
+        }).catch(function () {});
+    } catch (e) {}
+  }
+
+  /* ---------- اسم العميل من حسابه المسجل ---------- */
+  function loadWho() {
+    try {
+      if (typeof firebase === 'undefined' || !firebase.auth) return;
+      firebase.auth().onAuthStateChanged(function (u) {
+        if (!u) { whoName = ''; return; }
+        whoName = String(u.displayName || '').trim();
+        firebase.firestore().collection('users').doc(u.uid).get().then(function (d) {
+          var v = (d.exists && d.data()) || {};
+          var n = String(v.name || '').trim();
+          if (n) whoName = n;
+        }).catch(function () {});
+      });
+    } catch (e) {}
+  }
+
   function loadInfo() {
     try {
       if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) return;
       firebase.firestore().collection('settings').doc('chopper').get().then(function (d) {
         var v = d.exists ? (d.data() || {}) : {};
-        storeInfo = String(v.info || '').trim();
+        storeInfo = String(v.info || '').trim()
+          .replace(/^\s*الدفع\s*:.*$/gm, '')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim();
       }).catch(function () {});
       loadCatalog();
+      loadPayments();
+      loadWho();
     } catch (e) {}
   }
 
@@ -381,6 +515,9 @@
           if (v.active === false) return;
           var nm = String(v.name || '').trim();
           if (nm) games.push({ id: g.id, name: nm });
+        });
+        gameLinks = games.map(function (g) {
+          return { name: g.name, url: ORIGIN + '/game.html?g=' + encodeURIComponent(g.id) };
         });
         if (!games.length) return null;
         return Promise.all(games.map(function (g) {
