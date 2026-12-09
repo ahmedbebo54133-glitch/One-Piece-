@@ -908,6 +908,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
   }
 
   /* ---------- بيانات اللاعب المحفوظة (19) ---------- */
+  var playerMap = {};
   function savedKey() {
     return String((game && game.id) || "").replace(/[.~*\/\[\]]/g, "_");
   }
@@ -916,7 +917,15 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     if (!user || !game) return;
     db.collection("users").doc(user.uid).get().then(function (doc) {
       var v = doc.exists ? (doc.data() || {}) : {};
-      var p = (v.players || {})[savedKey()];
+      playerMap = v.players || {};
+      /* دعم الشكل القديم: حقل اسمه "players.<gameId>" */
+      Object.keys(v).forEach(function (k) {
+        if (k.indexOf("players.") === 0 && v[k] && (v[k].id || v[k].server)) {
+          var gid = k.slice(8);
+          if (!playerMap[gid]) playerMap[gid] = v[k];
+        }
+      });
+      var p = playerMap[savedKey()];
       var pi = $("playerId"), ps = $("playerServer"), ph = $("userPhone");
       var filled = false;
       /* الـ ID والسيرفر من بروفايل اللاعب (متخزنين بمفتاح اللعبة) */
@@ -937,12 +946,14 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
   function savePlayerData(pid, srv, phone) {
     if (!user || !game) return;
     var upd = {};
-    upd["players." + savedKey()] = {
+    /* خريطة واحدة جوه users/{uid}.players مفتاحها رقم اللعبة */
+    playerMap[savedKey()] = {
       id: pid,
       server: srv || "",
       name: game.name || "",
       at: firebase.firestore.FieldValue.serverTimestamp()
     };
+    upd.players = playerMap;
     /* الرقم اللي اتعمل بيه الطلب بيرجع للبروفايل، عشان المرة الجاية يلاقيه */
     if (phone) upd.phone = phone;
     db.collection("users").doc(user.uid).set(upd, { merge: true }).catch(function () {});
