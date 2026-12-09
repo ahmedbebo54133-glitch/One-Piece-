@@ -432,16 +432,24 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         <div class="admin-top">
           <div>
             <h1>تشوبر</h1>
-            <span class="admin-who">معلومات المتجر اللي تشوبر بيرد بيها على العملاء</span>
+            <span class="admin-who">ملفات المعرفة اللي تشوبر بيرد منها على العملاء</span>
           </div>
+          <button class="btn btn-gold btn-sm" id="addDocBtn" type="button">+ ملف جديد</button>
         </div>
 
         <div class="admin-block">
-          <div class="block-head"><h2>معلومات المتجر</h2></div>
-          <p class="maint-state" style="margin:0 0 10px;line-height:1.8">اكتب كل حاجة عن المتجر: الدفع، التوصيل، الاسترجاع، المواعيد، أي حاجة عايز تشوبر يرد بيها. اكتبها بجمل كاملة زي ما بتحكي لحد، وسيبلها سطر فاضي بين كل موضوع.</p>
-          <textarea id="chpInfo" class="maint-ta" rows="14" style="width:100%;line-height:1.9" placeholder="مثال:&#10;الدفع فودافون كاش على الرقم 01000000000، وبعد التحويل ترفع صورة التحويل في صفحة الطلب.&#10;&#10;التوصيل بياخد من ٥ لـ ٣٠ دقيقة على حسب اللعبة.&#10;&#10;لو التحويل اترفض المبلغ بيرجع كامل."></textarea>
+          <div class="block-head"><h2>ملفات المعرفة</h2></div>
+          <p class="maint-state" style="margin:0 0 12px;line-height:1.9">كل ملف فيه اسم وكلمات مفتاحية ونص. ملف «أساسيات الموقع» بيتحمّل مع كل سؤال، وباقي الملفات بتتبعت لما اسم الملف أو كلمة من كلماته المفتاحية تبان في سؤال العميل (٣ ملفات بحد أقصى، ٨٠٠٠ حرف). الملف اللي نصه فاضي مش بيتبعت لتشوبر.</p>
+          <div class="tiles" id="docList"><p class="empty">بنجيب الملفات...</p></div>
+        </div>
+
+        <div class="admin-block">
+          <div class="block-head"><h2>النص القديم (احتياطي)</h2></div>
+          <p class="maint-state" style="margin:0 0 10px;line-height:1.8">ده النص اللي كان تشوبر بيستخدمه قبل الملفات، وبيشتغل لوحده لو مفيش أي ملف في القايمة اللي فوق. تقدر تنقله لملف «أساسيات الموقع» بالزرار اللي تحت.</p>
+          <textarea id="chpInfo" class="maint-ta" rows="10" style="width:100%;line-height:1.9" placeholder="مثال:&#10;التوصيل بياخد من ٥ لـ ٣٠ دقيقة على حسب اللعبة.&#10;&#10;لو التحويل اترفض المبلغ بيرجع كامل."></textarea>
           <div class="maint-foot">
             <span class="maint-state" id="chpState">لسه مفيش معلومات محفوظة</span>
+            <button class="btn btn-ghost btn-sm" id="chpImport" type="button">حوّله لملف «أساسيات الموقع»</button>
             <button class="btn btn-gold btn-sm" id="chpSave" type="button">حفظ</button>
           </div>
         </div>
@@ -596,6 +604,33 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       <div class="modal-actions">
         <button class="btn btn-gold" type="submit">حفظ</button>
         <button class="btn btn-ghost" type="button" id="cancelPay">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal is-hidden" id="docModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="docModalTitle">ملف جديد</h3>
+      <button class="modal-x" type="button" id="docModalX" aria-label="إغلاق">&times;</button>
+    </div>
+    <form id="docForm" novalidate>
+      <input type="hidden" id="docId">
+      <label class="fld">اسم الملف<input type="text" id="dName" placeholder="مثال: طرق الدفع" required maxlength="80"></label>
+      <label class="fld">كلمات مفتاحية (بينهم فاصلة)<input type="text" id="dKeywords" placeholder="دفع، فودافون، تحويل، انستاباي"></label>
+      <div class="fld">نص الملف
+        <textarea id="dText" class="maint-ta" rows="9" style="margin-top:6px" placeholder="اكتب كل حاجة عن الموضوع ده بجمل كاملة..."></textarea>
+      </div>
+      <p class="maint-state" id="dCount" style="margin:0 0 10px">0 حرف — تقدر تحفظ الاسم بس وتكتب النص بعدين</p>
+      <div class="fld-row">
+        <label class="fld">الترتيب<input type="number" id="dSort" value="0"></label>
+        <label class="switch"><input type="checkbox" id="dHidden"><span>مخفي</span></label>
+      </div>
+      <p class="form-msg" id="docMsg" role="alert"></p>
+      <div class="modal-actions">
+        <button class="btn btn-gold" type="submit">حفظ</button>
+        <button class="btn btn-ghost" type="button" id="cancelDoc">إلغاء</button>
       </div>
     </form>
   </div>
@@ -1433,7 +1468,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     if (isNotifs && !notifsStarted) { notifsStarted = true; watchNotifs(); }
     if (tabChopper) tabChopper.classList.toggle("is-active", isChopper);
     if (chopperView) chopperView.classList.toggle("is-hidden", !isChopper);
-    if (isChopper && !chpStarted) { chpStarted = true; loadChopperInfo(); }
+    if (isChopper && !chpStarted) { chpStarted = true; loadChopperInfo(); watchDocs(); }
     if (isSettings && !setStarted) { setStarted = true; loadSettings(); }
     if (isReports) { if (!ordersStarted) { ordersStarted = true; watchOrders(); } renderReports(); }
     if (!isGames) gameView.classList.add("is-hidden");
@@ -1481,12 +1516,213 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         info: ta.value.trim(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true }).then(function () {
-        st.textContent = "اتحفظ ✓ تشوبر هيستخدم الكلام ده فوراً";
+        st.textContent = "اتحفظ ✓ (بيتستخدم لو مفيش ملفات في القايمة اللي فوق)";
       }).catch(function (e) {
         st.textContent = "مشكلة في الحفظ: " + e.message;
       }).then(function () { b.disabled = false; });
     });
   })();
+
+  /* ---------- ملفات معرفة تشوبر (chopper_docs) ---------- */
+  var docList = $("docList"), docModal = $("docModal"), docForm = $("docForm");
+  var docCache = [], DOC_BASICS = "أساسيات الموقع";
+  var DOC_SOFT_MAX = 12000, DOC_CTX_MAX = 8000;
+
+  function parseKw(v) {
+    return String(v || "").split(/[,،\n]/).map(function (s) { return s.trim(); })
+      .filter(function (s, i, a) { return s && a.indexOf(s) === i; }).slice(0, 30);
+  }
+
+  function watchDocs() {
+    if (!docList) return;
+    db.collection("chopper_docs").onSnapshot(function (snap) {
+      docCache = [];
+      snap.forEach(function (doc) {
+        var d = doc.data() || {};
+        var kw = Array.isArray(d.keywords) ? d.keywords : [];
+        docCache.push({
+          id: doc.id,
+          name: String(d.name || ""),
+          text: String(d.text || ""),
+          keywords: kw.map(function (k) { return String(k); }),
+          sort: Number(d.sort) || 0,
+          hidden: d.hidden === true,
+          basics: d.isBasics === true || String(d.name || "").trim() === DOC_BASICS
+        });
+      });
+      docCache.sort(function (a, b) {
+        if (a.basics !== b.basics) return a.basics ? -1 : 1;
+        return (a.sort - b.sort) || a.name.localeCompare(b.name);
+      });
+      renderDocs();
+    }, function (err) {
+      docList.innerHTML = '<p class="empty">مشكلة في القراءة: ' + esc(err.code || err.message) + "</p>";
+    });
+  }
+
+  function renderDocs() {
+    if (!docCache.length) {
+      docList.innerHTML = '<p class="empty">مفيش ملفات لسه. اضغط "+ ملف جديد"، اكتب اسم الملف واحفظ، وبعدها افتحه واكتب النص.</p>';
+      return;
+    }
+    docList.innerHTML = "";
+    docCache.forEach(function (d) {
+      var len = d.text.trim().length;
+      var tile = document.createElement("div");
+      tile.className = "tile" + ((d.hidden && !d.basics) ? " is-off" : "");
+      var chips = d.keywords.length
+        ? d.keywords.slice(0, 8).map(function (k) {
+            return '<span style="font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(212,175,55,.1);border:1px solid rgba(212,175,55,.28);color:#D4AF37">' + esc(k) + "</span>";
+          }).join("")
+        : '<span style="font-size:11px;color:#8E9BAA">مفيش كلمات مفتاحية</span>';
+      var pill = d.basics
+        ? '<span class="pill on">أساسي</span>'
+        : (d.hidden ? '<span class="pill off">مخفي</span>'
+          : (len ? '<span class="pill on">مفعّل</span>' : '<span class="pill off">فاضي</span>'));
+      var foot = '<button class="btn btn-ghost btn-xs" type="button" data-edit="' + esc(d.id) + '">تعديل</button>';
+      if (!d.basics) {
+        foot += '<button class="btn btn-ghost btn-xs" type="button" data-hide="' + esc(d.id) + '">' + (d.hidden ? "إظهار" : "إخفاء") + '</button>' +
+                '<button class="btn btn-danger btn-xs" type="button" data-del="' + esc(d.id) + '">حذف</button>';
+      }
+      tile.innerHTML =
+        '<div class="tile-top">' +
+          '<div class="tile-ph">' + esc((d.name || "?").charAt(0)) + '</div>' +
+          '<div class="tile-meta">' +
+            '<span class="tile-name">' + esc(d.name || "بدون اسم") + '</span>' +
+            '<span class="tile-desc">' + (len ? len + " حرف" : "لسه فاضي") + (d.basics ? " · مع كل سؤال" : "") + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap">' + chips + '</div>' +
+        '<div class="tile-foot">' + pill + '<div class="tile-actions">' + foot + '</div></div>';
+      docList.appendChild(tile);
+    });
+  }
+
+  function paintDocCount() {
+    var el = $("dCount");
+    if (!el) return;
+    var len = ($("dText").value || "").trim().length;
+    var cap = ($("dName").value || "").trim() === DOC_BASICS ? DOC_CTX_MAX : DOC_SOFT_MAX;
+    var txt = len + " حرف";
+    if (!len) txt += " — تقدر تحفظ الاسم بس وتكتب النص بعدين";
+    else if (len > cap) txt += " — أطول من " + cap + " حرف، تشوبر هيبعت أول " + cap + " حرف بس";
+    el.textContent = txt;
+    el.style.color = len > cap ? "#F0A76B" : "";
+  }
+
+  function openDoc(d) {
+    $("docId").value = d ? d.id : "";
+    $("docModalTitle").textContent = d ? "تعديل الملف" : "ملف جديد";
+    $("dName").value = d ? d.name : "";
+    $("dName").readOnly = !!(d && d.basics);
+    $("dKeywords").value = d ? d.keywords.join("، ") : "";
+    $("dText").value = d ? d.text : "";
+    $("dSort").value = d ? d.sort : 0;
+    $("dHidden").checked = d ? d.hidden : false;
+    $("dHidden").disabled = !!(d && d.basics);
+    clearMsg($("docMsg"));
+    paintDocCount();
+    openModal(docModal);
+    setTimeout(function () { try { (d ? $("dText") : $("dName")).focus(); } catch (e) {} }, 120);
+  }
+
+  if (docForm) {
+    docForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var id = $("docId").value;
+      var name = $("dName").value.trim();
+      if (!name) { msg($("docMsg"), "اكتب اسم الملف الأول.", false); return; }
+      var dup = docCache.filter(function (x) { return x.id !== id && x.name.trim() === name; })[0];
+      if (dup) { msg($("docMsg"), "في ملف تاني بنفس الاسم — غيّر الاسم.", false); return; }
+
+      var wasBasics = !!docCache.filter(function (x) { return x.id === id && x.basics; }).length;
+      var isBasics = wasBasics || name === DOC_BASICS;
+      var data = {
+        name: name,
+        text: $("dText").value,
+        keywords: parseKw($("dKeywords").value),
+        sort: Number($("dSort").value) || 0,
+        hidden: isBasics ? false : $("dHidden").checked,
+        isBasics: !!isBasics,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      var btn = docForm.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      msg($("docMsg"), "بنحفظ...", true);
+
+      var p = id
+        ? db.collection("chopper_docs").doc(id).set(data, { merge: true })
+        : db.collection("chopper_docs").add(Object.assign({}, data, { createdAt: firebase.firestore.FieldValue.serverTimestamp() }));
+
+      p.then(function () {
+        closeModal(docModal);
+      }).catch(function (err) {
+        msg($("docMsg"), "مشكلة: " + (err.code || err.message), false);
+      }).finally(function () { if (btn) btn.disabled = false; });
+    });
+  }
+
+  if (docList) {
+    docList.addEventListener("click", function (e) {
+      var ed = e.target.closest("[data-edit]");
+      if (ed) {
+        var id = ed.getAttribute("data-edit");
+        var d = docCache.filter(function (x) { return x.id === id; })[0];
+        if (d) openDoc(d);
+        return;
+      }
+      var hd = e.target.closest("[data-hide]");
+      if (hd) {
+        var id2 = hd.getAttribute("data-hide");
+        var d2 = docCache.filter(function (x) { return x.id === id2; })[0];
+        if (!d2 || d2.basics) return;
+        db.collection("chopper_docs").doc(id2).set({
+          hidden: !d2.hidden,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true }).catch(function (err) { alert("مشكلة: " + (err.code || err.message)); });
+        return;
+      }
+      var dl = e.target.closest("[data-del]");
+      if (dl) {
+        var id3 = dl.getAttribute("data-del");
+        var d3 = docCache.filter(function (x) { return x.id === id3; })[0];
+        if (!d3 || d3.basics) return;
+        if (!confirm('تحذف ملف "' + d3.name + '"؟')) return;
+        db.collection("chopper_docs").doc(id3).delete()
+          .catch(function (err) { alert("مشكلة في الحذف: " + (err.code || err.message)); });
+      }
+    });
+  }
+
+  if ($("addDocBtn")) $("addDocBtn").addEventListener("click", function () { openDoc(null); });
+  if ($("docModalX")) $("docModalX").addEventListener("click", function () { closeModal(docModal); });
+  if ($("cancelDoc")) $("cancelDoc").addEventListener("click", function () { closeModal(docModal); });
+  if (docModal) docModal.addEventListener("click", function (e) { if (e.target === docModal) closeModal(docModal); });
+  if ($("dText")) $("dText").addEventListener("input", paintDocCount);
+  if ($("dName")) $("dName").addEventListener("input", paintDocCount);
+
+  /* تحويل النص القديم لملف «أساسيات الموقع» بضغطة واحدة */
+  if ($("chpImport")) {
+    $("chpImport").addEventListener("click", function () {
+      var btn = $("chpImport"), st = $("chpState"), ta = $("chpInfo");
+      var txt = (ta && ta.value || "").trim();
+      if (!txt) { if (st) st.textContent = "مفيش نص في الخانة اللي تحت الأول"; return; }
+      var cur = docCache.filter(function (x) { return x.basics; })[0];
+      if (cur && !confirm("في ملف «أساسيات الموقع» بالفعل — نستبدل نصه بالنص القديم؟")) return;
+      btn.disabled = true;
+      if (st) st.textContent = "بنعمل الملف...";
+      var data = {
+        name: DOC_BASICS, text: txt, keywords: [], sort: 0, hidden: false, isBasics: true,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      var p = cur
+        ? db.collection("chopper_docs").doc(cur.id).set(data, { merge: true })
+        : db.collection("chopper_docs").add(Object.assign({}, data, { createdAt: firebase.firestore.FieldValue.serverTimestamp() }));
+      p.then(function () { if (st) st.textContent = "اتعمل ملف «أساسيات الموقع» ✓ تشوبر بيستخدمه دلوقتي"; })
+       .catch(function (err) { if (st) st.textContent = "مشكلة: " + (err.code || err.message); })
+       .finally(function () { btn.disabled = false; });
+    });
+  }
 
   function loadSettings() {
     if (!maintState) return;

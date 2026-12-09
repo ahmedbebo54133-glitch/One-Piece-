@@ -69,6 +69,130 @@
       a: 'أكيد، كلّمني على واتساب وأنا بنفسي هرد عليك 👇\n' + WA }
   ];
 
+  /* ---------- ملفات معرفة تشوبر (chopper_docs) ----------
+     الأدمن بيكتب ملفات (اسم + كلمات مفتاحية + نص) في تاب «تشوبر».
+     ملف «أساسيات الموقع» بيتحمّل دايمًا، وباقي الملفات بتتبعت
+     لما اسم الملف أو كلمة من كلماته المفتاحية تبان في سؤال العميل.
+     لو مفيش أي ملفات، بنشتغل بالنص القديم settings/chopper.info زي الأول.
+  -------------------------------------------------------- */
+  var BASICS_NAME = 'أساسيات الموقع';
+
+  function cleanInfo(t) {
+    return String(t || '').trim()
+      .replace(/^\s*الدفع\s*:.*$/gm, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
+  function cutDoc(t, max) {
+    t = String(t || '');
+    return t.length > max ? t.slice(0, max) : t;
+  }
+
+  /* بيقرا كل الملفات مرة واحدة من Firestore (قراءة عامة زي settings) */
+  function loadDocs() {
+    if (docsReady) return docsReady;
+    docsReady = new Promise(function (resolve) {
+      var col = null;
+      try {
+        if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
+          col = firebase.firestore().collection('chopper_docs');
+        }
+      } catch (e) {}
+      if (!col || typeof col.get !== 'function') {
+        docsLoaded = true; applyStoreInfo(); resolve([]); return;
+      }
+      col.get().then(function (snap) {
+        var list = [];
+        snap.forEach(function (doc) {
+          var v = doc.data() || {};
+          var nm = String(v.name || '').trim();
+          if (!nm) return;
+          var kw = Array.isArray(v.keywords)
+            ? v.keywords.map(function (k) { return String(k); })
+            : [];
+          list.push({
+            id: doc.id,
+            name: nm,
+            text: cutDoc(v.text || '', CTX_DOC_EACH),
+            keywords: kw,
+            sort: Number(v.sort) || 0,
+            hidden: v.hidden === true,
+            basics: v.isBasics === true
+          });
+        });
+        list.sort(function (a, b) {
+          return (a.sort - b.sort) || String(a.name).localeCompare(String(b.name));
+        });
+        docFiles = list;
+        docsLoaded = true;
+        applyStoreInfo();
+        resolve(list);
+      }).catch(function () { docsLoaded = true; applyStoreInfo(); resolve([]); });
+    });
+    return docsReady;
+  }
+
+  function ensureDocs() {
+    if (docsLoaded) return Promise.resolve(docFiles);
+    if (docsReady) return docsReady;
+    return loadDocs();
+  }
+
+  function basicsDoc() {
+    for (var i = 0; i < docFiles.length; i++) {
+      var d = docFiles[i];
+      if (d.basics || norm(d.name) === norm(BASICS_NAME)) return d;
+    }
+    return null;
+  }
+
+  /* نص المتجر اللي بيتحسب منه كمان حاسبة السحبات:
+     ملف الأساسيات لو موجود، وإلا النص القديم بالظبط */
+  function applyStoreInfo() {
+    if (!docsLoaded) return;
+    var b = basicsDoc();
+    var t = (b && String(b.text || '').trim()) ? cleanInfo(b.text) : legacyInfo;
+    storeInfo = t;
+    loadDrawEvents();
+  }
+
+  function docScore(d, nq) {
+    var s = 0, nm = norm(d.name);
+    if (nm && nm.length > 1 && nq.indexOf(nm) > -1) s += 3;
+    for (var i = 0; i < d.keywords.length; i++) {
+      var t = norm(d.keywords[i]);
+      if (t.length < 2) continue;
+      if (nq.indexOf(t) > -1) { s += 1; continue; }
+      /* «الدفع» في الملف = «دفع» في السؤال والعكس */
+      if (t.indexOf('ال') === 0 && t.length > 4 && nq.indexOf(t.slice(2)) > -1) s += 1;
+      else if (nq.indexOf('ال' + t) > -1) s += 1;
+    }
+    return s;
+  }
+
+  /* الملفات اللي هتتبعت مع السؤال: 3 ملفات بحد أقصى و8000 حرف إجمالي */
+  function pickDocs(q) {
+    var nq = norm(q), scored = [], out = [], total = 0, i;
+    for (i = 0; i < docFiles.length; i++) {
+      var d = docFiles[i];
+      if (d.hidden || d.basics) continue;
+      if (!String(d.text || '').trim()) continue;
+      var sc = docScore(d, nq);
+      if (sc > 0) scored.push({ d: d, s: sc });
+    }
+    scored.sort(function (a, b) {
+      return (b.s - a.s) || (a.d.sort - b.d.sort) || String(a.d.name).localeCompare(String(b.d.name));
+    });
+    for (i = 0; i < scored.length && out.length < CTX_DOC_FILES; i++) {
+      var txt = String(scored[i].d.text || '').trim();
+      if (total + txt.length > CTX_DOCS_MAX) continue;
+      out.push({ name: scored[i].d.name, text: txt });
+      total += txt.length;
+    }
+    return out;
+  }
+
   function norm(s) {
     return String(s || '')
       .replace(/[\u064B-\u0652\u0640]/g, '')
@@ -131,6 +255,7 @@
   var cur = 'idle', exprTimer = null, sleepTimer = null, opened = false, greeted = false;
   var items = [], unsubs = [], busy = false, storeInfo = '', convo = [], catalog = '', catalogLoaded = false;
   var payList = '', payLoaded = false, whoName = '', gameLinks = [], drawEvents = [];
+  var docFiles = [], docsLoaded = false, docsReady = null, legacyInfo = '';
 
   function setExpr(name, holdMs) {
     if (!imgEl) return;
@@ -315,7 +440,10 @@
   var CTX_MAX = 40000;         /* إجمالي السياق اللي بيتبعت للموديل */
   var CTX_PAY_MAX = 2000;      /* طرق الدفع */
   var CTX_CATALOG_MAX = 6000;  /* الألعاب والباقات وأسعارها */
-  var CTX_FREE_MAX = 8000;     /* نص الأدمن الحر */
+  var CTX_FREE_MAX = 8000;     /* أساسيات الموقع (نص الأدمن الحر) */
+  var CTX_DOCS_MAX = 8000;     /* إجمالي ملفات المعرفة اللي بتتبعت مع السؤال */
+  var CTX_DOC_FILES = 3;       /* أقصى عدد ملفات مع السؤال */
+  var CTX_DOC_EACH = 12000;    /* أقصى طول للملف الواحد وقت التحميل */
 
   function cutCtx(s, max) {
     s = String(s || '');
@@ -324,7 +452,7 @@
 
   /* المعلومات اللي بتتبعت للذكاء الاصطناعي: العميل + الدفع + الكتالوج + لينكات الألعاب + نص الأدمن.
      الترتيب مقصود: الدفع والكتالوج الأول، ونص الأدمن في الآخر وله سقف، عشان نص طويل ميشيلش الأهم. */
-  function buildCtx() {
+  function buildCtx(matched) {
     var parts = [];
     if (whoName) {
       parts.push('بيانات العميل الحالي: اسمه ' + whoName + '، ومسجل وداخل على حسابه.\n' +
@@ -347,6 +475,10 @@
     }
     var free = cutCtx(storeInfo, CTX_FREE_MAX);
     if (free) parts.push(free);
+    if (matched && matched.length) {
+      parts.push('ملفات معرفة زيادة (متعلقة بسؤال العميل ده):\n\n' +
+        matched.map(function (m) { return '### ملف: ' + m.name + '\n' + m.text; }).join('\n\n'));
+    }
     return parts.join('\n\n').slice(0, CTX_MAX);
   }
 
@@ -357,7 +489,7 @@
     fetch(AI_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ q: q, ctx: buildCtx(), who: whoName, hist: convo.slice(-8) })
+      body: JSON.stringify({ q: q, ctx: buildCtx(pickDocs(q)), who: whoName, hist: convo.slice(-8) })
     }).then(function (r) {
       if (!r.ok) throw new Error('bad');
       return r.json();
@@ -439,10 +571,26 @@
     return out;
   }
 
+  /* لو الملفات لسه بتحمّل، بنستناها الأول عشان الأساسيات تكون جاهزة */
   function respond(q) {
+    if (docsLoaded) { answer(q); return; }
     busy = true;
     sendEl.disabled = true;
     addMsg(q, 'me');
+    var tw = addTyping();
+    setExpr('think');
+    ensureDocs().then(function () {
+      drop(tw);
+      busy = false;
+      sendEl.disabled = false;
+      answer(q, true);
+    });
+  }
+
+  function answer(q, shown) {
+    busy = true;
+    sendEl.disabled = true;
+    if (!shown) addMsg(q, 'me');
     var calc = drawCalc(q);
     if (calc) {
       setExpr('think');
@@ -590,14 +738,13 @@
   function loadInfo() {
     try {
       if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) return;
+      /* النص القديم: احتياطي لو مفيش ملفات في chopper_docs */
       firebase.firestore().collection('settings').doc('chopper').get().then(function (d) {
         var v = d.exists ? (d.data() || {}) : {};
-        storeInfo = String(v.info || '').trim()
-          .replace(/^\s*الدفع\s*:.*$/gm, '')
-          .replace(/\n{3,}/g, '\n\n')
-          .trim();
-        loadDrawEvents();
+        legacyInfo = cleanInfo(v.info);
+        applyStoreInfo();
       }).catch(function () {});
+      loadDocs();
       loadCatalog();
       loadPayments();
       loadWho();
