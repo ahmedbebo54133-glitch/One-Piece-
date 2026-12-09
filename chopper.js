@@ -173,23 +173,20 @@
     return s;
   }
 
-  /* الملفات اللي هتتبعت مع السؤال: 3 ملفات بحد أقصى و8000 حرف إجمالي */
+  /* الملفات اللي بتتحمّل مع كل سؤال:
+     - أي ملف ترتيبه سالب (الشخصية وملفات المتجر) بيتحمّل دايمًا.
+     - ملفات اللور (ترتيب موجب) بتتحمّل لما كلمة من كلماتها المفتاحية تبان في السؤال.
+     الترتيب بيفضل زي ما هو في الأدمن، فلو الحجم عدّى السقف اللي بيتقص هو آخر ملفات في الترتيب. */
   function pickDocs(q) {
-    var nq = norm(q), scored = [], out = [], total = 0, i;
-    for (i = 0; i < docFiles.length; i++) {
+    var nq = norm(q), out = [], total = 0, i;
+    for (i = 0; i < docFiles.length && out.length < CTX_DOC_FILES; i++) {
       var d = docFiles[i];
       if (d.hidden || d.basics) continue;
-      if (!String(d.text || '').trim()) continue;
-      var sc = docScore(d, nq);
-      if (sc > 0) scored.push({ d: d, s: sc });
-    }
-    scored.sort(function (a, b) {
-      return (b.s - a.s) || (a.d.sort - b.d.sort) || String(a.d.name).localeCompare(String(b.d.name));
-    });
-    for (i = 0; i < scored.length && out.length < CTX_DOC_FILES; i++) {
-      var txt = String(scored[i].d.text || '').trim();
+      var txt = String(d.text || '').trim();
+      if (!txt) continue;
+      if (d.sort >= 0 && docScore(d, nq) <= 0) continue;
       if (total + txt.length > CTX_DOCS_MAX) continue;
-      out.push({ name: scored[i].d.name, text: txt });
+      out.push({ name: d.name, text: txt });
       total += txt.length;
     }
     return out;
@@ -611,8 +608,8 @@
   var CTX_PAY_MAX = 2000;      /* طرق الدفع */
   var CTX_CATALOG_MAX = 6000;  /* الألعاب والباقات وأسعارها */
   var CTX_FREE_MAX = 8000;     /* أساسيات الموقع (نص الأدمن الحر) */
-  var CTX_DOCS_MAX = 8000;     /* إجمالي ملفات المعرفة اللي بتتبعت مع السؤال */
-  var CTX_DOC_FILES = 3;       /* أقصى عدد ملفات مع السؤال */
+  var CTX_DOCS_MAX = 20000;    /* إجمالي ملفات المعرفة اللي بتتبعت مع السؤال */
+  var CTX_DOC_FILES = 20;      /* أقصى عدد ملفات مع السؤال */
   var CTX_DOC_EACH = 12000;    /* أقصى طول للملف الواحد وقت التحميل */
 
   function cutCtx(s, max) {
