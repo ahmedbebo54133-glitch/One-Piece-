@@ -14,6 +14,8 @@
   var AI_URL = (typeof window.CHOPPER_AI_URL === 'string') ? window.CHOPPER_AI_URL : '/api/chopper';
   var ORIGIN = (typeof location !== 'undefined' && location.origin) ? location.origin : '';
   var LS_READ = 'chop_nf_read';
+  var LS_GENDER = 'chop_friend_gender';   /* نوع صاحب المتجر للمسجل-خارج */
+  var GREET_ON = (typeof window !== 'undefined' && window.CHOPPER_GREET === true);
   /* ============================================ */
 
   /* ---------- قاعدة معرفة المتجر ----------
@@ -252,6 +254,8 @@
   EXPR.forEach(function (n) { var i = new Image(); i.src = BASE + 'chopper-' + n + '.png'; });
 
   var root, charBtn, imgEl, badgeEl, panel, msgsEl, chipsEl, formEl, inputEl, sendEl, nfEl, nfCountEl, tabBtns = [];
+  var greetEl = null, greetHideT = null, greetBooted = false;
+  var fgUser = null, fgProf = '', fgProfLoaded = false, fgAuthDone = false;
   var cur = 'idle', exprTimer = null, sleepTimer = null, opened = false, greeted = false;
   var items = [], unsubs = [], busy = false, storeInfo = '', convo = [], catalog = '', catalogLoaded = false;
   var payList = '', payLoaded = false, whoName = '', gameLinks = [], drawEvents = [];
@@ -309,6 +313,152 @@
     return d.getDate() + '/' + (d.getMonth() + 1);
   }
 
+
+  /* ================== نوع صاحب المتجر (ولد / بنت) ==================
+     - مسجل دخول: users/{uid}.gender = «ذكر» / «أنثى» (نفس صيغة account.html)
+     - مش مسجل: localStorage chop_friend_gender = m / f
+     السؤال بيتسأل مرة واحدة جوه الشات نفسه، مش في الفقعة.
+  ================================================================= */
+  function fgFromProfile(v) {
+    v = String(v || '').trim();
+    if (v === 'ذكر' || v === 'male' || v === 'm') return 'm';
+    if (v === 'أنثى' || v === 'انثى' || v === 'female' || v === 'f') return 'f';
+    return '';
+  }
+  function fgLs() {
+    try { return localStorage.getItem(LS_GENDER) || ''; } catch (e) { return ''; }
+  }
+  function friendGender() {
+    if (fgUser) return fgProfLoaded ? fgProf : '';
+    return fgLs();
+  }
+  function friendReady() { return fgAuthDone && (!fgUser || fgProfLoaded); }
+  function setFriendGender(v) {
+    v = (v === 'f') ? 'f' : 'm';
+    if (fgUser) {
+      fgProf = v; fgProfLoaded = true;
+      try {
+        firebase.firestore().collection('users').doc(fgUser.uid)
+          .set({ gender: v === 'f' ? 'أنثى' : 'ذكر' }, { merge: true }).catch(function () {});
+      } catch (e) {}
+      return;
+    }
+    try { localStorage.setItem(LS_GENDER, v); } catch (e) {}
+  }
+  function watchFriend() {
+    try {
+      firebase.auth().onAuthStateChanged(function (u) {
+        fgUser = u || null; fgProf = ''; fgProfLoaded = false; fgAuthDone = true;
+        if (!u) return;
+        var uid = u.uid;
+        try {
+          firebase.firestore().collection('users').doc(uid).get().then(function (d) {
+            if (!fgUser || fgUser.uid !== uid) return;
+            fgProf = fgFromProfile(d.exists ? (d.data() || {}).gender : '');
+            fgProfLoaded = true;
+          }).catch(function () {
+            if (fgUser && fgUser.uid === uid) fgProfLoaded = true;
+          });
+        } catch (e) { fgProfLoaded = true; }
+      });
+    } catch (e) { fgAuthDone = true; }
+  }
+
+  /* ================== فقعة التحية (الصفحة الرئيسية بس) ================== */
+  function greetHTML() {
+    var g = friendGender();
+    var txt = g
+      ? 'مرحبا، سررت برؤيتك من جديد ' + (g === 'f' ? 'يا صديقتي' : 'يا صديقي') + ' 👋'
+      : 'مرحبا، سررت برؤيتك من جديد! 👋';
+    return '<div class="cg-txt">' + txt + '</div>' +
+      '<button class="cg-ask" type="button" data-act="open">اسألني 🦌</button>';
+  }
+  function greetWave() {
+    if (!imgEl) return;
+    var cur2 = imgEl.getAttribute('src') || '';
+    if (cur2.indexOf('chopper-wave') < 0) imgEl.setAttribute('data-cg-prev', cur2);
+    imgEl.src = BASE + 'chopper-wave.png';
+    setTimeout(function () {
+      if (imgEl && (imgEl.getAttribute('src') || '').indexOf('chopper-wave') >= 0) {
+        imgEl.src = imgEl.getAttribute('data-cg-prev') || (BASE + 'chopper-idle.png');
+      }
+    }, 2600);
+  }
+  function greetAttn() {
+    if (!charBtn) return;
+    charBtn.classList.remove('cg-attn');
+    void charBtn.offsetWidth;
+    charBtn.classList.add('cg-attn');
+    setTimeout(function () { if (charBtn) charBtn.classList.remove('cg-attn'); }, 2000);
+  }
+  function greetHide() {
+    if (greetHideT) { clearTimeout(greetHideT); greetHideT = null; }
+    if (greetEl) greetEl.classList.remove('is-on');
+  }
+  function greetShow() {
+    if (!GREET_ON || !root || opened) return;
+    if (!greetEl) {
+      greetEl = document.createElement('div');
+      greetEl.id = 'chopGreet';
+      greetEl.setAttribute('role', 'status');
+      greetEl.addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('button') : null;
+        if (!b) return;
+        e.stopPropagation();
+        if (b.getAttribute('data-act') === 'open') { greetHide(); toggle(true); }
+      });
+      root.appendChild(greetEl);
+    }
+    greetEl.innerHTML = greetHTML();
+    greetEl.classList.add('is-on');
+    greetWave();
+    greetAttn();
+    if (greetHideT) clearTimeout(greetHideT);
+    greetHideT = setTimeout(greetHide, 7000);
+  }
+  /* بتظهر لوحدها أول ما الصفحة تحمّل (بعد ما نوع المستخدم يبان) */
+  function greetBoot() {
+    var t0 = Date.now();
+    (function wait() {
+      if (greetBooted) return;
+      if (friendReady() || Date.now() - t0 > 4000) {
+        greetBooted = true;
+        setTimeout(greetShow, 400);
+        return;
+      }
+      setTimeout(wait, 250);
+    })();
+  }
+  /* أول ما تشوبر يفتح: لو النوع مش معروف، بيسأل جوه الشات مرة واحدة */
+  function askGender() {
+    if (friendGender()) return;
+    if (!msgsEl || document.getElementById('chopGender')) return;
+    if (!friendReady()) { setTimeout(function () { if (opened) askGender(); }, 700); return; }
+    if (friendGender()) return;
+    addMsg('قبل ما نبدأ… إنت ولد ولا بنت؟ 😄', 'bot');
+    var w = document.createElement('div');
+    w.className = 'chop-gender';
+    w.id = 'chopGender';
+    w.innerHTML = '<button class="chop-chip" type="button" data-fg="m">ولد</button>' +
+                  '<button class="chop-chip" type="button" data-fg="f">بنت</button>';
+    w.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-fg]') : null;
+      if (!b) return;
+      var v = b.getAttribute('data-fg');
+      setFriendGender(v);
+      drop(w);
+      addMsg('تمام ' + (v === 'f' ? 'يا صديقتي' : 'يا صديقي') + ' 👋 خدت بالي، ومش هسألك تاني.', 'bot');
+      keepFocus();
+    });
+    msgsEl.appendChild(w);
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+  }
+  function keepFocus() {
+    if (!inputEl) return;
+    try { inputEl.focus({ preventScroll: true }); }
+    catch (e) { try { inputEl.focus(); } catch (e2) {} }
+  }
+
   /* ---------- بناء الواجهة ---------- */
   function build() {
     root = document.createElement('div');
@@ -329,7 +479,7 @@
             '<div class="chop-msgs" id="chopMsgs"></div>' +
             '<div class="chop-chips" id="chopChips"></div>' +
             '<form class="chop-inp" id="chopForm">' +
-              '<input id="chopInput" type="text" placeholder="اكتب سؤالك…" autocomplete="off" maxlength="400">' +
+              '<input id="chopInput" type="text" placeholder="اكتب سؤالك…" autocomplete="off" maxlength="400" enterkeyhint="send" autocapitalize="off" spellcheck="false">' +
               '<button class="chop-send" id="chopSend" type="submit" aria-label="إرسال">↑</button>' +
             '</form>' +
           '</div>' +
@@ -357,20 +507,33 @@
     nfCountEl = document.getElementById('chopNfCount');
     tabBtns = Array.prototype.slice.call(root.querySelectorAll('.chop-tab'));
 
-    charBtn.addEventListener('click', function () { toggle(); });
+    charBtn.addEventListener('click', function () {
+      if (!GREET_ON) { toggle(); return; }
+      if (opened) { toggle(false); greetHide(); return; }
+      if (greetEl && greetEl.classList.contains('is-on')) { greetHide(); return; }
+      greetShow();
+    });
     document.getElementById('chopX').addEventListener('click', function () { toggle(false); });
 
     tabBtns.forEach(function (b) {
       b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); });
     });
 
-    formEl.addEventListener('submit', function (e) {
-      e.preventDefault();
+    /* الإرسال: الفوكس بيفضل في الخانة عشان الكيبورد ميقفلش على الموبايل */
+    function sendNow() {
       var q = (inputEl.value || '').trim();
       if (!q || busy) return;
       inputEl.value = '';
+      keepFocus();
+      if (window.requestAnimationFrame) requestAnimationFrame(keepFocus);
+      setTimeout(keepFocus, 80);
       respond(q);
-    });
+    }
+    formEl.addEventListener('submit', function (e) { e.preventDefault(); sendNow(); });
+    sendEl.addEventListener('click', function (e) { e.preventDefault(); sendNow(); });
+    /* منع الزرار إنه ياخد الفوكس من الخانة (ده اللي كان بيقفل الكيبورد) */
+    sendEl.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    sendEl.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') e.preventDefault(); });
 
     var CHIPS = ['طرق الدفع', 'التوصيل بياخد قد إيه؟', 'إزاي أطلب؟', 'الاسترجاع', 'النقاط والفريمات'];
     chipsEl.innerHTML = CHIPS.map(function (c) {
@@ -380,15 +543,21 @@
       var b = e.target.closest('.chop-chip');
       if (!b || busy) return;
       respond(b.textContent);
+      keepFocus();
     });
 
     /* أول زيارة: موجة ترحيب */
     setExpr('wave', 2600);
-    var tip = document.createElement('div');
-    tip.className = 'chop-tip';
-    tip.textContent = 'عايز حاجة؟ اسألني 🦌';
-    charBtn.appendChild(tip);
-    setTimeout(function () { if (tip.parentNode) tip.parentNode.removeChild(tip); }, 4200);
+    if (!GREET_ON) {
+      var tip = document.createElement('div');
+      tip.className = 'chop-tip';
+      tip.textContent = 'عايز حاجة؟ اسألني 🦌';
+      charBtn.appendChild(tip);
+      setTimeout(function () { if (tip.parentNode) tip.parentNode.removeChild(tip); }, 4200);
+    } else {
+      watchFriend();
+      greetBoot();
+    }
 
     paintBadge();
   }
@@ -401,8 +570,9 @@
         greeted = true;
         addMsg('أهلاً بيك! أنا تشوبر 🦌 مساعدك في المتجر.\nاسألني عن الدفع، التوصيل، أو إزاي تطلب.', 'bot');
       }
+      askGender();
       setExpr('happy', 1800);
-      setTimeout(function () { try { inputEl.focus(); } catch (e) {} }, 220);
+      setTimeout(function () { keepFocus(); }, 220);
     } else {
       setExpr('idle');
     }
@@ -575,21 +745,18 @@
   function respond(q) {
     if (docsLoaded) { answer(q); return; }
     busy = true;
-    sendEl.disabled = true;
     addMsg(q, 'me');
     var tw = addTyping();
     setExpr('think');
     ensureDocs().then(function () {
       drop(tw);
       busy = false;
-      sendEl.disabled = false;
       answer(q, true);
     });
   }
 
   function answer(q, shown) {
     busy = true;
-    sendEl.disabled = true;
     if (!shown) addMsg(q, 'me');
     var calc = drawCalc(q);
     if (calc) {
@@ -600,7 +767,6 @@
         convo.push({ r: 'me', t: q }, { r: 'bot', t: calc });
         if (convo.length > 12) convo = convo.slice(-12);
         busy = false;
-        sendEl.disabled = false;
       }, 450);
       return;
     }
@@ -617,7 +783,6 @@
       convo.push({ r: 'me', t: q }, { r: 'bot', t: ans });
       if (convo.length > 12) convo = convo.slice(-12);
       busy = false;
-      sendEl.disabled = false;
       if (fromAI) { /* الرد جه من Gemini */ }
     });
   }
