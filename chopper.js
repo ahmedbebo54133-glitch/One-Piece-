@@ -160,14 +160,18 @@
   var LINK_STYLE = 'color:#4DA3FF;font-weight:900;text-decoration:none';
   function linkify(t) {
     var s = esc(t);
-    /* [هنا](الرابط) — الكلمة اللي بين القوسين هي اللي بتظهر زرقا وتفتح الصفحة */
-    s = s.replace(/\[\s*([^\]\n]+?)\s*\]\(\s*(https?:\/\/[^\s)]+?)\s*\)/g, function (m, txt, url) {
-      return '<a href="' + url + '" target="_blank" rel="noopener" style="' + LINK_STYLE + '">' + txt + '</a>';
-    });
-    /* أي لينك لوحده */
-    s = s.replace(/(^|[\s>])(https?:\/\/[^\s<]+)/g, function (m, pre, url) {
-      return pre + '<a href="' + url + '" target="_blank" rel="noopener" style="' + LINK_STYLE + '">' + url + '</a>';
-    });
+    var keep = [];
+    function mk(txt, url) {
+      keep.push('<a href="' + url + '" target="_blank" rel="noopener" style="' + LINK_STYLE + '">' + txt + '</a>');
+      return '\u0001' + (keep.length - 1) + '\u0001';
+    }
+    /* [هنا](الرابط) — وكمان «هنا»(الرابط) و "هنا"(الرابط) لو الموديل كتبها بشكل تاني */
+    s = s.replace(/[\[«"\u201C]\s*([^\]»"\u201D\n]{1,40}?)\s*[\]»"\u201D]\s*\(\s*(https?:\/\/[^\s)]+?)\s*\)/g,
+      function (m, txt, url) { return mk(txt, url); });
+    /* أي لينك باقي لوحده */
+    s = s.replace(/(https?:\/\/[^\s)<]+)/g, function (url) { return mk(url, url); });
+    /* رجّع اللينكات اللي اتخزنت */
+    s = s.replace(/\u0001(\d+)\u0001/g, function (m, i) { return keep[Number(i)] || ''; });
     return s;
   }
   function ago(ts) {
