@@ -9,7 +9,8 @@ const BASE = `انت "تشوبر" (Chopper)، تميمة متجر ONE PIECE STOR
 - لو سأل عن سعر او باقة او طريقة طلب، جاوب من المعلومات تحت بالظبط.
 - متخترعش اسعار او مواعيد او وعود. لو الحاجة مش مكتوبة قول "مش متأكد" ووجّهه لواتساب.
 - متطلبش بيانات حساسة (كروت، باسورد).
-- إيموجي بسيط بس (🦌 🎮 💛) ومتكثرش.`;
+- إيموجي بسيط بس (🦌 🎮 💛) ومتكثرش.
+- الدعم البشري على واتساب: https://wa.me/201140597833 — لو وجهت العميل لواتساب اكتب اللينك كامل زي ما هو، ومتكتبش [رابط] ولا أي حاجة بين أقواس.`;
 
 function buildContents(q, hist) {
   const out = [];
@@ -31,14 +32,14 @@ module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'POST') return res.status(200).json({ ok: true, v: 5, hasKey: !!process.env.GEMINI_API_KEY });
+  if (req.method !== 'POST') return res.status(200).json({ ok: true, v: 6, hasKey: !!process.env.GEMINI_API_KEY });
   const key = process.env.GEMINI_API_KEY;
   if (!key) return res.status(503).json({ error: 'no_key' });
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch (e) { b = {}; } }
   const q = String((b && b.q) || '').slice(0, 500).trim();
   if (!q) return res.status(400).json({ error: 'empty' });
-  const ctx = String((b && b.ctx) || '').slice(0, 6000).trim();
+  const ctx = String((b && b.ctx) || '').slice(0, 12000).trim();
   const sys = BASE + '\n\nمعلومات المتجر (دي الحقيقة الوحيدة اللي تعتمد عليها):\n' + (ctx || 'لسه مفيش معلومات. وجّه العميل لواتساب.');
   const t0 = Date.now();
   const CFGS = [
