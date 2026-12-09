@@ -86,7 +86,7 @@
 
   var root, charBtn, imgEl, badgeEl, panel, msgsEl, chipsEl, formEl, inputEl, sendEl, nfEl, nfCountEl, tabBtns = [];
   var cur = 'idle', exprTimer = null, sleepTimer = null, opened = false, greeted = false;
-  var items = [], unsubs = [], busy = false, storeInfo = '', convo = [];
+  var items = [], unsubs = [], busy = false, storeInfo = '', convo = [], catalog = '', catalogLoaded = false;
 
   function setExpr(name, holdMs) {
     if (!imgEl) return;
@@ -260,7 +260,7 @@
     fetch(AI_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ q: q, ctx: storeInfo, hist: convo.slice(-8) })
+      body: JSON.stringify({ q: q, ctx: (storeInfo + (catalog ? '\n\n' + catalog : '')).slice(0, 11000), hist: convo.slice(-8) })
     }).then(function (r) {
       if (!r.ok) throw new Error('bad');
       return r.json();
@@ -362,6 +362,46 @@
       firebase.firestore().collection('settings').doc('chopper').get().then(function (d) {
         var v = d.exists ? (d.data() || {}) : {};
         storeInfo = String(v.info || '').trim();
+      }).catch(function () {});
+      loadCatalog();
+    } catch (e) {}
+  }
+
+  /* بيقرا الألعاب والباقات وأسعارها من قاعدة البيانات — عشان تشوبر ما يقولش سعر غلط */
+  function loadCatalog() {
+    try {
+      if (catalogLoaded) return;
+      if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) return;
+      catalogLoaded = true;
+      var fdb = firebase.firestore();
+      fdb.collection('games').get().then(function (gs) {
+        var games = [];
+        gs.forEach(function (g) {
+          var v = g.data() || {};
+          if (v.active === false) return;
+          var nm = String(v.name || '').trim();
+          if (nm) games.push({ id: g.id, name: nm });
+        });
+        if (!games.length) return null;
+        return Promise.all(games.map(function (g) {
+          return fdb.collection('games').doc(g.id).collection('packages').get().then(function (ps) {
+            var list = [];
+            ps.forEach(function (p) {
+              var v = p.data() || {};
+              if (v.active === false) return;
+              var nm = String(v.name || '').trim();
+              var pr = Number(v.priceEGP) || 0;
+              if (!nm || !pr) return;
+              var st = (v.stock === null || v.stock === undefined || v.stock === '') ? -1 : Number(v.stock);
+              list.push(nm + ' = ' + pr + ' ج.م' + (st === 0 ? ' (خلص)' : ''));
+            });
+            list.sort();
+            return list.length ? ('• ' + g.name + ': ' + list.join(' | ')) : '';
+          }).catch(function () { return ''; });
+        })).then(function (lines) {
+          var out = lines.filter(function (x) { return !!x; });
+          if (out.length) catalog = 'الألعاب والباقات المتاحة (أسعار حقيقية من قاعدة البيانات):\n' + out.join('\n');
+        });
       }).catch(function () {});
     } catch (e) {}
   }
