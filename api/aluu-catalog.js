@@ -10,7 +10,7 @@
 const crypto = require("crypto");
 
 const BASE = "https://aluu.in";
-const ALLOWED_GAMES = ["mlbb", "freefire_global"];
+const ALLOWED_GAMES = ["mlbb", "freefire_global", "hok", "pubgm"];
 
 function buildPath(query) {
   if (String(query.check || "") === "1") return "/api/check";
