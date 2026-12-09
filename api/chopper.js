@@ -10,6 +10,7 @@ const MEM_ITEM_CHARS = 140;
 const MEM_BLOCK_CHARS = 1200;
 const SESSION_GAP_MS = 6 * 60 * 60 * 1000;
 const TOUCH_MS = 10 * 60 * 1000;
+const ASK_COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000;
 
 /* ---------- التحقق من توكن العميل (من غير أي مفتاح سيرفر) ---------- */
 let certCache = { at: 0, keys: null };
@@ -177,7 +178,8 @@ function buildContents(q, hist) {
 /* ---------- قواعد استخدام الذاكرة جوه البرومبت ---------- */
 const MEM_RULES = `حاجات فاكرها عن العميل من كلامه قبل كده (كلامه هو، مش معلومات متجر):
 __MEM__
-قواعدها: دي مش معلومات متجر، ولو اتعارضت مع معلومات المتجر تحت يبقى المتجر هو الصح. استخدمها زي صاحب بيفتكر، من غير ما تقول إنك سجلت أو حفظت حاجة. [hard] ممنوع تفتحه من نفسك أبدًا، خليك رحيم بس لو هو رجع له. أقصى إشارة واحدة في الرد. لو دي أول رسالة بعد أكتر من 6 ساعات مسموح سؤال واحد قصير عن [prob] أو [want]، غير كده متفتحش حاجة من نفسك.`;
+قواعدها: دي مش معلومات متجر، ولو اتعارضت مع معلومات المتجر تحت يبقى المتجر هو الصح. استخدمها زي صاحب بيفتكر، من غير ما تقول إنك سجلت أو حفظت حاجة. [hard] ممنوع تفتحه من نفسك أبدًا، خليك رحيم بس لو هو رجع له. أقصى إشارة واحدة في الرد. __OPEN__`;
+
 
 /* ---------- استخراج الحقايق من كلام العميل (بيشتغل بالتوازي مع الرد) ---------- */
 const EXTRACT_SYS = `انت بتلخص كلام عميل متجر في حقايق صغيرة تتحفظ عنه عشان المساعد يفتكرها بعد كده.
@@ -248,17 +250,17 @@ function mergeItems(oldItems, patch, now) {
   return items;
 }
 
-/* ---------- بلوك الذاكرة اللي بيتحط في البرومبت، بسقف 900 حرف ---------- */
-function memBlock(mem, newSession) {
+/* ---------- بلوك الذاكرة اللي بيتحط في البرومبت، بسقف 1200 حرف ---------- */
+function memBlock(mem, newSession, now) {
   const items = (mem && mem.items) || [];
-  if (!items.length) return '';
+  if (!items.length) return { text: '', surfaced: null };
   const sorted = items.slice().sort(function (a, b) {
     const pa = Object.prototype.hasOwnProperty.call(KEEP_PRI, a.k) ? KEEP_PRI[a.k] : 9;
     const pb = Object.prototype.hasOwnProperty.call(KEEP_PRI, b.k) ? KEEP_PRI[b.k] : 9;
     return pa - pb || (b.ts || 0) - (a.ts || 0);
   });
-  const fixed = MEM_RULES.length - 4; /* طول القواعد من غير __MEM__ */
-  let budget = MEM_BLOCK_CHARS - fixed - 70;
+  const fixed = MEM_RULES.length - 7;
+  let budget = MEM_BLOCK_CHARS - fixed - 140;
   const lines = [];
   for (let i = 0; i < sorted.length; i++) {
     const it = sorted[i];
@@ -267,10 +269,26 @@ function memBlock(mem, newSession) {
     lines.push(line);
     budget -= line.length + 1;
   }
-  if (!lines.length) return '';
-  let out = MEM_RULES.replace('__MEM__', lines.join('\n'));
-  if (!newSession) out += '\n- (مش أول رسالة في الجلسة: متفتحش أي حاجة من الذاكرة من نفسك.)';
-  return out.slice(0, MEM_BLOCK_CHARS + 200);
+  if (!lines.length) return { text: '', surfaced: null };
+
+  let surfaced = null;
+  let open;
+  if (newSession) {
+    surfaced = sorted.filter(function (it) {
+      return (it.k === 'prob' || it.k === 'want') && (!it.ask || (now - it.ask) > ASK_COOLDOWN_MS);
+    })[0] || null;
+    if (surfaced) {
+      open = 'دي أول رسالة في جلسة جديدة، وفيه حاجة من كلامه لسه مفتوحة: «' +
+        String(surfaced.t || '').slice(0, 120) +
+        '». بعد التحية القصيرة، اسأله سؤال واحد بس عنها في نفس الرد، بأسلوب صاحب بيفتكر (مثال: "عملت إيه في ...؟"). متسألش عن أي حاجة تانية من الذاكرة في نفس الرد.';
+    } else {
+      open = 'دي أول رسالة في جلسة جديدة، بس متفتحش أي حاجة من الذاكرة من نفسك النهاردة.';
+    }
+  } else {
+    open = 'مش أول رسالة في الجلسة: متفتحش أي حاجة من الذاكرة من نفسك، استخدمها بس لو هو رجع للكلام عنها.';
+  }
+  const text = MEM_RULES.replace('__MEM__', lines.join('\n')).replace('__OPEN__', open);
+  return { text: text, surfaced: surfaced };
 }
 
 async function extractFacts(key, mem, q, hist) {
@@ -341,7 +359,7 @@ module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'POST') return res.status(200).json({ ok: true, v: 10, mem: true, hasKey: !!process.env.GEMINI_API_KEY });
+  if (req.method !== 'POST') return res.status(200).json({ ok: true, v: 11, mem: true, hasKey: !!process.env.GEMINI_API_KEY });
   const key = process.env.GEMINI_API_KEY;
   if (!key) return res.status(503).json({ error: 'no_key' });
   let b = req.body;
@@ -365,7 +383,8 @@ module.exports = async function handler(req, res) {
   /* الاسم: من التوكن لو فيه توكن، وإلا من الـ body (زائر) */
   const nm = (ident && ident.name) ? ident.name : who;
   const whoBlock = nm ? ('العميل الحالي اسمه: ' + nm + ' (مسجل وداخل على حسابه). ناديه باسمه في أول رد بس.\n\n') : '';
-  const memText = memBlock(mem, newSession);
+  const mb = memBlock(mem, newSession, now);
+  const memText = mb.text;
   const sys = whoBlock + BASE + (memText ? ('\n\n' + memText) : '') +
     '\n\nمعلومات المتجر (دي الحقيقة الوحيدة اللي تعتمد عليها):\n' +
     (ctx || 'لسه مفيش معلومات. وجّه العميل لواتساب.');
@@ -379,7 +398,10 @@ module.exports = async function handler(req, res) {
   /* تحديث الذاكرة بعد الرد: أي فشل هنا بيتجاهل والشات بيكمل عادي */
   if (uid && mem && tok) {
     try {
-      const items = patch ? mergeItems(mem.items, patch, now) : mem.items;
+      const items = patch ? mergeItems(mem.items, patch, now) : (mem.items || []).slice();
+      if (mb.surfaced) {
+        items.forEach(function (it) { if (it.t === mb.surfaced.t) it.ask = now; });
+      }
       const changed = JSON.stringify(items) !== JSON.stringify(mem.items || []);
       const stale = !mem.lastSeenAt || (now - mem.lastSeenAt > TOUCH_MS);
       if (changed || stale || !mem.exists) await memSet(uid, tok, items, now, now);
