@@ -1902,5 +1902,182 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
 <link rel="stylesheet" href="chopper.css">
 <script src="chopper.js" defer></script>
 
+<!-- ====== تحية تشوبر: فقعة كلام + رفع الإيد ====== -->
+<style>
+#chopGreet{position:absolute;left:calc(100% + 6px);bottom:10px;width:min(268px,calc(100vw - 122px));
+  background:linear-gradient(180deg,#152034,#0E1728);border:1px solid rgba(232,193,90,.34);border-radius:16px;
+  padding:10px 12px;color:#F1E7CF;font-family:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  font-size:13px;font-weight:800;line-height:1.65;direction:rtl;text-align:right;
+  box-shadow:0 16px 34px rgba(0,0,0,.55);opacity:0;transform:translateX(10px) scale(.95);
+  pointer-events:none;transition:opacity .18s ease,transform .18s ease;z-index:2}
+#chopGreet.is-on{opacity:1;transform:none;pointer-events:auto}
+#chopGreet::after{content:"";position:absolute;left:-5px;bottom:22px;width:10px;height:10px;border-radius:2px;
+  background:#0E1728;border-left:1px solid rgba(232,193,90,.34);border-bottom:1px solid rgba(232,193,90,.34);
+  transform:rotate(45deg)}
+#chopGreet .cg-q{display:flex;gap:8px;margin-top:9px}
+#chopGreet .cg-btn{flex:1 1 0;border:1px solid rgba(232,193,90,.45);background:rgba(232,193,90,.12);
+  color:#E8C15A;font-family:inherit;font-size:12.5px;font-weight:900;padding:7px 0;border-radius:11px;cursor:pointer}
+#chopGreet .cg-btn:active{transform:scale(.97)}
+#chopGreet .cg-ask{margin-top:8px;border:0;background:rgba(232,193,90,.16);color:#E8C15A;font-family:inherit;
+  font-size:11.5px;font-weight:900;padding:5px 11px;border-radius:999px;cursor:pointer}
+#chopGreetSolo{position:fixed;left:12px;bottom:78px;z-index:9000;width:88px;height:88px;direction:rtl}
+#chopGreetSolo .cg-char{width:88px;height:88px;padding:0;border:0;background:transparent;cursor:pointer;display:block;
+  -webkit-tap-highlight-color:transparent}
+#chopGreetSolo .cg-char img{width:100%;height:100%;object-fit:contain;display:block;
+  animation:chopBob 3.4s ease-in-out infinite;filter:drop-shadow(0 10px 16px rgba(0,0,0,.5))}
+@media (max-width:400px){#chopGreet{font-size:12.5px;padding:9px 11px;line-height:1.6}}
+</style>
+<script>
+(function () {
+  'use strict';
+  var LS = 'chop_friend_gender';
+  var T_GREET = 7000, T_ASK = 11000;
+
+  var root = null, imgEl = null, charBtn = null, bubble = null, solo = null;
+  var hideT = null, waveT = null, allowPanel = false, watch = null;
+
+  function gender() { try { return localStorage.getItem(LS) || ''; } catch (e) { return ''; } }
+  function setGender(v) { try { localStorage.setItem(LS, v); } catch (e) {} }
+
+  function bubbleHTML(mode) {
+    if (mode === 'ask') {
+      return '<div class="cg-txt">أهلاً بيك! إنت ولد ولا بنت؟ 😄</div>' +
+        '<div class="cg-q">' +
+          '<button class="cg-btn" type="button" data-g="m">ولد</button>' +
+          '<button class="cg-btn" type="button" data-g="f">بنت</button>' +
+        '</div>';
+    }
+    var who = (gender() === 'f') ? 'يا صديقتي' : 'يا صديقي';
+    var ask = (root && !solo) ? '<button class="cg-ask" type="button" data-act="open">اسألني 🦌</button>' : '';
+    return '<div class="cg-txt">مرحبا، سررت برؤيتك من جديد ' + who + ' 👋</div>' + ask;
+  }
+
+  function wave() {
+    if (!imgEl) return;
+    if (waveT) { clearTimeout(waveT); waveT = null; }
+    var cur = imgEl.getAttribute('src') || '';
+    if (cur.indexOf('chopper-wave') < 0) imgEl.setAttribute('data-cg-prev', cur);
+    imgEl.src = 'chopper-wave.png';
+    waveT = setTimeout(function () {
+      waveT = null;
+      if ((imgEl.getAttribute('src') || '').indexOf('chopper-wave') >= 0) {
+        imgEl.src = imgEl.getAttribute('data-cg-prev') || 'chopper-idle.png';
+      }
+    }, 2600);
+  }
+
+  function hide() {
+    if (hideT) { clearTimeout(hideT); hideT = null; }
+    if (bubble) bubble.classList.remove('is-on');
+  }
+
+  function show(mode) {
+    if (!root) return;
+    if (!bubble) {
+      bubble = document.createElement('div');
+      bubble.id = 'chopGreet';
+      bubble.setAttribute('role', 'status');
+      bubble.addEventListener('click', onBubbleClick);
+      root.appendChild(bubble);
+    }
+    bubble.innerHTML = bubbleHTML(mode);
+    bubble.classList.add('is-on');
+    wave();
+    if (hideT) clearTimeout(hideT);
+    hideT = setTimeout(hide, mode === 'ask' ? T_ASK : T_GREET);
+  }
+
+  function toggle() {
+    if (bubble && bubble.classList.contains('is-on')) { hide(); return; }
+    show(gender() ? 'greet' : 'ask');
+  }
+
+  function openPanel() {
+    hide();
+    if (!charBtn) return;
+    allowPanel = true;
+    try { charBtn.click(); } catch (e) {}
+    setTimeout(function () { allowPanel = false; }, 0);
+  }
+
+  function onBubbleClick(e) {
+    var b = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (!b) return;
+    e.stopPropagation();
+    var gv = b.getAttribute('data-g');
+    if (gv) { setGender(gv); show('greet'); return; }
+    if (b.getAttribute('data-act') === 'open') openPanel();
+  }
+
+  function attach(r, btn, img, isSolo) {
+    root = r; charBtn = btn; imgEl = img; solo = isSolo ? r : null;
+    r.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!btn || !(t === btn || btn.contains(t))) return;
+      if (allowPanel) return;
+      e.stopPropagation();
+      e.preventDefault();
+      toggle();
+    }, true);
+    try {
+      var mo = new MutationObserver(function () {
+        if (r.classList.contains('is-open')) hide();
+      });
+      mo.observe(r, { attributes: true, attributeFilter: ['class'] });
+    } catch (e) {}
+    setTimeout(function () {
+      if (bubble && bubble.classList.contains('is-on')) return;
+      show(gender() ? 'greet' : 'ask');
+    }, 1400);
+  }
+
+  function mountSolo() {
+    var wrap = document.createElement('div');
+    wrap.id = 'chopGreetSolo';
+    wrap.innerHTML = '<button type="button" class="cg-char" aria-label="تشوبر">' +
+      '<img src="chopper-idle.png" alt="تشوبر"></button>';
+    document.body.appendChild(wrap);
+    attach(wrap, wrap.querySelector('.cg-char'), wrap.querySelector('img'), true);
+    /* لو تشوبر الأصلي ظهر بعدين، نشيل النسخة المؤقتة */
+    watch = setInterval(function () {
+      var rr = document.getElementById('chopRoot');
+      if (rr && rr.querySelector('#chopChar')) {
+        clearInterval(watch); watch = null;
+        bubble = null;
+        if (solo && solo.parentNode) solo.parentNode.removeChild(solo);
+        solo = null;
+        attach(rr, rr.querySelector('#chopChar'), rr.querySelector('#chopImg'), false);
+      }
+    }, 2000);
+    setTimeout(function () { if (watch) { clearInterval(watch); watch = null; } }, 90000);
+  }
+
+  function boot() {
+    var r = document.getElementById('chopRoot');
+    if (r && r.querySelector('#chopChar')) {
+      attach(r, r.querySelector('#chopChar'), r.querySelector('#chopImg'), false);
+      return;
+    }
+    var tries = 0;
+    var iv = setInterval(function () {
+      tries++;
+      var rr = document.getElementById('chopRoot');
+      if (rr && rr.querySelector('#chopChar')) {
+        clearInterval(iv);
+        attach(rr, rr.querySelector('#chopChar'), rr.querySelector('#chopImg'), false);
+        return;
+      }
+      if (tries >= 8) { clearInterval(iv); mountSolo(); }
+    }, 500);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 80); });
+  } else {
+    setTimeout(boot, 80);
+  }
+})();
+</script>
+
 </body>
 </html>
