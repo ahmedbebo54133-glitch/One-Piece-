@@ -288,10 +288,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #playerServer{height:52px;text-align:center}
 
 /* ============ التحقق من الـID ============ */
-.id-check{margin:-6px 0 14px}
+.id-check{display:flex;gap:8px;align-items:stretch;margin:-6px 0 14px}
 .id-check-btn{
-  display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;
-  border-radius:999px;font-family:inherit;font-size:12.5px;font-weight:800;
+  display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 13px;flex:0 0 auto;
+  border-radius:var(--r-sm);font-family:inherit;font-size:12.5px;font-weight:800;white-space:nowrap;
   color:var(--gold-hi);background:rgba(232,193,90,.08);
   border:1px solid rgba(232,193,90,.3);cursor:pointer;
   -webkit-appearance:none;appearance:none;
@@ -300,12 +300,18 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .id-check-btn:hover{border-color:rgba(232,193,90,.55);background:rgba(232,193,90,.14)}
 .id-check-btn:disabled{opacity:.55;cursor:default}
 .id-check-btn .ic{width:14px;height:14px;flex:0 0 auto;display:block}
-.id-check-msg{font-size:12.5px;font-weight:800;line-height:1.6;margin:8px 0 0;word-break:break-word}
-.id-check-msg:empty{display:none}
-.id-check-msg.is-ok{color:#57C98A}
-.id-check-msg.is-bad{color:#F0776B}
-.id-check-msg.is-warn{color:var(--amber)}
-.id-check-msg.is-wait{color:var(--muted)}
+.id-name{
+  flex:1 1 auto;min-width:0;display:flex;align-items:center;min-height:44px;padding:8px 12px;
+  border-radius:var(--r-sm);border:1px dashed var(--line-soft);background:rgba(255,255,255,.03);
+  font-size:13px;font-weight:800;line-height:1.35;color:var(--text);
+  word-break:break-word;overflow-wrap:anywhere;
+  transition:border-color .18s var(--ease),background .18s var(--ease),color .18s var(--ease);
+}
+.id-name:empty::before{content:attr(data-ph);color:var(--muted);font-weight:700}
+.id-name.is-ok{color:#57C98A;border-style:solid;border-color:rgba(87,201,138,.6);background:rgba(87,201,138,.1)}
+.id-name.is-bad{color:#F0776B;border-style:solid;border-color:rgba(240,119,107,.6);background:rgba(240,119,107,.1)}
+.id-name.is-warn{color:var(--amber);border-style:solid;border-color:rgba(255,176,32,.55);background:rgba(255,176,32,.08)}
+.id-name.is-wait{color:var(--muted);border-color:rgba(232,193,90,.35)}
 .f-in{
   display:block;width:100%;margin-top:7px;height:50px;padding:0 14px;
   border-radius:var(--r-sm);border:1px solid var(--line-soft);
@@ -561,7 +567,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5 21 21"></path></svg>
           تحقق من الـID
         </button>
-        <p class="id-check-msg" id="idCheckMsg" role="status" aria-live="polite"></p>
+        <div class="id-name" id="idCheckName" data-ph="اسم اللاعب" role="status" aria-live="polite"></div>
       </div>
 
       <label class="fld" id="userPhoneWrap">رقم موبايلك (واتساب)
@@ -959,10 +965,10 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
   }
 
   function idCheckPaint(text, kind) {
-    var m = $("idCheckMsg");
+    var m = $("idCheckName");
     if (!m) return;
     m.textContent = text || "";
-    m.className = "id-check-msg" + (kind ? " is-" + kind : "");
+    m.className = "id-name" + (kind ? " is-" + kind : "");
   }
 
   function idCheckReset() {
@@ -1020,7 +1026,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
       var d = (res && res.data) || {};
       if (!res.ok) { idCheckPaint("مش قادرين نتحقق دلوقتي، كمّل عادي", "warn"); return; }
       if (d.valid === true) {
-        idCheckPaint(d.nickname ? "✓ الاسم: " + d.nickname : "✓ الـID موجود", "ok");
+        idCheckPaint(d.nickname ? "✓ " + d.nickname : "✓ الـID موجود", "ok");
       } else if (d.valid === false) {
         idCheckPaint("الـID مش موجود — راجع الرقم والسيرفر", "bad");
       } else {
