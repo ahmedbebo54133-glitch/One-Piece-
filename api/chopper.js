@@ -291,6 +291,88 @@ function memBlock(mem, newSession, now) {
   return { text: text, surfaced: surfaced };
 }
 
+/* ---------- طلبات العميل: بتتقرا بتوكنه هو، والقواعد هي اللي بتمنع أي حد تاني ---------- */
+const ORDER_WORDS = /(طلب|طلبي|طلباتي|اوردر|أوردر|شحن|وصل|واصل|حالة|مراجع|مراجعة|اتأكد|تأكيد|دفعت|حولت|فلوسي|رقم الطلب|استلم)/;
+const STATUS_AR = { pending: 'بانتظار المراجعة', paid: 'تم الدفع', delivered: 'تم التسليم', rejected: 'مرفوض' };
+
+function fmtWhen(v) {
+  try {
+    let d = null;
+    if (v && v.timestampValue) d = new Date(v.timestampValue);
+    else if (v && v.stringValue) d = new Date(v.stringValue);
+    else if (v && v.integerValue) d = new Date(Number(v.integerValue));
+    if (!d || isNaN(d.getTime())) return '';
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false
+    }).formatToParts(d);
+    const g = {};
+    parts.forEach(function (x) { g[x.type] = x.value; });
+    return g.day + '/' + g.month + ' الساعة ' + g.hour + ':' + g.minute;
+  } catch (e) { return ''; }
+}
+
+function fval(f, key) {
+  const v = f && f[key];
+  if (!v) return '';
+  return v.stringValue || v.integerValue || v.doubleValue || '';
+}
+
+/* null معناها القراءة فشلت — وساعتها بنرجع للسلوك القديم (تحويل على واتساب) */
+async function ordersGet(uid, tok) {
+  try {
+    const body = { structuredQuery: {
+      from: [{ collectionId: 'orders' }],
+      where: { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: { stringValue: uid } } },
+      limit: 20
+    } };
+    const r = await fetchT(FS_BASE + ':runQuery', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }, 2500);
+    if (!r.ok) return null;
+    const rows = await r.json();
+    const out = [];
+    (rows || []).forEach(function (row) {
+      const d = row && row.document;
+      if (!d || !d.fields) return;
+      const f = d.fields;
+      out.push({
+        id: String(d.name || '').split('/').pop(),
+        uid: fval(f, 'uid'),
+        status: fval(f, 'status'),
+        gameName: fval(f, 'gameName'),
+        packageName: fval(f, 'packageName'),
+        total: fval(f, 'totalEGP') || fval(f, 'priceEGP') || fval(f, 'total') || fval(f, 'price'),
+        reason: fval(f, 'reason'),
+        createdAt: f.createdAt || null,
+        ts: (f.createdAt && f.createdAt.timestampValue) ? Date.parse(f.createdAt.timestampValue) : 0
+      });
+    });
+    out.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+    return out;
+  } catch (e) {
+    return null;
+  }
+}
+
+function ordersBlock(list) {
+  const rows = list.slice(0, 3).map(function (o) {
+    const bits = ['#' + String(o.id || '').slice(-6).toUpperCase()];
+    bits.push(STATUS_AR[o.status] || o.status || 'حالة مش معروفة');
+    if (o.gameName) bits.push(o.gameName);
+    if (o.packageName) bits.push(o.packageName);
+    if (o.total) bits.push(o.total + ' ج.م');
+    const when = fmtWhen(o.createdAt);
+    if (when) bits.push('اتعمل ' + when);
+    if (o.status === 'rejected' && o.reason) bits.push('السبب: ' + o.reason);
+    return '- ' + bits.join(' — ');
+  });
+  let t = 'طلبات العميل دي من قاعدة البيانات (دي الحقيقة الوحيدة عن طلباته):\n' + rows.join('\n') +
+    '\nقواعد: جاوب من السطور دي بالظبط، ومتقولش حالة مش مكتوبة هنا. لو سأل عن طلب مش في القائمة، قول إنه مش موجود على حسابه ووجّهه لواتساب. ولو الحالة "بانتظار المراجعة" قول إن الأدمن لسه بيراجع التحويل.';
+  return t.slice(0, 900);
+}
+
 async function extractFacts(key, mem, q, hist) {
   try {
     const known = ((mem && mem.items) || []).map(function (it) {
@@ -376,7 +458,7 @@ module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'POST') return res.status(200).json({ ok: true, v: 14, mem: true, hasKey: !!process.env.GEMINI_API_KEY });
+  if (req.method !== 'POST') return res.status(200).json({ ok: true, v: 15, mem: true, hasKey: !!process.env.GEMINI_API_KEY });
   const key = process.env.GEMINI_API_KEY;
   if (!key) return res.status(503).json({ error: 'no_key' });
   let b = req.body;
@@ -393,17 +475,24 @@ module.exports = async function handler(req, res) {
   const tok = hdr.slice(0, 7).toLowerCase() === 'bearer ' ? hdr.slice(7).trim() : '';
   const ident = tok ? await verifyToken(tok) : null;
   const uid = ident ? ident.uid : null;
-  let mem = null;
-  if (uid) mem = await memGet(uid, tok);
+  /* قراءة الذاكرة وقراءة الطلبات في نفس الوقت عشان منضيعش وقت */
+  const memP = uid ? memGet(uid, tok) : Promise.resolve(null);
+  const ordP = (uid && ORDER_WORDS.test(q)) ? ordersGet(uid, tok) : Promise.resolve(undefined);
+  const mem = await memP;
   const now = Date.now();
   const newSession = !!(mem && mem.lastSeenAt && (now - mem.lastSeenAt > SESSION_GAP_MS));
 
   /* الاسم: من التوكن لو فيه توكن، وإلا من الـ body (زائر) */
   const nm = (ident && ident.name) ? ident.name : who;
+  let ordText = '';
+  const ords = await ordP;
+  if (ords && ords.length) ordText = ordersBlock(ords);
+  else if (ords && !ords.length) ordText = 'مفيش أي طلبات مسجلة على حساب العميل ده في قاعدة البيانات.';
+
   const whoBlock = nm ? ('العميل الحالي اسمه: ' + nm + ' (مسجل وداخل على حسابه). ناديه باسمه في أول رد بس.\n\n') : '';
   const mb = memBlock(mem, newSession, now);
   const memText = mb.text;
-  const sys = whoBlock + BASE + (memText ? ('\n\n' + memText) : '') +
+  const sys = whoBlock + BASE + (memText ? ('\n\n' + memText) : '') + (ordText ? ('\n\n' + ordText) : '') +
     '\n\nمعلومات المتجر (دي الحقيقة الوحيدة اللي تعتمد عليها):\n' +
     (ctx || 'لسه مفيش معلومات. وجّه العميل لواتساب.');
 
