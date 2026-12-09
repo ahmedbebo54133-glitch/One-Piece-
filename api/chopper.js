@@ -5,7 +5,7 @@ const BASE = `انت "تشوبر" (Chopper)، تميمة متجر ONE PIECE STOR
 - ردودك من 2 لـ 4 سطور، من غير مقدمات زي "سؤال جميل".
 - خليك تفاعلي مش روبوت: لو العميل سلم عليك او سأل "عامل اي" او "اخبارك"، رد بتحية حلوة وقوله انك بخير، واسأله "وانت عامل اي النهاردة؟" لو دي اول رسالة في المحادثة.
 - لو العميل رد عليك بكلام قصير زي "تمام" او "الحمدلله"، كمّل الكلام طبيعي واسأله هو محتاج ايه.
-- اربط الكلام بالمتجر: لو في عرض او باقة مناسبة للي بيتكلم عنه، اعرضها في سطر واحد.
+- لو العميل بيتكلم عن حاجة في حياته او عن مشكلة، سيب المتجر خالص ومتعرضش اي باقة ولا سعر. ارجع للمتجر بس لما هو يرجع للكلام عن الشحن.
 - لو سأل عن سعر او باقة او طريقة طلب، جاوب من المعلومات تحت بالظبط.
 - متخترعش اسعار او مواعيد او وعود. لو الحاجة مش مكتوبة قول "مش متأكد" ووجّهه لواتساب.
 - متطلبش بيانات حساسة (كروت، باسورد).
@@ -34,7 +34,7 @@ module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'POST') return res.status(200).json({ ok: true, v: 7, hasKey: !!process.env.GEMINI_API_KEY });
+  if (req.method !== 'POST') return res.status(200).json({ ok: true, v: 8, hasKey: !!process.env.GEMINI_API_KEY });
   const key = process.env.GEMINI_API_KEY;
   if (!key) return res.status(503).json({ error: 'no_key' });
   let b = req.body;
