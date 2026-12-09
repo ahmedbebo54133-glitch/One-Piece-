@@ -487,6 +487,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     </a>
     <div class="header-actions">
       <span class="admin-badge" id="whoami" style="display:none"></span>
+      <a class="btn btn-ghost btn-sm" href="profile.html">بروفايلي</a>
       <a class="btn btn-ghost btn-sm" href="index.html">الرئيسية</a>
     </div>
   </div>
@@ -573,7 +574,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
       <label class="fld" id="userPhoneWrap">رقم موبايلك (واتساب)
         <input class="f-in" type="tel" id="userPhone" placeholder="01xxxxxxxxx" autocomplete="tel" inputmode="tel" maxlength="20">
       </label>
-      <p class="saved-hint is-hidden" id="savedHint">بنستخدم بياناتك المحفوظة من طلبك السابق — عدّلها لو محتاج.</p>
+      <p class="saved-hint is-hidden" id="savedHint">بنستخدم بياناتك المحفوظة في بروفايلك — عدّلها لو محتاج.</p>
 
       <div class="fld" style="margin-bottom:9px">طريقة الدفع</div>
       <div class="pay-list" id="methodList"><div class="pay-empty">بنجيب طرق الدفع...</div></div>
@@ -916,16 +917,24 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     db.collection("users").doc(user.uid).get().then(function (doc) {
       var v = doc.exists ? (doc.data() || {}) : {};
       var p = (v.players || {})[savedKey()];
-      if (!p || !p.id) return;
-      var pi = $("playerId"), ps = $("playerServer");
-      if (pi && !pi.value.trim()) pi.value = p.id;
-      if (ps && p.server && !ps.value.trim()) ps.value = p.server;
+      var pi = $("playerId"), ps = $("playerServer"), ph = $("userPhone");
+      var filled = false;
+      /* الـ ID والسيرفر من بروفايل اللاعب (متخزنين بمفتاح اللعبة) */
+      if (p && p.id && pi && !pi.value.trim()) { pi.value = p.id; filled = true; }
+      if (p && p.server && ps && !ps.value.trim()) { ps.value = p.server; filled = true; }
+      /* رقم الموبايل من البروفايل، ولو مفيش نرجع لآخر رقم اتكتب */
+      if (ph && !ph.value.trim()) {
+        var ls = "";
+        try { ls = localStorage.getItem("op_phone") || ""; } catch (e) {}
+        var phv = v.phone || ls;
+        if (phv) { ph.value = phv; filled = true; }
+      }
       var h = $("savedHint");
-      if (h) h.classList.remove("is-hidden");
+      if (h && filled) h.classList.remove("is-hidden");
     }).catch(function () {});
   }
 
-  function savePlayerData(pid, srv) {
+  function savePlayerData(pid, srv, phone) {
     if (!user || !game) return;
     var upd = {};
     upd["players." + savedKey()] = {
@@ -934,6 +943,8 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
       name: game.name || "",
       at: firebase.firestore.FieldValue.serverTimestamp()
     };
+    /* الرقم اللي اتعمل بيه الطلب بيرجع للبروفايل، عشان المرة الجاية يلاقيه */
+    if (phone) upd.phone = phone;
     db.collection("users").doc(user.uid).set(upd, { merge: true }).catch(function () {});
   }
 
@@ -1588,8 +1599,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     } catch (e) {}
   }
 
-  /* ---------- رقم الموبايل ---------- */
-  try { var _ph = localStorage.getItem("op_phone") || ""; if (_ph) $("userPhone").value = _ph; } catch (e) {}
+  /* ---------- رقم الموبايل: بيتعبّى من البروفايل في loadSavedPlayer ---------- */
 
   /* ---------- إرسال الطلب ---------- */
   $("sendBtn").addEventListener("click", function () {
@@ -1647,7 +1657,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
       status: "pending",
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     }).then(function (ref) {
-      savePlayerData(playerId, server);
+      savePlayerData(playerId, server, userPhone);
       try { localStorage.setItem("op_phone", userPhone); } catch (e) {}
       try {
         var _pkg = cart.map(function (c) { return c.name + " ×" + c.qty; }).join(" + ");
@@ -1938,6 +1948,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
 </script>
 
 <link rel="stylesheet" href="chopper.css">
+<script src="profile.js" defer></script>
 <script src="chopper.js" defer></script>
 
 </body>
