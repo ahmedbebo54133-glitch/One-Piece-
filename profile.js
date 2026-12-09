@@ -44,7 +44,9 @@
     '.osp-fld input,.osp-fld select{width:100%;height:46px;margin-top:6px;padding:0 13px;' +
     'background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.07);border-radius:12px;' +
     'color:#F4F2EC;font:inherit;font-size:14.5px;font-weight:600;box-sizing:border-box}' +
-    '.osp-fld select{-webkit-appearance:none;appearance:none}' +
+    '.osp-fld select{-webkit-appearance:none;appearance:none;padding-left:38px;' +
+    'background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%23E8C15A\' stroke-width=\'2.5\' stroke-linecap=\'round\'%3E%3Cpath d=\'M6 9l6 6 6-6\'/%3E%3C/svg%3E");' +
+    'background-repeat:no-repeat;background-position:left 13px center;background-size:15px}' +
     '.osp-fld input:focus,.osp-fld select:focus{outline:none;border-color:rgba(232,193,90,.5);' +
     'box-shadow:0 0 0 3px rgba(232,193,90,.1)}' +
     '.osp-msg{font-size:12.5px;min-height:17px;color:#8E9BAA;margin:0 0 8px}' +
@@ -59,6 +61,7 @@
 
   var shown = false;
   var photoData = "";
+  var DB = null;
 
   function boot() {
     if (typeof firebase === "undefined" || !firebase.initializeApp) { setTimeout(boot, 250); return; }
@@ -68,7 +71,7 @@
 
   function start() {
     var auth = firebase.auth();
-    var db = firebase.firestore();
+    DB = firebase.firestore();
 
     auth.onAuthStateChanged(function (u) {
       if (!u || shown) return;
@@ -79,12 +82,12 @@
     });
 
     function check(u) {
-      db.collection("users").doc(u.uid).get().then(function (snap) {
+      DB.collection("users").doc(u.uid).get().then(function (snap) {
         var d = snap.exists ? (snap.data() || {}) : {};
         if (d.profileDone === true) return;
         /* عنده البيانات الأساسية أصلاً؟ نعلّمه وخلاص من غير نافذة */
         if (d.name && d.phone && d.gender) {
-          db.collection("users").doc(u.uid).set({ profileDone: true }, { merge: true }).catch(function () {});
+          DB.collection("users").doc(u.uid).set({ profileDone: true }, { merge: true }).catch(function () {});
           return;
         }
         open(u, d);
@@ -160,7 +163,7 @@
     }
 
     function flag() {
-      return db.collection("users").doc(u.uid).set({ profileDone: true }, { merge: true }).catch(function () {});
+      return DB.collection("users").doc(u.uid).set({ profileDone: true }, { merge: true }).catch(function () {});
     }
 
     el("ospLater").addEventListener("click", function () {
@@ -185,7 +188,7 @@
       if (nm !== (u.displayName || "")) {
         u.updateProfile({ displayName: nm }).catch(function () {});
       }
-      db.collection("users").doc(u.uid).set(data, { merge: true }).then(function () {
+      DB.collection("users").doc(u.uid).set(data, { merge: true }).then(function () {
         m.textContent = "تم ✓";
         setTimeout(close, 600);
       }).catch(function (err) {
