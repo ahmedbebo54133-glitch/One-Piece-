@@ -649,14 +649,28 @@
     return parts.join('\n\n').slice(0, CTX_MAX);
   }
 
+  /* توكن العميل: بيه السيرفر يعرف مين بيكلمه من غير ما يثق باسم في الـ body */
+  function getIdToken() {
+    return new Promise(function (resolve) {
+      try {
+        if (typeof firebase === 'undefined' || !firebase.auth) { resolve(''); return; }
+        var u = firebase.auth().currentUser;
+        if (!u) { resolve(''); return; }
+        u.getIdToken().then(function (t) { resolve(String(t || '')); })
+          .catch(function () { resolve(''); });
+      } catch (e) { resolve(''); }
+    });
+  }
+
   function askAI(q, cb) {
     if (!AI_URL || typeof fetch !== 'function') { cb(null); return; }
     var done = false;
     var t = setTimeout(function () { if (!done) { done = true; cb(null); } }, 9000);
-    fetch(AI_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ q: q, ctx: buildCtx(pickDocs(q)), who: whoName, hist: convo.slice(-8) })
+    var payload = JSON.stringify({ q: q, ctx: buildCtx(pickDocs(q)), who: whoName, hist: convo.slice(-8) });
+    getIdToken().then(function (token) {
+      var headers = { 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = 'Bearer ' + token;
+      return fetch(AI_URL, { method: 'POST', headers: headers, body: payload });
     }).then(function (r) {
       if (!r.ok) throw new Error('bad');
       return r.json();
