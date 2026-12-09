@@ -510,8 +510,8 @@
     charBtn.addEventListener('click', function () {
       if (!GREET_ON) { toggle(); return; }
       if (opened) { toggle(false); greetHide(); return; }
-      if (greetEl && greetEl.classList.contains('is-on')) { greetHide(); return; }
-      greetShow();
+      greetHide();
+      toggle(true);
     });
     document.getElementById('chopX').addEventListener('click', function () { toggle(false); });
 
