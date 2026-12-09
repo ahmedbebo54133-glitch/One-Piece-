@@ -286,6 +286,26 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #serverWrap{flex:1 1 0}
 #playerId{font-size:16px;font-weight:900;letter-spacing:.5px;height:52px}
 #playerServer{height:52px;text-align:center}
+
+/* ============ التحقق من الـID ============ */
+.id-check{margin:-6px 0 14px}
+.id-check-btn{
+  display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px;
+  border-radius:999px;font-family:inherit;font-size:12.5px;font-weight:800;
+  color:var(--gold-hi);background:rgba(232,193,90,.08);
+  border:1px solid rgba(232,193,90,.3);cursor:pointer;
+  -webkit-appearance:none;appearance:none;
+  transition:border-color .18s var(--ease),background .18s var(--ease),opacity .18s var(--ease);
+}
+.id-check-btn:hover{border-color:rgba(232,193,90,.55);background:rgba(232,193,90,.14)}
+.id-check-btn:disabled{opacity:.55;cursor:default}
+.id-check-btn .ic{width:14px;height:14px;flex:0 0 auto;display:block}
+.id-check-msg{font-size:12.5px;font-weight:800;line-height:1.6;margin:8px 0 0;word-break:break-word}
+.id-check-msg:empty{display:none}
+.id-check-msg.is-ok{color:#57C98A}
+.id-check-msg.is-bad{color:#F0776B}
+.id-check-msg.is-warn{color:var(--amber)}
+.id-check-msg.is-wait{color:var(--muted)}
 .f-in{
   display:block;width:100%;margin-top:7px;height:50px;padding:0 14px;
   border-radius:var(--r-sm);border:1px solid var(--line-soft);
@@ -534,6 +554,14 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
         <label class="fld is-hidden" id="serverWrap">السيرفر
           <input class="f-in" type="text" id="playerServer" placeholder="2001" autocomplete="off" inputmode="numeric">
         </label>
+      </div>
+
+      <div class="id-check is-hidden" id="idCheckWrap">
+        <button class="id-check-btn" type="button" id="idCheckBtn">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5 21 21"></path></svg>
+          تحقق من الـID
+        </button>
+        <p class="id-check-msg" id="idCheckMsg" role="status" aria-live="polite"></p>
       </div>
 
       <label class="fld" id="userPhoneWrap">رقم موبايلك (واتساب)
@@ -877,6 +905,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
         playerMode: d.playerMode === "id_server" ? "id_server" : "id" };
       applyPlayerMode();
       loadSavedPlayer();
+      idCheckSetup();
       gHero.innerHTML =
         (game.image
           ? '<img class="g-hero-img" src="' + esc(game.image) + '" alt="">'
@@ -910,6 +939,101 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     var w = $("serverWrap");
     if (w) w.classList.toggle("is-hidden", !needServer);
     if (!needServer) { var s = $("playerServer"); if (s) s.value = ""; }
+  }
+
+  /* ---------- التحقق من الـID (موبايل ليجند) ----------
+     زرار اختياري تحت خانة الـID بيسأل /api/check-id.
+     مش بيمنع إرسال الطلب في أي حالة.
+     لو ID لعبة موبايل ليجند في Firestore مختلف، ضيفه في القايمة دي.
+  -------------------------------------------------------- */
+  var ID_CHECK_KEYS = ["mlbb", "mobilelegend", "mobile-legends", "mobile_legends", "موبايل ليجند", "ليجند"];
+  var idCheckBusy = false, idCheckToken = 0, idCheckWired = false;
+
+  function idCheckGame() {
+    if (!game) return false;
+    var hay = ((game.id || "") + " " + (game.name || "")).toLowerCase();
+    for (var i = 0; i < ID_CHECK_KEYS.length; i++) {
+      if (hay.indexOf(ID_CHECK_KEYS[i]) > -1) return true;
+    }
+    return false;
+  }
+
+  function idCheckPaint(text, kind) {
+    var m = $("idCheckMsg");
+    if (!m) return;
+    m.textContent = text || "";
+    m.className = "id-check-msg" + (kind ? " is-" + kind : "");
+  }
+
+  function idCheckReset() {
+    idCheckToken++;
+    idCheckBusy = false;
+    var b = $("idCheckBtn");
+    if (b) { b.disabled = false; b.classList.remove("is-busy"); }
+    idCheckPaint("", "");
+  }
+
+  function idCheckWire() {
+    if (idCheckWired) return;
+    idCheckWired = true;
+    var b = $("idCheckBtn");
+    if (b) b.addEventListener("click", idCheckRun);
+    ["playerId", "playerServer"].forEach(function (id) {
+      var el = $(id);
+      if (el) el.addEventListener("input", function () { idCheckReset(); });
+    });
+  }
+
+  function idCheckSetup() {
+    var wrap = $("idCheckWrap");
+    if (!wrap) return;
+    wrap.classList.toggle("is-hidden", !idCheckGame());
+    idCheckWire();
+    idCheckReset();
+  }
+
+  function idCheckRun() {
+    if (idCheckBusy) return;
+    var pid = ($("playerId").value || "").replace(/[^0-9]/g, "");
+    var zone = ($("playerServer").value || "").replace(/[^0-9]/g, "");
+    if (!/^\d{4,15}$/.test(pid)) { idCheckPaint("اكتب الـID بالأرقام الأول", "bad"); return; }
+    if (!/^\d{1,6}$/.test(zone)) { idCheckPaint("اكتب رقم السيرفر الأول", "bad"); return; }
+
+    var token = ++idCheckToken;
+    idCheckBusy = true;
+    var b = $("idCheckBtn");
+    if (b) { b.disabled = true; b.classList.add("is-busy"); }
+    idCheckPaint("بنتحقق...", "wait");
+
+    fetch("/api/check-id", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ playerId: pid, zoneId: zone })
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var d = {};
+        try { d = t ? JSON.parse(t) : {}; } catch (e) { d = {}; }
+        return { ok: r.ok, data: d };
+      });
+    }).then(function (res) {
+      if (token !== idCheckToken) return;
+      var d = (res && res.data) || {};
+      if (!res.ok) { idCheckPaint("مش قادرين نتحقق دلوقتي، كمّل عادي", "warn"); return; }
+      if (d.valid === true) {
+        idCheckPaint(d.nickname ? "✓ الاسم: " + d.nickname : "✓ الـID موجود", "ok");
+      } else if (d.valid === false) {
+        idCheckPaint("الـID مش موجود — راجع الرقم والسيرفر", "bad");
+      } else {
+        idCheckPaint("مش قادرين نتحقق دلوقتي، كمّل عادي", "warn");
+      }
+    }).catch(function () {
+      if (token !== idCheckToken) return;
+      idCheckPaint("مش قادرين نتحقق دلوقتي، كمّل عادي", "warn");
+    }).then(function () {
+      if (token !== idCheckToken) return;
+      idCheckBusy = false;
+      if (b) { b.disabled = false; b.classList.remove("is-busy"); }
+    });
   }
 
   function stockLeft(p) {
