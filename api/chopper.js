@@ -178,7 +178,7 @@ function buildContents(q, hist) {
 /* ---------- قواعد استخدام الذاكرة جوه البرومبت ---------- */
 const MEM_RULES = `حاجات فاكرها عن العميل من كلامه قبل كده (كلامه هو، مش معلومات متجر):
 __MEM__
-قواعدها: دي مش معلومات متجر، ولو اتعارضت مع معلومات المتجر تحت يبقى المتجر هو الصح. استخدمها زي صاحب بيفتكر، من غير ما تقول إنك سجلت أو حفظت حاجة. [hard] ممنوع تفتحه من نفسك أبدًا، خليك رحيم بس لو هو رجع له. أقصى إشارة واحدة في الرد. __OPEN__`;
+قواعدها: دي مش معلومات متجر، ولو اتعارضت مع معلومات المتجر تحت يبقى المتجر هو الصح. استخدمها زي صاحب بيفتكر، من غير ما تقول إنك سجلت أو حفظت حاجة. [hard] ده كلام صعب في حياته: ممنوع تذكره أو تشير له بأي شكل، ولا حتى بدعاء أو طمأنة زي "سلامة الوالد"، إلا لو هو نفسه فتح الموضوع في رسالته الحالية. ساعتها خليك رحيم ومختصر من غير تفاصيل. أقصى إشارة واحدة في الرد. __OPEN__`;
 
 
 /* ---------- استخراج الحقايق من كلام العميل (بيشتغل بالتوازي مع الرد) ---------- */
@@ -359,7 +359,7 @@ module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'POST') return res.status(200).json({ ok: true, v: 12, mem: true, hasKey: !!process.env.GEMINI_API_KEY });
+  if (req.method !== 'POST') return res.status(200).json({ ok: true, v: 13, mem: true, hasKey: !!process.env.GEMINI_API_KEY });
   const key = process.env.GEMINI_API_KEY;
   if (!key) return res.status(503).json({ error: 'no_key' });
   let b = req.body;
