@@ -998,7 +998,10 @@ ul,ol{list-style:none}
 /* ---------- ثيمات المواسم: بيقرأ settings/theme ويطبّق الشكل لو مفعّل ---------- */
 (function () {
   "use strict";
-  function mmdd(d) { return ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function isoDay(d) {
+    var p = function (n) { return ("0" + n).slice(-2); };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  }
   function inRange(today, from, to) {
     if (!from || !to) return false;
     if (from <= to) return today >= from && today <= to;
@@ -1009,7 +1012,7 @@ ul,ol{list-style:none}
     var list = Array.isArray(cfg.themes) ? cfg.themes : [];
     if (!list.length) return null;
     if (cfg.mode === "auto") {
-      var today = mmdd(new Date());
+      var today = isoDay(new Date());
       for (var i = 0; i < list.length; i++) {
         if (inRange(today, list[i].from, list[i].to)) return list[i];
       }
