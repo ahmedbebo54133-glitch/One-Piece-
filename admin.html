@@ -453,6 +453,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         </div>
 
         <div class="admin-block">
+          <div class="block-head"><h2>أسئلة تشوبر مش عارف يجاوبها</h2></div>
+          <p class="maint-state" style="margin:0 0 10px;line-height:1.8">دي الأسئلة اللي تشوبر رد عليها إنه مش عارف الإجابة. بتتجمع لوحدها من المحادثات، والأكثر تكرارًا بيطلع الأول. مفيش أي بيانات شخصية هنا، السؤال نفسه بس.</p>
+          <div id="unkList"><p class="empty">بنجيب الأسئلة...</p></div>
+        </div>
+
+        <div class="admin-block">
           <div class="block-head"><h2>النص القديم (احتياطي)</h2></div>
           <p class="maint-state" style="margin:0 0 10px;line-height:1.8">ده النص اللي كان تشوبر بيستخدمه قبل الملفات، وبيشتغل لوحده لو مفيش أي ملف في القايمة اللي فوق. تقدر تنقله لملف «أساسيات الموقع» بالزرار اللي تحت.</p>
           <textarea id="chpInfo" class="maint-ta" rows="10" style="width:100%;line-height:1.9" placeholder="مثال:&#10;التوصيل بياخد من ٥ لـ ٣٠ دقيقة على حسب اللعبة.&#10;&#10;لو التحويل اترفض المبلغ بيرجع كامل."></textarea>
@@ -1477,7 +1483,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     if (isNotifs && !notifsStarted) { notifsStarted = true; watchNotifs(); }
     if (tabChopper) tabChopper.classList.toggle("is-active", isChopper);
     if (chopperView) chopperView.classList.toggle("is-hidden", !isChopper);
-    if (isChopper && !chpStarted) { chpStarted = true; loadChopperInfo(); watchDocs(); }
+    if (isChopper && !chpStarted) { chpStarted = true; loadChopperInfo(); watchDocs(); watchUnknown(); }
     if (isSettings && !setStarted) { setStarted = true; loadSettings(); }
     if (isReports) { if (!ordersStarted) { ordersStarted = true; watchOrders(); } renderReports(); }
     if (!isGames) gameView.classList.add("is-hidden");
@@ -1540,6 +1546,43 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   function parseKw(v) {
     return String(v || "").split(/[,،\n]/).map(function (s) { return s.trim(); })
       .filter(function (s, i, a) { return s && a.indexOf(s) === i; }).slice(0, 30);
+  }
+
+  function watchUnknown() {
+    var box = $("unkList");
+    if (!box) return;
+    db.collection("chopper_unknown").orderBy("count", "desc").limit(80).onSnapshot(function (snap) {
+      var rows = [];
+      snap.forEach(function (doc) {
+        var x = doc.data() || {};
+        var last = (x.lastAt && (x.lastAt.timestampValue || x.lastAt)) || "";
+        rows.push({
+          q: String(x.q || x.n || ""),
+          count: Number(x.count) || 1,
+          last: String(last)
+        });
+      });
+      if (!rows.length) {
+        box.innerHTML = '<p class="empty">مفيش أسئلة مسجلة لسه.</p>';
+        return;
+      }
+      var h = "";
+      rows.forEach(function (r) {
+        var day = "";
+        try {
+          if (r.last) day = new Date(r.last).toLocaleDateString("ar-EG", { year: "numeric", month: "2-digit", day: "2-digit" });
+        } catch (e) {}
+        h += '<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid rgba(0,0,0,.08);border-radius:12px;margin-bottom:8px;background:rgba(0,0,0,.02)">'
+          + '<div style="flex:1;line-height:1.7;font-size:14px">' + esc(r.q) + '</div>'
+          + '<div style="white-space:nowrap;font-size:12px;opacity:.75;line-height:1.7;text-align:left">'
+          + '<div>اتسأل ' + r.count + ' مرة</div>'
+          + '<div>' + esc(day) + '</div>'
+          + '</div></div>';
+      });
+      box.innerHTML = h;
+    }, function (err) {
+      box.innerHTML = '<p class="empty">مشكلة في القراءة: ' + esc(err.code || err.message) + "</p>";
+    });
   }
 
   function watchDocs() {
