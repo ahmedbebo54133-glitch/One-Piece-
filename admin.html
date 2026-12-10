@@ -3807,5 +3807,82 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   } else { boot(); }
 })();
 </script>
+<script>
+/* ---------- رفع صورة تشوبر باللبس لكل ثيم ---------- */
+(function () {
+  "use strict";
+  function png(file, maxSide) {
+    return new Promise(function (resolve) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var s = Math.min(1, maxSide / Math.max(img.width, img.height));
+        var w = Math.max(1, Math.round(img.width * s)), h = Math.max(1, Math.round(img.height * s));
+        var c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (b) {
+          if (!b) { resolve(""); return; }
+          var fr = new FileReader();
+          fr.onload = function () { resolve(String(fr.result || "")); };
+          fr.onerror = function () { resolve(""); };
+          fr.readAsDataURL(b);
+        }, "image/png");
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(""); };
+      img.src = url;
+    });
+  }
+  function inject(list) {
+    var cards = list.querySelectorAll(".admin-block");
+    Array.prototype.forEach.call(cards, function (card, idx) {
+      if (card.querySelector("[data-chopup]")) return;
+      var nameInp = card.querySelector('[data-th="name"]');
+      var i = nameInp ? nameInp.getAttribute("data-i") : String(idx);
+      var box = document.createElement("div");
+      box.setAttribute("data-chopup", "1");
+      box.className = "fld-row";
+      box.style.cssText = "margin-top:8px;align-items:center;gap:10px";
+      box.innerHTML = '<label class="fld" style="flex:1">تشوبر باللبس (PNG شفاف) <input type="file" accept="image/*" data-chopfile="1"></label>' +
+        '<div data-chopthumb="1" style="display:flex;align-items:center;gap:8px"></div>' +
+        '<input type="hidden" data-th="chopper" data-i="' + i + '">';
+      card.appendChild(box);
+      var hid = box.querySelector('[data-th="chopper"]');
+      var thumb = box.querySelector("[data-chopthumb]");
+      var paint = function () {
+        thumb.innerHTML = hid.value
+          ? '<img src="' + hid.value + '" style="width:56px;height:56px;object-fit:contain;border-radius:10px;border:1px solid rgba(0,0,0,.12)"><button type="button" class="btn btn-ghost btn-xs" data-chopclear="1">مسح</button>'
+          : '<small style="opacity:.7">مفيش صورة</small>';
+      };
+      paint();
+      box.querySelector("[data-chopfile]").addEventListener("change", function (e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        png(f, 512).then(function (u) {
+          if (!u) return;
+          hid.value = u;
+          hid.dispatchEvent(new Event("input", { bubbles: true }));
+          paint();
+        });
+      });
+      thumb.addEventListener("click", function (e) {
+        if (!e.target.closest("[data-chopclear]")) return;
+        hid.value = "";
+        hid.dispatchEvent(new Event("input", { bubbles: true }));
+        paint();
+      });
+    });
+  }
+  var tries = 0;
+  (function tick() {
+    var list = document.getElementById("thList");
+    if (!list) { if (tries++ < 80) setTimeout(tick, 300); return; }
+    inject(list);
+    var mo = new MutationObserver(function () { inject(list); });
+    mo.observe(list, { childList: true });
+  })();
+})();
+</script>
 </body>
 </html>
