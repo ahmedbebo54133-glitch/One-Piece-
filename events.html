@@ -402,5 +402,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   else setTimeout(tfBoot, 90);
 })();
 </script>
+<style>#themeFx .tf-snowman{left:auto;right:12px;bottom:10px}</style>
+<script>
+(function () {
+  "use strict";
+  var st = document.createElement("style");
+  st.id = "themeSnowmanFix";
+  st.textContent = "#themeFx .tf-snowman{left:auto!important;right:12px!important;bottom:10px!important}";
+  document.head.appendChild(st);
+})();
+</script>
 </body>
 </html>
