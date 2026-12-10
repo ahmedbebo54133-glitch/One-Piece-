@@ -469,6 +469,36 @@ async function answerCall(key, sys, q, hist, deadlineAt) {
   return null;
 }
 
+/* ---------- حارس الرد: شبكة أمان بعد توليد الرد ----------
+   بيشتغل بس لما جنس العميل مش معروف: بيحوّل أي منادى مذكر لـ«يا فندم».
+   وكمان بيشيل الإيموجي من أي رد فيه سعر أو شكوى. الجدول تحت هو المكان الوحيد للتعديل. */
+const VOC_MAP = [
+  ['يا سيدي', 'يا فندم'], ['يا سيدى', 'يا فندم'], ['يا صديقي', 'يا فندم'], ['يا صديقى', 'يا فندم'],
+  ['يا أخي', 'يا فندم'], ['يا اخي', 'يا فندم'], ['يا أخويا', 'يا فندم'], ['يا باشا', 'يا فندم'],
+  ['يا أستاذ', 'يا فندم'], ['يا استاذ', 'يا فندم']
+];
+const EMO_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{2190}-\u{21FF}]/gu;
+const MONEY_RE = /(ج\.م|جنيه|السعر|سعره|سعرها|بكام|الإجمالي|الاجمالي|تم الدفع)/;
+const BAD_RE = /(شكوى|شكوت|مشكلة|مشكله|مرفوض|اترفض|تأخير|اتأخر|متأخر|غلط|مش راضي|لسه ما وصلش)/;
+
+function guardReply(t, gen) {
+  let out = String(t || ''), v = 0, e = 0;
+  if (!gen) {
+    for (let i = 0; i < VOC_MAP.length; i++) {
+      if (out.indexOf(VOC_MAP[i][0]) >= 0) { out = out.split(VOC_MAP[i][0]).join(VOC_MAP[i][1]); v++; }
+    }
+  }
+  if (MONEY_RE.test(out) || BAD_RE.test(out)) {
+    const before = out;
+    out = out.replace(EMO_RE, '');
+    if (out !== before) {
+      e = 1;
+      out = out.replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    }
+  }
+  return { text: out, v: v, e: e };
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
@@ -483,6 +513,13 @@ module.exports = async function handler(req, res) {
   const q = String(b.q || '').slice(0, 500).trim();
   if (!q) return res.status(400).json({ error: 'empty' });
   const ctx = String(b.ctx || '').slice(0, 40000).trim();
+  /* جنس العميل بييجي من الموقع (إجابة السؤال أو البروفايل). فاضي = مش معروف. */
+  const gen = String(b.g || '').slice(0, 2).trim();
+  const genBlock = (gen === 'f')
+    ? '\n\nجنس العميل: بنت. خاطبها بصيغة المؤنث في كل الردود («نورتي»، «عاملة إيه النهاردة»، «إنتِ»، «يا أستاذة»).'
+    : (gen === 'm'
+      ? '\n\nجنس العميل: ولد. خاطبه بصيغة المذكر («نورت»، «عامل إيه النهاردة»، «إنت»، «يا أستاذ»).'
+      : '\n\nجنس العميل لسه مش معروف: ممنوع أي منادى مذكر زي «يا سيدي» أو «يا صديقي» أو «يا باشا» أو «يا أستاذ». استخدم «يا فندم» أو ابدأ من غير منادى.');
   const who = String(b.who || '').slice(0, 80).trim();
 
   /* الهوية من التوكن بس. أي uid أو اسم جاي في الـ body بيتجاهل تمامًا. */
@@ -507,7 +544,7 @@ module.exports = async function handler(req, res) {
   const whoBlock = nm ? ('العميل الحالي اسمه: ' + nm + ' (مسجل وداخل على حسابه). ناديه باسمه في أول رد بس.\n\n') : '';
   const mb = memBlock(mem, newSession, now);
   const memText = mb.text;
-  const sys = whoBlock + BASE + (memText ? ('\n\n' + memText) : '') + (ordText ? ('\n\n' + ordText) : '') +
+  const sys = whoBlock + BASE + genBlock + (memText ? ('\n\n' + memText) : '') + (ordText ? ('\n\n' + ordText) : '') +
     '\n\nمعلومات المتجر (دي الحقيقة الوحيدة اللي تعتمد عليها):\n' +
     (ctx || 'لسه مفيش معلومات. وجّه العميل لواتساب.');
 
@@ -530,6 +567,11 @@ module.exports = async function handler(req, res) {
     } catch (e) {}
   }
 
-  if (ans && ans.text) return res.status(200).json({ answer: ans.text, model: ans.model, ms: ans.ms });
+  if (ans && ans.text) {
+    const gd = guardReply(ans.text, gen);
+    const body = { answer: gd.text, model: ans.model, ms: ans.ms };
+    if (gd.v || gd.e) body.guard = { v: gd.v, e: gd.e };
+    return res.status(200).json(body);
+  }
   return res.status(502).json({ error: 'failed' });
 };
