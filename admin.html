@@ -2312,12 +2312,20 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         + '<label class="fld">لحد تاريخ<input type="date" data-th="to" data-i="' + i + '" value="' + esc(t.to || "") + '"></label>'
         + '</div>'
         + '<div class="fld-row">'
+        + '<label class="fld">جزيئات الخلفية (بتشتغل لوحدها من غير كود)<select data-th="fx" data-i="' + i + '">'
+        + '<option value=""' + (!t.fx || t.fx === "none" ? " selected" : "") + '>مفيش</option>'
+        + '<option value="halloween"' + (t.fx === "halloween" ? " selected" : "") + '>خفافيش</option>'
+        + '<option value="winter"' + (t.fx === "winter" ? " selected" : "") + '>تلج</option>'
+        + '</select></label>'
+        + '</div>'
+        + '<div class="fld-row">'
         + '<label class="fld">اللوجو (PNG شفاف)<input type="file" accept="image/*" data-thf="logo" data-i="' + i + '"></label>'
         + '<label class="fld">بانر الهيدر (اختياري)<input type="file" accept="image/*" data-thf="banner" data-i="' + i + '"></label>'
         + '</div>'
         + '<div class="fld-row">'
         + '<label class="fld">ديكورات (لحد ٤ صور)<input type="file" accept="image/*" multiple data-thf="decor" data-i="' + i + '"></label>'
         + '<label class="fld">ديكور موسمي (جنب «ثواني»)<input type="file" accept="image/*" data-thf="season" data-i="' + i + '"></label>'
+        + '<label class="fld">ديكور موسمي ٢ (الناحية التانية)<input type="file" accept="image/*" data-thf="season2" data-i="' + i + '"></label>'
         + '<label class="fld">شبكة «اشحن» (اختياري)<input type="file" accept="image/*" data-thf="web" data-i="' + i + '"></label>'
         + '</div>'
         + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">'
@@ -2330,6 +2338,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
               + '</span>';
           }).join("")
         + (t.season ? '<img src="' + esc(t.season) + '" style="height:44px;object-fit:contain;border-radius:8px;border:1px solid rgba(0,0,0,.12)">' : "")
+        + (t.season2 ? '<img src="' + esc(t.season2) + '" style="height:44px;object-fit:contain;border-radius:8px;border:1px solid rgba(0,0,0,.12)">' : "")
         + (t.wordWeb ? '<img src="' + esc(t.wordWeb) + '" style="height:44px;object-fit:contain;border-radius:8px;border:1px solid rgba(0,0,0,.12);background:#0b1220">' : "")
         + '</div>'
         + '<div class="block-head" style="margin-top:14px"><h2 style="font-size:14px">صور تشوبر (' + nUp + '/9)</h2></div>'
@@ -2395,7 +2404,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   }
   if ($("thAddBtn")) $("thAddBtn").addEventListener("click", function () {
     var d = new Date();
-    thRows.push({ name: "", from: thIso(d), to: thIso(d), logo: "", banner: "", decor: [], accent: { gold: "#E8C15A", goldHi: "#F7DE9A", goldLo: "#A87F27" } });
+    thRows.push({ name: "", fx: "", from: thIso(d), to: thIso(d), logo: "", banner: "", decor: [], accent: { gold: "#E8C15A", goldHi: "#F7DE9A", goldLo: "#A87F27" } });
     thRender();
   });
   if ($("thSaveBtn")) $("thSaveBtn").addEventListener("click", thSave);
@@ -2434,6 +2443,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       } else if (kind === "season") {
         msg(thMsg, "بنقص الخلفية الخضرا وبنضغط صورة الديكور...", true);
         thGreen(t.files[0], 320).then(function (u) { if (u) row.season = u; msg(thMsg, "", true); thRender(); });
+      } else if (kind === "season2") {
+        msg(thMsg, "بنقص الخلفية الخضرا وبنضغط صورة الديكور التانية...", true);
+        thGreen(t.files[0], 320).then(function (u) { if (u) row.season2 = u; msg(thMsg, "", true); thRender(); });
       } else if (kind === "web") {
         msg(thMsg, "بنقص الخلفية الخضرا وبنضغط صورة الشبكة...", true);
         thGreen(t.files[0], 320).then(function (u) { if (u) row.wordWeb = u; msg(thMsg, "", true); thRender(); });
