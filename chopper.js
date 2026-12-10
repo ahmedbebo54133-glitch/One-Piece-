@@ -993,7 +993,7 @@
     if (!AI_URL || typeof fetch !== 'function') { cb(null); return; }
     var done = false;
     var t = setTimeout(function () { if (!done) { done = true; cb(null); } }, 20000);
-    var payload = JSON.stringify({ q: q, ctx: buildCtx(pickDocs(q)), who: whoName, g: friendGender(), hist: convo.slice(-8) });
+    var payload = JSON.stringify({ q: q, ctx: buildCtx(pickDocs(q)), who: whoName, g: friendGender(), pg: String(location.pathname || ''), hist: convo.slice(-8) });
     getIdToken().then(function (token) {
       var headers = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = 'Bearer ' + token;
