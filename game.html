@@ -2302,7 +2302,6 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     if (fx === "halloween") {
       html += '<div class="tf-web" style="left:-26px;top:62px">' + TF_WEB + "</div>";
       html += '<div class="tf-web" style="right:-26px;bottom:96px;transform:scale(-1,-1)">' + TF_WEB + "</div>";
-      html += '<div class="tf-candle"' + (reduce ? "" : ' style="animation:tfBob 5s ease-in-out infinite"') + ">" + TF_CANDLE + "</div>";
       var bats = ["left:20%;top:84px", "left:35%;top:152px", "left:47%;top:68px", "left:52%;top:268px", "left:40%;top:352px", "left:58%;top:528px"];
       for (var b = 0; b < bats.length; b++) {
         html += '<div class="tf-bat" style="' + bats[b] + (reduce ? "" : (";animation:tfBatMove " + (12 + b) + "s ease-in-out " + (b * 0.9) + "s infinite")) + '">' + TF_BAT + "</div>";
@@ -2317,7 +2316,6 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
         html += '<span class="tf-flake" style="left:' + left + "%;width:" + size + "px;height:" + size + "px;" +
           (reduce ? ("top:" + (12 + (i * 9) % 70) + "%;opacity:.55") : ("animation:tfFall " + dur + "s linear " + delay + "s infinite;opacity:.85")) + '"></span>';
       }
-      html += '<div class="tf-snowman"' + (reduce ? "" : ' style="animation:tfBob 5s ease-in-out infinite"') + ">" + TF_SNOWMAN + "</div>";
     }
     wrap.innerHTML = html;
     document.body.appendChild(wrap);
@@ -2387,11 +2385,19 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     if (!reduce) sd.style.animation = "tfSwing 7s ease-in-out infinite";
     sp.appendChild(sd);
   }
+  function tfSeasonImg(t) {
+    var src = (t && t.season) ? String(t.season) : "";
+    var css = src ? (".g-hero-txt h1::after{content:\"\";display:inline-block;width:1.15em;height:1.15em;" +
+      "margin-inline-start:.14em;vertical-align:-.12em;background:url(\"" + src + "\") center/contain no-repeat;" +
+      "filter:drop-shadow(0 6px 12px rgba(0,0,0,.5));pointer-events:none}") : "";
+    tfStyle("themeSeasonCss", css);
+  }
   function tfExtra(t) {
     if (!t) return;
     tfLogo(t);
     tfChopper(t);
     tfFxLayer(t);
+    tfSeasonImg(t);
   }
 
   function tfBoot(tries) {
