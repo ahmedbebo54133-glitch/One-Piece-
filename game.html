@@ -2206,6 +2206,9 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     return null;
   }
   function showGreet(text, key) {
+    window.TF_GREET_ON = true;
+    var cg = document.getElementById("chopGreet");
+    if (cg) cg.classList.remove("is-on");
     var old = document.getElementById("tfGreet");
     if (old && old.parentNode) old.parentNode.removeChild(old);
     var box = document.createElement("div");
