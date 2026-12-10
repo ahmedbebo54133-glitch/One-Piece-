@@ -170,3 +170,4 @@
 .chop-msgs::-webkit-scrollbar-thumb:hover,.chop-nf::-webkit-scrollbar-thumb:hover{background:var(--chop-gold)}
 .chop-msgs::-webkit-scrollbar-thumb:active,.chop-nf::-webkit-scrollbar-thumb:active{background:#F2D27C}
 .chop-msgs::-webkit-scrollbar-corner,.chop-nf::-webkit-scrollbar-corner{background:transparent}
+.chop-msgs::-webkit-scrollbar-button,.chop-nf::-webkit-scrollbar-button{display:none;width:0;height:0}
