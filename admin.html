@@ -2250,6 +2250,40 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   function thJpg(file, maxSide) {
     return compressImage(file, maxSide, 0.82).then(blobToDataURL).catch(function () { return ""; });
   }
+  function thGreen(file, maxSide) {
+    return new Promise(function (resolve) {
+      if (!file || !window.HTMLCanvasElement) { resolve(""); return; }
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var s = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+        var c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.naturalWidth * s));
+        c.height = Math.max(1, Math.round(img.naturalHeight * s));
+        var ctx = c.getContext("2d");
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        try {
+          var d = ctx.getImageData(0, 0, c.width, c.height), px = d.data, i, r, g, b, a;
+          for (i = 0; i < px.length; i += 4) {
+            r = px[i]; g = px[i + 1]; b = px[i + 2]; a = px[i + 3];
+            if (!a) continue;
+            if (g > 70 && g > r * 1.28 && g > b * 1.28) { px[i + 3] = 0; continue; }
+            if (g > 55 && g > r * 1.1 && g > b * 1.1) a = Math.round(a * 0.3);
+            /* تقليل عدد الألوان عشان الـPNG يفضل صغير جوه مستند الثيم */
+            px[i] = r & 248; px[i + 1] = g & 248; px[i + 2] = b & 248; px[i + 3] = a & 240;
+          }
+          ctx.putImageData(d, 0, 0);
+        } catch (e) {}
+        c.toBlob(function (bl) {
+          if (!bl) { resolve(""); return; }
+          blobToDataURL(bl).then(resolve, function () { resolve(""); });
+        }, "image/png");
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(""); };
+      img.src = url;
+    });
+  }
   function thRender() {
     if (!thList) return;
     if (!thRows.length) { thList.innerHTML = '<p class="empty">مفيش ثيمات لسه. اضغط «+ ثيم» فوق.</p>'; thPaintActive(); return; }
@@ -2269,12 +2303,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         + '<label class="fld">بانر الهيدر (اختياري)<input type="file" accept="image/*" data-thf="banner" data-i="' + i + '"></label>'
         + '</div>'
         + '<label class="fld">ديكورات (لحد ٤ صور PNG)<input type="file" accept="image/*" multiple data-thf="decor" data-i="' + i + '"></label>'
-        + '<label class="fld">صورة الديكور الموسمي (جنب العنوان — PNG شفاف)<input type="file" accept="image/*" data-thf="season" data-i="' + i + '"></label>'
+        + '<label class="fld">صورة الديكور الموسمي (جنب كلمة «ثواني» — PNG شفاف)<input type="file" accept="image/*" data-thf="season" data-i="' + i + '"></label>'
+        + '<label class="fld">صورة الشبكة على كلمة «اشحن» (اختياري — PNG شفاف)<input type="file" accept="image/*" data-thf="web" data-i="' + i + '"></label>'
         + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">'
         + (t.logo ? '<img src="' + esc(t.logo) + '" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:1px solid rgba(0,0,0,.12)">' : "")
         + (t.banner ? '<img src="' + esc(t.banner) + '" style="height:44px;border-radius:8px;border:1px solid rgba(0,0,0,.12)">' : "")
         + (t.decor || []).map(function (d) { return '<img src="' + esc(d) + '" style="width:34px;height:34px;object-fit:contain;border-radius:8px;border:1px solid rgba(0,0,0,.12)">'; }).join("")
         + (t.season ? '<img src="' + esc(t.season) + '" style="height:44px;object-fit:contain;border-radius:8px;border:1px solid rgba(0,0,0,.12)">' : "")
+        + (t.wordWeb ? '<img src="' + esc(t.wordWeb) + '" style="height:44px;object-fit:contain;border-radius:8px;border:1px solid rgba(0,0,0,.12);background:#0b1220" title="شبكة كلمة اشحن">' : "")
         + '</div>'
         + '<div style="margin-top:10px"><button class="btn btn-ghost btn-sm" type="button" data-thdel="' + i + '">حذف الثيم</button></div>'
         + '</div>';
@@ -2362,8 +2398,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           thRender();
         });
       } else if (kind === "season") {
-        msg(thMsg, "بنضغط صورة الديكور...", true);
-        thPng(t.files[0], 512).then(function (u) { if (u) row.season = u; msg(thMsg, "", true); thRender(); });
+        msg(thMsg, "بنقص الخلفية الخضرا وبنضغط صورة الديكور...", true);
+        thGreen(t.files[0], 320).then(function (u) { if (u) row.season = u; msg(thMsg, "", true); thRender(); });
+      } else if (kind === "web") {
+        msg(thMsg, "بنقص الخلفية الخضرا وبنضغط صورة الشبكة...", true);
+        thGreen(t.files[0], 320).then(function (u) { if (u) row.wordWeb = u; msg(thMsg, "", true); thRender(); });
       }
     });
     thList.addEventListener("click", function (e) {
