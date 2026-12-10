@@ -783,6 +783,8 @@ ul,ol{list-style:none}
 .lb-btn{position:relative;width:40px;height:40px;flex:0 0 auto;border-radius:50%;border:1px solid rgba(232,193,90,.22);background:rgba(255,255,255,.03);color:#E8C15A;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-appearance:none;appearance:none;transition:border-color .18s,background .18s}
 .lb-btn:hover{border-color:rgba(232,193,90,.5);background:rgba(232,193,90,.08)}
 .lb-btn svg{width:19px;height:19px;display:block}
+.ev-dot{position:absolute;top:-2px;inset-inline-end:-2px;width:9px;height:9px;border-radius:50%;background:#E85A5A;border:2px solid #0B1220;display:none}
+.ev-dot.is-on{display:block}
 .lb-sub{font-size:11.5px;color:#8E9BAA;font-weight:800;margin:0 4px 11px;line-height:1.5}
 .lb-me{margin:0 0 12px;padding:12px 13px;border-radius:14px;border:1px solid rgba(232,193,90,.35);background:rgba(232,193,90,.07);display:none}
 .lb-me.is-on{display:block}
@@ -932,6 +934,29 @@ ul,ol{list-style:none}
     if (bell && bell.parentNode === host) host.insertBefore(btn, bell.nextSibling);
     else host.insertBefore(btn, host.firstChild);
     btn.addEventListener("click", function () { location.href = "ranks.html"; });
+    if (!document.getElementById("evBtn")) {
+      var evb = document.createElement("button");
+      evb.id = "evBtn";
+      evb.className = "lb-btn";
+      evb.type = "button";
+      evb.setAttribute("aria-label", "فعاليات المتجر");
+      evb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v9H4v-9"/><path d="M2 8h20v4H2z"/><path d="M12 8v13"/><path d="M12 8S10.5 3 8 3a2.5 2.5 0 0 0 0 5"/><path d="M12 8s1.5-5 4-5a2.5 2.5 0 0 1 0 5"/></svg><span class="ev-dot" id="evDot"></span>';
+      host.insertBefore(evb, btn);
+      evb.addEventListener("click", function () { location.href = "events.html"; });
+      try {
+        firebase.firestore().collection("events").where("active", "==", true).limit(20).onSnapshot(function (s) {
+          var now = Date.now(), on = false;
+          s.docs.forEach(function (d) {
+            var v = d.data() || {};
+            var en = v.endAt && v.endAt.toMillis ? v.endAt.toMillis() : 0;
+            var st = v.startAt && v.startAt.toMillis ? v.startAt.toMillis() : 0;
+            if (en > now && (!st || st <= now)) on = true;
+          });
+          var dot = document.getElementById("evDot");
+          if (dot) dot.classList[on ? "add" : "remove"]("is-on");
+        }, function () {});
+      } catch (e0) {}
+    }
   }
 
   function wire() {
