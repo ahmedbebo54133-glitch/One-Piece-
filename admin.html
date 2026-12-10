@@ -461,7 +461,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
             <h1>الثيم</h1>
             <span class="admin-who">شكل الموسم: لوجو وبانر وديكورات ولون. يشتغل يدوي أو لوحده حسب التاريخ</span>
           </div>
-          <button class="btn btn-gold btn-sm" id="thAddBtn" type="button">+ ثيم</button>
+          <button class="btn btn-gold btn-sm" id="thAddBtn" type="button">+ ثيم جديد</button>
         </div>
 
         <div class="admin-block">
@@ -2284,14 +2284,27 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       img.src = url;
     });
   }
+  var TH_MOODS = [["idle","عادي"],["happy","مبسوط"],["sad","زعلان"],["cry","عياط"],["angry","غضبان"],["sleep","نايم"],["surprised","مستغرب"],["think","بيفكر"],["wave","بيسلم"]];
+  function thMoods(t) {
+    if (!t) return {};
+    if (!t.chopperMoods || typeof t.chopperMoods !== "object") t.chopperMoods = {};
+    return t.chopperMoods;
+  }
   function thRender() {
     if (!thList) return;
-    if (!thRows.length) { thList.innerHTML = '<p class="empty">مفيش ثيمات لسه. اضغط «+ ثيم» فوق.</p>'; thPaintActive(); return; }
+    if (!thRows.length) { thList.innerHTML = '<p class="empty">مفيش ثيمات لسه. اضغط «+ ثيم جديد» فوق.</p>'; thPaintActive(); return; }
     var h = "";
     thRows.forEach(function (t, i) {
-      h += '<div class="admin-block" style="margin-bottom:12px">'
+      var moods = thMoods(t), nUp = 0;
+      TH_MOODS.forEach(function (m) { if (moods[m[0]]) nUp++; });
+      h += '<div class="admin-block" style="margin-bottom:14px">'
+        + '<div class="block-head" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
+        + '<h2 style="margin:0;flex:1 1 110px">' + esc(t.name || "ثيم من غير اسم") + '</h2>'
+        + '<button class="btn btn-gold btn-sm" type="button" data-thrun="' + i + '">تشغيل دلوقتي</button>'
+        + '<button class="btn btn-ghost btn-sm" type="button" data-thdel="' + i + '">حذف</button>'
+        + '</div>'
         + '<div class="fld-row">'
-        + '<label class="fld">اسم الثيم<input type="text" data-th="name" data-i="' + i + '" value="' + esc(t.name || "") + '" maxlength="30" placeholder="مثال: رمضان"></label>'
+        + '<label class="fld">اسم الثيم<input type="text" data-th="name" data-i="' + i + '" value="' + esc(t.name || "") + '" maxlength="30" placeholder="مثال: ببجي"></label>'
         + '<label class="fld">لون الأكسنت<input type="color" data-th="accent" data-i="' + i + '" value="' + esc((t.accent && t.accent.gold) || "#E8C15A") + '"></label>'
         + '</div>'
         + '<div class="fld-row">'
@@ -2299,20 +2312,41 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         + '<label class="fld">لحد تاريخ<input type="date" data-th="to" data-i="' + i + '" value="' + esc(t.to || "") + '"></label>'
         + '</div>'
         + '<div class="fld-row">'
-        + '<label class="fld">لوجو أو ماسكوت (PNG شفاف)<input type="file" accept="image/*" data-thf="logo" data-i="' + i + '"></label>'
+        + '<label class="fld">اللوجو (PNG شفاف)<input type="file" accept="image/*" data-thf="logo" data-i="' + i + '"></label>'
         + '<label class="fld">بانر الهيدر (اختياري)<input type="file" accept="image/*" data-thf="banner" data-i="' + i + '"></label>'
         + '</div>'
-        + '<label class="fld">ديكورات (لحد ٤ صور PNG)<input type="file" accept="image/*" multiple data-thf="decor" data-i="' + i + '"></label>'
-        + '<label class="fld">صورة الديكور الموسمي (جنب كلمة «ثواني» — PNG شفاف)<input type="file" accept="image/*" data-thf="season" data-i="' + i + '"></label>'
-        + '<label class="fld">صورة الشبكة على كلمة «اشحن» (اختياري — PNG شفاف)<input type="file" accept="image/*" data-thf="web" data-i="' + i + '"></label>'
+        + '<div class="fld-row">'
+        + '<label class="fld">ديكورات (لحد ٤ صور)<input type="file" accept="image/*" multiple data-thf="decor" data-i="' + i + '"></label>'
+        + '<label class="fld">ديكور موسمي (جنب «ثواني»)<input type="file" accept="image/*" data-thf="season" data-i="' + i + '"></label>'
+        + '<label class="fld">شبكة «اشحن» (اختياري)<input type="file" accept="image/*" data-thf="web" data-i="' + i + '"></label>'
+        + '</div>'
         + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">'
         + (t.logo ? '<img src="' + esc(t.logo) + '" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:1px solid rgba(0,0,0,.12)">' : "")
         + (t.banner ? '<img src="' + esc(t.banner) + '" style="height:44px;border-radius:8px;border:1px solid rgba(0,0,0,.12)">' : "")
-        + (t.decor || []).map(function (d) { return '<img src="' + esc(d) + '" style="width:34px;height:34px;object-fit:contain;border-radius:8px;border:1px solid rgba(0,0,0,.12)">'; }).join("")
+        + (t.decor || []).map(function (d, k) {
+            return '<span style="position:relative;display:inline-block">'
+              + '<img src="' + esc(d) + '" style="width:38px;height:38px;object-fit:contain;border-radius:8px;border:1px solid rgba(0,0,0,.12)">'
+              + '<button type="button" data-thdec="' + i + ':' + k + '" aria-label="امسح" style="position:absolute;top:-6px;inset-inline-end:-6px;width:18px;height:18px;border-radius:50%;background:#E5484D;color:#fff;font-size:11px;line-height:1">x</button>'
+              + '</span>';
+          }).join("")
         + (t.season ? '<img src="' + esc(t.season) + '" style="height:44px;object-fit:contain;border-radius:8px;border:1px solid rgba(0,0,0,.12)">' : "")
-        + (t.wordWeb ? '<img src="' + esc(t.wordWeb) + '" style="height:44px;object-fit:contain;border-radius:8px;border:1px solid rgba(0,0,0,.12);background:#0b1220" title="شبكة كلمة اشحن">' : "")
+        + (t.wordWeb ? '<img src="' + esc(t.wordWeb) + '" style="height:44px;object-fit:contain;border-radius:8px;border:1px solid rgba(0,0,0,.12);background:#0b1220">' : "")
         + '</div>'
-        + '<div style="margin-top:10px"><button class="btn btn-ghost btn-sm" type="button" data-thdel="' + i + '">حذف الثيم</button></div>'
+        + '<div class="block-head" style="margin-top:14px"><h2 style="font-size:14px">صور تشوبر (' + nUp + '/9)</h2></div>'
+        + '<label class="fld">رفع ٩ صور مرة واحدة (بالترتيب: عادي، مبسوط، زعلان، عياط، غضبان، نايم، مستغرب، بيفكر، بيسلم)<input type="file" accept="image/*" multiple data-thf="chopbulk" data-i="' + i + '"></label>'
+        + '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px">'
+        + TH_MOODS.map(function (m) {
+            var src = moods[m[0]] || "";
+            return '<label style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:1px solid rgba(0,0,0,.12);border-radius:10px;font-size:11px;font-weight:800">'
+              + '<span style="height:54px;display:flex;align-items:center;justify-content:center;width:100%">'
+              + (src ? '<img src="' + esc(src) + '" style="max-height:54px;max-width:100%;object-fit:contain">' : '<span style="color:#9aa7b6">فاضي</span>')
+              + '</span>'
+              + '<span>' + m[1] + '</span>'
+              + '<input type="file" accept="image/*" data-thf="chopmood" data-mood="' + m[0] + '" data-i="' + i + '" style="width:100%;font-size:9px">'
+              + '</label>';
+          }).join("")
+        + '</div>'
+        + '<div style="margin-top:12px"><button class="btn btn-gold" type="button" data-thsave="' + i + '">حفظ التغييرات</button></div>'
         + '</div>';
     });
     thList.innerHTML = h;
@@ -2384,15 +2418,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       if (!kind || !thRows[i] || !t.files || !t.files.length) return;
       var row = thRows[i];
       if (kind === "logo") {
-        msg(thMsg, "بنضغط اللوجو...", true);
-        thPng(t.files[0], 512).then(function (u) { if (u) row.logo = u; msg(thMsg, "", true); thRender(); });
+        msg(thMsg, "بنقص الخلفية الخضرا وبنضغط اللوجو...", true);
+        thGreen(t.files[0], 512).then(function (u) { if (u) row.logo = u; msg(thMsg, "", true); thRender(); });
       } else if (kind === "banner") {
         msg(thMsg, "بنضغط البانر...", true);
         thJpg(t.files[0], 1400).then(function (u) { if (u) row.banner = u; msg(thMsg, "", true); thRender(); });
       } else if (kind === "decor") {
         var files = Array.prototype.slice.call(t.files).slice(0, 4);
-        msg(thMsg, "بنضغط الديكورات...", true);
-        Promise.all(files.map(function (f) { return thPng(f, 256); })).then(function (urls) {
+        msg(thMsg, "بنقص الخلفيات وبنضغط الديكورات...", true);
+        Promise.all(files.map(function (f) { return thGreen(f, 256); })).then(function (urls) {
           row.decor = urls.filter(function (x) { return !!x; }).slice(0, 4);
           msg(thMsg, "", true);
           thRender();
@@ -2403,9 +2437,48 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       } else if (kind === "web") {
         msg(thMsg, "بنقص الخلفية الخضرا وبنضغط صورة الشبكة...", true);
         thGreen(t.files[0], 320).then(function (u) { if (u) row.wordWeb = u; msg(thMsg, "", true); thRender(); });
+      } else if (kind === "chopmood") {
+        var mood = t.getAttribute("data-mood");
+        if (!mood) return;
+        msg(thMsg, "بنقص الخلفية الخضرا وبنضغط صورة تشوبر...", true);
+        thGreen(t.files[0], 512).then(function (u) {
+          if (u) { thMoods(row)[mood] = u; if (mood === "idle") row.chopper = u; }
+          msg(thMsg, "", true); thRender();
+        });
+      } else if (kind === "chopbulk") {
+        var fs = Array.prototype.slice.call(t.files).slice(0, 9);
+        msg(thMsg, "بنقص الخلفيات وبنضغط " + fs.length + " صور...", true);
+        Promise.all(fs.map(function (f) { return thGreen(f, 512); })).then(function (urls) {
+          var m = thMoods(row);
+          urls.forEach(function (u, k) { if (u && TH_MOODS[k]) m[TH_MOODS[k][0]] = u; });
+          if (m.idle) row.chopper = m.idle;
+          msg(thMsg, "اتضافوا " + urls.filter(function (x) { return !!x; }).length + " صور — اضغط «حفظ التغييرات».", true);
+          thRender();
+        });
       }
     });
     thList.addEventListener("click", function (e) {
+      var run = e.target.closest("[data-thrun]");
+      if (run) {
+        var i1 = Number(run.getAttribute("data-thrun"));
+        var t1 = thRows[i1];
+        if (!t1 || !t1.name) { msg(thMsg, "سمّي الثيم الأول.", false); return; }
+        $("thEnabled").checked = true;
+        $("thMode").value = "manual";
+        thPaintActive();
+        $("thActive").value = t1.name;
+        thSave();
+        return;
+      }
+      var save = e.target.closest("[data-thsave]");
+      if (save) { thSave(); return; }
+      var dec = e.target.closest("[data-thdec]");
+      if (dec) {
+        var pr = String(dec.getAttribute("data-thdec")).split(":");
+        var i2 = Number(pr[0]), k2 = Number(pr[1]);
+        if (thRows[i2] && thRows[i2].decor) { thRows[i2].decor.splice(k2, 1); thRender(); }
+        return;
+      }
       var b = e.target.closest("[data-thdel]");
       if (!b) return;
       if (!confirm("تحذف الثيم ده؟")) return;
