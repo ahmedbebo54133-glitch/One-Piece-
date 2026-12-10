@@ -592,7 +592,19 @@ module.exports = async function handler(req, res) {
   if (ords && ords.length) ordText = ordersBlock(ords);
   else if (ords && !ords.length) ordText = 'مفيش أي طلبات مسجلة على حساب العميل ده في قاعدة البيانات.';
 
-  const whoBlock = nm ? ('العميل الحالي اسمه: ' + nm + ' (مسجل وداخل على حسابه). ناديه باسمه في أول رد بس.\n\n') : '';
+  /* هل اللي بيكلمنا صاحب المتجر؟ بنسأل قاعدة البيانات بتوكن العميل نفسه، مش بفلاج من المتصفح. */
+ let isOwner = false;
+ if (uid && tok) {
+   try {
+     const ad = await fetchT(FS_BASE + '/admins/' + encodeURIComponent(uid), { headers: { Authorization: 'Bearer ' + tok } }, 1500);
+     isOwner = !!(ad && ad.ok);
+   } catch (e) {}
+ }
+ const whoBlock = isOwner
+   ? (nm
+     ? ('اللي بتكلمه دلوقتي هو ' + nm + '، وهو صاحب المتجر «One Piece Store» بنفسه (مسجل دخول بحساب الأدمن). اتكلم معاه كصاحب المتجر: اعترف بيه، وناديه باسمه. ولو سأل عن أي حاجة إدارية زي الطلبات أو الأسعار أو ملفات المعرفة، قوله يشوفها من لوحة الأدمن.\n\n')
+     : 'اللي بتكلمه دلوقتي هو صاحب المتجر «One Piece Store» بنفسه (مسجل دخول بحساب الأدمن). اعترف بيه واتكلم معاه كصاحب المتجر.\n\n')
+   : (nm ? ('العميل الحالي اسمه: ' + nm + ' (مسجل وداخل على حسابه). ناديه باسمه في أول رد، وكل ما يناسب بعد كده من غير تكرار.\n\n') : '');
   const mb = memBlock(mem, newSession, now);
   const memText = mb.text;
   const sys = whoBlock + BASE + genBlock + (memText ? ('\n\n' + memText) : '') + (ordText ? ('\n\n' + ordText) : '') +
