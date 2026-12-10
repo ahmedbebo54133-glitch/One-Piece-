@@ -268,24 +268,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   #chopperView .maint-foot #chpImport{flex:1 1 0;min-width:0;white-space:normal;height:auto;min-height:40px;padding:9px 14px;line-height:1.45;text-align:center}
   #chopperView .maint-foot #chpSave{flex:0 0 auto}
 }
-<style>
-.th-card{padding:0;overflow:hidden}
-.th-head{width:100%;display:flex;align-items:center;gap:10px;padding:14px 16px;background:transparent;border:0;cursor:pointer;font-family:inherit;text-align:start;flex-wrap:wrap;-webkit-tap-highlight-color:transparent}
-.th-card.is-open .th-head{border-bottom:1px solid var(--line-soft)}
-.th-dot{width:14px;height:14px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 0 3px rgba(0,0,0,.06)}
-.th-title{font-weight:900;font-size:15px;flex:1 1 120px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.th-dates{font-size:12px;font-weight:800;opacity:.6;white-space:nowrap}
-.th-live{font-size:11px;font-weight:900;padding:4px 9px;border-radius:999px;background:rgba(37,211,102,.14);color:#1B8A54;white-space:nowrap}
-.th-chev{font-size:11px;opacity:.5;flex:0 0 auto}
-.th-body,.th-quick{padding:16px}
-.th-quick .fld{max-width:560px}
-@media(max-width:640px){
-  .th-head{padding:12px 13px;gap:8px}
-  .th-title{flex:1 1 100%;font-size:14px}
-  .th-dates{font-size:11px}
-  .th-body,.th-quick{padding:13px}
-  .th-card .fld-row{grid-template-columns:1fr}
-}
 </style>
 </head>
 <body>
@@ -2240,7 +2222,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   tabCoupons.addEventListener("click", function () { showTab("coupons"); });
 
   /* ---------- الثيم ---------- */
-  var thStarted = false, thRows = [], thOpen = -1, thFullAll = {};
+  var thStarted = false, thRows = [];
   var thList = $("thList");
   function thPad(n) { return (n < 10 ? "0" : "") + n; }
   function thIso(d) { return d.getFullYear() + "-" + thPad(d.getMonth() + 1) + "-" + thPad(d.getDate()); }
@@ -2312,34 +2294,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     if (!thList) return;
     if (!thRows.length) { thList.innerHTML = '<p class="empty">مفيش ثيمات لسه. اضغط «+ ثيم جديد» فوق.</p>'; thPaintActive(); return; }
     var h = "";
-    var curMode = $("thMode") ? $("thMode").value : "auto";
-    var curName = $("thActive") ? $("thActive").value : "";
-    var todayIso = thIso(new Date());
     thRows.forEach(function (t, i) {
       var moods = thMoods(t), nUp = 0;
       TH_MOODS.forEach(function (m) { if (moods[m[0]]) nUp++; });
-      var isLive = curMode === "manual" ? (!!curName && curName === t.name) : (!!t.name && !!t.from && !!t.to && todayIso >= t.from && todayIso <= t.to);
-      var open = (i === thOpen);
-      var acc = (t.accent && t.accent.gold) || "#E8C15A";
-      h += '<div class="admin-block th-card' + (open ? " is-open" : "") + '">'
-        + '<button class="th-head" type="button" data-thtoggle="' + i + '" aria-expanded="' + (open ? "true" : "false") + '">'
-        + '<span class="th-dot" style="background:' + esc(acc) + '"></span>'
-        + '<span class="th-title">' + esc(t.name || "ثيم من غير اسم") + '</span>'
-        + (isLive ? '<span class="th-live">شغال دلوقتي</span>' : "")
-        + '<span class="th-dates">' + esc(t.from || "—") + ' ← ' + esc(t.to || "—") + '</span>'
-        + '<span class="th-chev">' + (open ? "▲" : "▼") + '</span>'
-        + '</button>';
-      if (!open) { h += '</div>'; return; }
-      if (!nUp && !t.name && !thFullAll[i]) {
-        h += '<div class="th-quick">'
-          + '<label class="fld">اسم الثيم<input type="text" data-th="name" data-i="' + i + '" value="" maxlength="30" placeholder="مثال: ببجي"></label>'
-          + '<label class="fld">ارفع ٩ صور تشوبر مرة واحدة<input type="file" accept="image/*" multiple data-thf="chopbulk" data-i="' + i + '"></label>'
-          + '<p class="maint-state" style="margin:6px 0 0;line-height:1.8">الترتيب: عادي، مبسوط، زعلان، عياط، غضبان، نايم، مستغرب، بيفكر، بيسلم.<br>أول ما التسعة يرفعوا، الثيم يبقى جاهز ويتحفظ لوحده.</p>'
-          + '<div style="margin-top:10px"><button class="btn btn-ghost btn-sm" type="button" data-thfull="' + i + '">أو افتح كل الحقول</button></div>'
-          + '</div></div>';
-        return;
-      }
-      h += '<div class="th-body"><div class="fld-row">'
+      h += '<div class="admin-block" style="margin-bottom:14px">'
+        + '<div class="block-head" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
+        + '<h2 style="margin:0;flex:1 1 110px">' + esc(t.name || "ثيم من غير اسم") + '</h2>'
+        + '<button class="btn btn-gold btn-sm" type="button" data-thrun="' + i + '">تشغيل دلوقتي</button>'
+        + '<button class="btn btn-ghost btn-sm" type="button" data-thdel="' + i + '">حذف</button>'
+        + '</div>'
+        + '<div class="fld-row">'
         + '<label class="fld">اسم الثيم<input type="text" data-th="name" data-i="' + i + '" value="' + esc(t.name || "") + '" maxlength="30" placeholder="مثال: ببجي"></label>'
         + '<label class="fld">لون الأكسنت<input type="color" data-th="accent" data-i="' + i + '" value="' + esc((t.accent && t.accent.gold) || "#E8C15A") + '"></label>'
         + '</div>'
@@ -2353,6 +2317,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         + '<option value="halloween"' + (t.fx === "halloween" ? " selected" : "") + '>خفافيش</option>'
         + '<option value="winter"' + (t.fx === "winter" ? " selected" : "") + '>تلج</option>'
         + '</select></label>'
+        + '</div>'
+        + '<div class="fld-row">'
+        + '<label class="fld">تحية الدخول (فاضية = مفيش تحية)<input type="text" data-th="greet" data-i="' + i + '" value="' + esc(t.greet || "") + '" maxlength="60" placeholder="مثال: رمضان كريم 🌙"></label>'
         + '</div>'
         + '<div class="fld-row">'
         + '<label class="fld">اللوجو (PNG شفاف)<input type="file" accept="image/*" data-thf="logo" data-i="' + i + '"></label>'
@@ -2391,8 +2358,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
               + '</label>';
           }).join("")
         + '</div>'
-        + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn btn-gold" type="button" data-thsave="' + i + '">حفظ التغييرات</button><button class="btn btn-gold btn-sm" type="button" data-thrun="' + i + '">تشغيل دلوقتي</button><button class="btn btn-ghost btn-sm" type="button" data-thdel="' + i + '">حذف</button></div>'
-        + '</div></div>';
+        + '<div style="margin-top:12px"><button class="btn btn-gold" type="button" data-thsave="' + i + '">حفظ التغييرات</button></div>'
+        + '</div>';
     });
     thList.innerHTML = h;
     thPaintActive();
@@ -2440,9 +2407,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   }
   if ($("thAddBtn")) $("thAddBtn").addEventListener("click", function () {
     var d = new Date();
-    var d2 = new Date(d.getTime() + 60 * 86400000);
-    thRows.push({ name: "", fx: "", from: thIso(d), to: thIso(d2), logo: "", banner: "", decor: [], accent: { gold: "#E8C15A", goldHi: "#F7DE9A", goldLo: "#A87F27" } });
-    thOpen = thRows.length - 1;
+    thRows.push({ name: "", fx: "", from: thIso(d), to: thIso(d), logo: "", banner: "", decor: [], accent: { gold: "#E8C15A", goldHi: "#F7DE9A", goldLo: "#A87F27" } });
     thRender();
   });
   if ($("thSaveBtn")) $("thSaveBtn").addEventListener("click", thSave);
@@ -2502,20 +2467,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           var m = thMoods(row);
           urls.forEach(function (u, k) { if (u && TH_MOODS[k]) m[TH_MOODS[k][0]] = u; });
           if (m.idle) row.chopper = m.idle;
-          var got = urls.filter(function (x) { return !!x; }).length;
-          var filled = 0;
-          TH_MOODS.forEach(function (mm) { if (m[mm[0]]) filled++; });
+          msg(thMsg, "اتضافوا " + urls.filter(function (x) { return !!x; }).length + " صور — اضغط «حفظ التغييرات».", true);
           thRender();
-          if (filled >= 9 && row.name) { msg(thMsg, "الثيم جاهز — بنحفظ...", true); thSave(); }
-          else { msg(thMsg, "اتضافوا " + got + " صور" + (row.name ? " — اضغط «حفظ التغييرات»." : " — اكتب اسم الثيم."), true); }
         });
       }
     });
     thList.addEventListener("click", function (e) {
-      var tg = e.target.closest("[data-thtoggle]");
-      if (tg) { var ix = Number(tg.getAttribute("data-thtoggle")); thOpen = (thOpen === ix) ? -1 : ix; thRender(); return; }
-      var fl = e.target.closest("[data-thfull]");
-      if (fl) { thFullAll[Number(fl.getAttribute("data-thfull"))] = 1; thRender(); return; }
       var run = e.target.closest("[data-thrun]");
       if (run) {
         var i1 = Number(run.getAttribute("data-thrun"));
@@ -4013,9 +3970,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     var cards = list.querySelectorAll(".admin-block");
     Array.prototype.forEach.call(cards, function (card, idx) {
       if (card.querySelector("[data-chopup]")) return;
+      if (card.querySelector(".th-quick")) return;
       var nameInp = card.querySelector('[data-th="name"]');
-      if (!nameInp) return;
-      var i = nameInp.getAttribute("data-i");
+      var i = nameInp ? nameInp.getAttribute("data-i") : String(idx);
       var box = document.createElement("div");
       box.setAttribute("data-chopup", "1");
       box.className = "fld-row";
