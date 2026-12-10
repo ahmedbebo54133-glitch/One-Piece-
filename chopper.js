@@ -1019,3 +1019,206 @@
     setTimeout(boot, 80);
   }
 })();
+
+/* ============================================================
+   تشوبر الحي — حركة وقت الملل + تفاعل مع المؤشر
+   ملف مستقل عن الشات. كل الإعدادات في CHOP_LIFE تحت،
+   والتنسيقات في قسم «حركة تشوبر الحية» جوه chopper.css.
+   عايز تهديه؟ صغّر idleAfterMs أو كبّر routineGapMs.
+   عايز توقفه خالص؟ خلي enabled:false.
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var CHOP_LIFE = {
+    enabled: true,                 /* false = مفيش حركة ولا كلام من نفسه */
+    idleAfterMs: 18000,            /* هدوء قد ايه قبل أول روتين */
+    routineGapMs: [45000, 85000],  /* المسافة بين روتين والتاني */
+    followCursor: true,            /* يبص ناحية المؤشر لو قرب منه */
+    cursorRadius: 150,             /* قرب المؤشر قد ايه (بكسل) */
+    hoverReact: true,              /* يتفاعل مع الوقوف عليه */
+    clickPop: true,                /* نطة صغيرة وقت الضغط */
+    say: {
+      enabled: true,               /* جمل من نفسه */
+      firstAfterMs: 45000,
+      gapMs: [85000, 160000],
+      showMs: 6500,
+      lines: [
+        'لو محتاج حاجة أنا هنا 🦌',
+        'محتار في باقة؟ اسألني وأنا أوريك',
+        'متنساش تتأكد من الآي دي والسيرفر قبل الدفع',
+        'أنا قاعد هنا لو حبيت تسأل عن التوصيل أو الدفع',
+        'خد وقتك، أنا مستني 🦌',
+        'دوس عليّ لو حابب تسألني أي حاجة'
+      ]
+    }
+  };
+
+  /* خطوات الروتين: c = كلاس على الصورة، d = المدة، e = إيموجي فقاعة */
+  var ROUTINES = [
+    [{ c: 'chop-step-r', d: 700 }, { c: 'chop-out', d: 1500 }, { c: '', d: 1200 },
+     { c: 'chop-peek', d: 1100 }, { c: 'chop-look-l', d: 900 }, { c: 'chop-look-r', d: 900 }, { c: '', d: 700 }],
+    [{ c: 'chop-sit', d: 700 }, { c: 'chop-eat', d: 3400, e: '🍖' }, { c: 'chop-yawn', d: 1200 }, { c: '', d: 700 }],
+    [{ c: 'chop-out', d: 1300 }, { c: '', d: 1000 }, { c: 'chop-peek', d: 1200 }, { c: 'chop-look-r', d: 800 }, { c: '', d: 700 }],
+    [{ c: 'chop-look-l', d: 900 }, { c: 'chop-yawn', d: 1300 }, { c: 'chop-sit', d: 900 }, { c: '', d: 700 }]
+  ];
+
+  var root = null, charBtn = null, img = null, sayEl = null;
+  var timers = [], busy = false, reduce = false, started = false;
+  var sayBag = [], lastRoutine = -1, lastMove = 0;
+
+  function later(fn, ms) { var t = setTimeout(fn, ms); timers.push(t); return t; }
+  function clearAll() { for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]); timers = []; }
+  function isOpen() { return !!(root && root.classList.contains('is-open')); }
+  function ok() { return started && CHOP_LIFE.enabled && !busy && !isOpen() && !document.hidden && !reduce; }
+  function rnd(a) { return a[0] + Math.random() * (a[1] - a[0]); }
+
+  function setSay(html, on) {
+    if (!sayEl) return;
+    if (on) { sayEl.innerHTML = html; sayEl.classList.add('is-on'); }
+    else { sayEl.classList.remove('is-on'); }
+  }
+
+  function rest() {
+    if (img) { img.className = ''; img.style.transform = ''; }
+    setSay('', false);
+  }
+
+  function scheduleRoutine(ms) {
+    if (!started || !CHOP_LIFE.enabled) return;
+    later(function () { if (ok()) runRoutine(); else scheduleRoutine(12000); },
+          ms == null ? rnd(CHOP_LIFE.routineGapMs) : ms);
+  }
+
+  function runRoutine() {
+    if (!ok()) { scheduleRoutine(12000); return; }
+    var i = Math.floor(Math.random() * ROUTINES.length);
+    if (ROUTINES.length > 1 && i === lastRoutine) i = (i + 1) % ROUTINES.length;
+    lastRoutine = i;
+    var steps = ROUTINES[i], n = 0;
+    busy = true;
+    charBtn.classList.add('is-busy');
+    img.style.transform = '';
+    (function step() {
+      if (!busy || isOpen() || document.hidden || !CHOP_LIFE.enabled) { finish(); return; }
+      if (n >= steps.length) { finish(); return; }
+      var s = steps[n++];
+      img.className = s.c || '';
+      setSay(s.e ? '<span class="cs-emoji">' + s.e + '</span>' : '', !!s.e);
+      later(step, s.d);
+    })();
+    function finish() {
+      busy = false;
+      charBtn.classList.remove('is-busy');
+      rest();
+      scheduleRoutine();
+    }
+  }
+
+  function abortRoutine() {
+    if (!busy) return;
+    busy = false;
+    charBtn.classList.remove('is-busy');
+    rest();
+    scheduleRoutine(30000);
+  }
+
+  function scheduleSay(ms) {
+    if (!started || !CHOP_LIFE.enabled || !CHOP_LIFE.say.enabled) return;
+    later(function () {
+      if (!ok()) { scheduleSay(20000); return; }
+      if (!sayBag.length) {
+        sayBag = CHOP_LIFE.say.lines.slice();
+        for (var i = sayBag.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1)), t = sayBag[i];
+          sayBag[i] = sayBag[j]; sayBag[j] = t;
+        }
+      }
+      setSay(sayBag.pop(), true);
+      later(function () { setSay('', false); }, CHOP_LIFE.say.showMs);
+      scheduleSay(rnd(CHOP_LIFE.say.gapMs));
+    }, ms == null ? rnd(CHOP_LIFE.say.gapMs) : ms);
+  }
+
+  function onMove(e) {
+    if (!started || reduce || !CHOP_LIFE.followCursor || busy || isOpen() || document.hidden) return;
+    var now = Date.now();
+    if (now - lastMove < 60) return;
+    lastMove = now;
+    var r = charBtn.getBoundingClientRect();
+    var dx = e.clientX - (r.left + r.width / 2);
+    var dy = e.clientY - (r.top + r.height / 2);
+    if (Math.sqrt(dx * dx + dy * dy) > CHOP_LIFE.cursorRadius) {
+      if (img.style.transform) img.style.transform = '';
+      return;
+    }
+    var ang = Math.max(-9, Math.min(9, dx / CHOP_LIFE.cursorRadius * 14));
+    var lift = Math.max(-4, Math.min(4, dy / CHOP_LIFE.cursorRadius * 6));
+    img.style.transform = 'rotate(' + ang.toFixed(1) + 'deg) translateY(' + lift.toFixed(1) + 'px)';
+  }
+
+  function start() {
+    root = document.getElementById('chopRoot');
+    charBtn = document.getElementById('chopChar');
+    img = document.getElementById('chopImg');
+    if (!root || !charBtn || !img || started) return !!started;
+
+    sayEl = document.createElement('div');
+    sayEl.className = 'chop-say';
+    sayEl.setAttribute('role', 'status');
+    root.appendChild(sayEl);
+
+    var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    reduce = !!(mq && mq.matches);
+    if (mq && mq.addEventListener) {
+      mq.addEventListener('change', function (ev) {
+        reduce = ev.matches;
+        if (reduce) { clearAll(); busy = false; charBtn.classList.remove('is-busy'); rest(); }
+        else { scheduleRoutine(); scheduleSay(); }
+      });
+    }
+
+    document.addEventListener('pointermove', onMove, { passive: true });
+    if (CHOP_LIFE.hoverReact) {
+      charBtn.addEventListener('pointerenter', function () {
+        if (busy || reduce || isOpen()) return;
+        img.style.transform = 'translateY(-3px) scale(1.04)';
+      });
+      charBtn.addEventListener('pointerleave', function () {
+        if (busy) return;
+        img.style.transform = '';
+      });
+    }
+    charBtn.addEventListener('click', function () {
+      abortRoutine();
+      setSay('', false);
+      if (CHOP_LIFE.clickPop && !reduce) {
+        charBtn.classList.add('is-pop');
+        later(function () { charBtn.classList.remove('is-pop'); }, 240);
+      }
+    }, true);
+
+    if (window.MutationObserver) {
+      new MutationObserver(function () { if (isOpen()) abortRoutine(); })
+        .observe(root, { attributes: true, attributeFilter: ['class'] });
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { clearAll(); busy = false; charBtn.classList.remove('is-busy'); rest(); }
+      else { scheduleRoutine(); scheduleSay(); }
+    });
+
+    started = true;
+    if (!reduce) {
+      scheduleRoutine(CHOP_LIFE.idleAfterMs);
+      scheduleSay(CHOP_LIFE.say.firstAfterMs);
+    }
+    return true;
+  }
+
+  var tries = 0;
+  (function wait() {
+    if (start()) return;
+    if (tries++ > 40) return;
+    setTimeout(wait, 250);
+  })();
+})();
