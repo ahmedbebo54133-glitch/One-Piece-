@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <script>document.documentElement.className+=" js";</script>
@@ -248,7 +248,7 @@ ul,ol{list-style:none}
   <div class="hero-bg" aria-hidden="true"></div>
   <div class="container hero-inner">
     <div class="hero-copy">
-      <h1>اشحن <span class="w-sit">جواهرك<span class="luffy-sit" aria-hidden="true"></span></span><br><span class="grad">في ثواني</span></h1>
+      <h1><span class="tfWord">اشحن</span> <span class="w-sit">جواهرك<span class="luffy-sit" aria-hidden="true"></span></span><br><span class="grad">في ثواني</span></h1>
       <p>اختار لعبتك، حدد الباقة، حوّل على فودافون كاش، وارفع صورة التحويل — وجواهرك توصل لحسابك.</p>
       <div class="hero-actions">
         <a class="btn btn-gold btn-lg" href="#games">اختار لعبتك</a>
@@ -1120,7 +1120,7 @@ ul,ol{list-style:none}
     '<rect x="21" y="10" width="22" height="4" rx="2" fill="#1B2233"/>' +
     '<path d="M18 34 q14 8 28 0" stroke="#E8503A" stroke-width="3" fill="none"/>' +
     '<circle cx="32" cy="46" r="1.8" fill="#8FA0B8"/><circle cx="32" cy="54" r="1.8" fill="#8FA0B8"/></svg>';
-  function tfFxLayer(t) {
+  function tfFxLayer(t, hasWeb) {
     var fx = tfFxName(t);
     var old = document.getElementById("themeFx");
     if (old && old.parentNode) old.parentNode.removeChild(old);
@@ -1142,7 +1142,6 @@ ul,ol{list-style:none}
     if (fx === "halloween") {
       html += '<div class="tf-web" style="left:-26px;top:62px">' + TF_WEB + "</div>";
       html += '<div class="tf-web" style="right:-26px;bottom:96px;transform:scale(-1,-1)">' + TF_WEB + "</div>";
-      html += '<div class="tf-candle"' + (reduce ? "" : ' style="animation:tfBob 5s ease-in-out infinite"') + ">" + TF_CANDLE + "</div>";
       var bats = ["left:20%;top:84px", "left:35%;top:152px", "left:47%;top:68px", "left:52%;top:268px", "left:40%;top:352px", "left:58%;top:528px"];
       for (var b = 0; b < bats.length; b++) {
         html += '<div class="tf-bat" style="' + bats[b] + (reduce ? "" : (";animation:tfBatMove " + (12 + b) + "s ease-in-out " + (b * 0.9) + "s infinite")) + '">' + TF_BAT + "</div>";
@@ -1157,11 +1156,10 @@ ul,ol{list-style:none}
         html += '<span class="tf-flake" style="left:' + left + "%;width:" + size + "px;height:" + size + "px;" +
           (reduce ? ("top:" + (12 + (i * 9) % 70) + "%;opacity:.55") : ("animation:tfFall " + dur + "s linear " + delay + "s infinite;opacity:.85")) + '"></span>';
       }
-      html += '<div class="tf-snowman"' + (reduce ? "" : ' style="animation:tfBob 5s ease-in-out infinite"') + ">" + TF_SNOWMAN + "</div>";
     }
     wrap.innerHTML = html;
     document.body.appendChild(wrap);
-    tfHeroDecor(fx === "halloween");
+    tfHeroDecor(fx === "halloween" && !hasWeb);
   }
   var TF_WORDWEB = '<svg viewBox="0 0 100 60" preserveAspectRatio="none" width="100%"' +
     ' height="100%" fill="none" stroke="rgba(240,244,252,.62)" stroke-width="1.4">' +
@@ -1227,11 +1225,29 @@ ul,ol{list-style:none}
     if (!reduce) sd.style.animation = "tfSwing 7s ease-in-out infinite";
     sp.appendChild(sd);
   }
+  function tfSeasonImg(t) {
+    var src = (t && t.season) ? String(t.season) : "";
+    var web = (t && t.wordWeb) ? String(t.wordWeb) : "";
+    var css = "";
+    if (src) {
+      css += ".hero h1 .grad::after{content:\"\";display:inline-block;width:1.15em;height:1.15em;" +
+        "margin-inline-start:.14em;vertical-align:-.12em;background:url(\"" + src + "\") center/contain no-repeat;" +
+        "filter:drop-shadow(0 6px 12px rgba(0,0,0,.5));pointer-events:none}";
+    }
+    if (web) {
+      css += ".hero h1 .tfWord{position:relative;display:inline-block;z-index:1}" +
+        ".hero h1 .tfWord::before{content:\"\";position:absolute;left:50%;top:50%;width:2.2em;height:2.2em;" +
+        "transform:translate(-50%,-50%);background:url(\"" + web + "\") center/contain no-repeat;" +
+        "filter:invert(1) brightness(1.15) drop-shadow(0 4px 10px rgba(0,0,0,.45));opacity:.85;z-index:-1;pointer-events:none}";
+    }
+    tfStyle("themeSeasonCss", css);
+    return !!web;
+  }
   function tfExtra(t) {
     if (!t) return;
     tfLogo(t);
     tfChopper(t);
-    tfFxLayer(t);
+    tfFxLayer(t, tfSeasonImg(t));
   }
 
   function tfBoot(tries) {
