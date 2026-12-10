@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070B12">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ONE PIECE STORE">
+<title>الفعاليات | ONE PIECE STORE</title>
+<meta name="description" content="فعاليات ONE PIECE STORE: عروض وخصومات شغالة دلوقتي وبتنتهي لوحدها في وقتها.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070B12; --surface:#0D1520; --surface-2:#111C2A;
+  --gold:#E8C15A; --gold-hi:#F7DE9A; --gold-lo:#A87F27;
+  --text:#F4F2EC; --muted:#8E9BAA;
+  --line:rgba(232,193,90,.14); --line-soft:rgba(255,255,255,.07);
+  --container:820px; --ease:cubic-bezier(.22,.61,.36,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Cairo",system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:var(--bg); color:var(--text); line-height:1.65;
+  background-image:radial-gradient(1000px 520px at 50% -180px,rgba(232,193,90,.10),transparent 70%);
+  min-height:100vh;
+}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.hdr{position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);
+  background:linear-gradient(180deg,rgba(7,11,18,.94),rgba(7,11,18,.72));
+  border-bottom:1px solid var(--line-soft)}
+.hdr-in{max-width:var(--container);margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:900;font-size:14px;letter-spacing:.4px}
+.brand-logo{width:30px;height:30px;border-radius:50%;flex:0 0 auto;
+  background:radial-gradient(circle at 35% 30%,#F7DE9A,#E8C15A 45%,#A87F27 100%);
+  box-shadow:0 0 0 1px rgba(232,193,90,.35),0 6px 18px rgba(232,193,90,.18)}
+.brand b{color:var(--gold)}
+.hdr-sp{flex:1 1 auto}
+.hdr-lnk{font-size:12.5px;font-weight:800;color:var(--muted);padding:7px 11px;border-radius:10px;border:1px solid transparent}
+.hdr-lnk:hover{color:var(--gold-hi);border-color:rgba(232,193,90,.3);background:rgba(232,193,90,.06)}
+.wrap{max-width:var(--container);margin:0 auto;padding:18px 16px 60px}
+.page-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 4px}
+.page-head h1{font-size:20px;font-weight:900;margin:0}
+.page-head span{font-size:11.5px;font-weight:800;color:var(--muted)}
+.sub{font-size:12.5px;color:var(--muted);font-weight:700;margin:0 0 16px}
+.ev-list{display:flex;flex-direction:column;gap:12px}
+.ev{position:relative;overflow:hidden;border-radius:18px;border:1px solid rgba(232,193,90,.28);
+  background:linear-gradient(180deg,rgba(17,28,42,.95),rgba(13,21,32,.95));padding:14px 15px}
+.ev::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;
+  background:linear-gradient(180deg,#F7DE9A,#E8C15A,#A87F27)}
+.ev-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ev-name{font-size:15.5px;font-weight:900;color:#F3E7C8;margin:0}
+.ev-tag{flex:0 0 auto;font-size:11.5px;font-weight:900;color:#1a1205;padding:3px 10px;border-radius:999px;
+  background:linear-gradient(180deg,#F7DE9A,#E8C15A)}
+.ev-banner{font-size:12.5px;font-weight:800;color:var(--gold-hi);margin:8px 0 0}
+.ev-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ev-chip{font-size:11.5px;font-weight:800;color:#CBD5E1;padding:3px 9px;border-radius:999px;
+  background:rgba(255,255,255,.05);border:1px solid var(--line-soft)}
+.ev-cd{margin-inline-start:auto;font-size:12px;font-weight:900;color:var(--gold);
+  padding:4px 10px;border-radius:999px;border:1px solid rgba(232,193,90,.42);background:rgba(232,193,90,.09);
+  white-space:nowrap}
+.empty{padding:34px 16px;text-align:center;color:var(--muted);font-size:13px;font-weight:800;
+  border:1px dashed var(--line-soft);border-radius:18px}
+.foot{margin-top:22px;text-align:center;font-size:11.5px;color:#6B7787;font-weight:700}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-in">
+    <a class="brand" href="index.html">
+      <span class="brand-logo" aria-hidden="true"></span>
+      <span>ONE PIECE <b>STORE</b></span>
+    </a>
+    <span class="hdr-sp"></span>
+    <a class="hdr-lnk" href="index.html">الرئيسية</a>
+    <a class="hdr-lnk" href="account.html">حسابي</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <h1>الفعاليات</h1>
+    <span id="evCount"></span>
+  </div>
+  <p class="sub">العروض اللي شغالة دلوقتي. كل عرض بينتهي في وقته لوحده والأسعار بترجع زي ما كانت.</p>
+  <div class="ev-list" id="evList">
+    <div class="empty">بنجيب الفعاليات…</div>
+  </div>
+  <p class="foot">الأسعار بعد الخصم بتتحسب في السلة والدفع، مش على الشاشة بس.</p>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+(function () {
+  "use strict";
+  var listEl = document.getElementById("evList");
+  var countEl = document.getElementById("evCount");
+  var rows = [];
+
+  function fmtNum(n) {
+    n = Number(n) || 0;
+    return (Math.round(n * 100) / 100).toString();
+  }
+
+  function scopeLabel(e) {
+    if (e.scope === "packs") return "باقات محددة" + (e.gameName ? " · " + e.gameName : "");
+    if (e.scope === "subs") return "اشتراكات" + (e.gameName ? " · " + e.gameName : "");
+    return "كل الباقات";
+  }
+
+  function offLabel(e) {
+    if (e.mode === "fixed") return "السعر بقى " + fmtNum(e.value) + " ج.م";
+    return "خصم " + fmtNum(e.value) + "%";
+  }
+
+  function leftText(ms) {
+    if (ms <= 0) return "انتهت";
+    var s = Math.floor(ms / 1000);
+    var d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    if (d > 0) return "باقي " + d + " يوم و" + h + " ساعة";
+    if (h > 0) return "باقي " + h + (h > 2 ? " ساعات" : " ساعة") + " و" + m + " دقيقة";
+    if (m > 0) return "باقي " + m + " دقيقة و" + sec + " ثانية";
+    return "باقي " + sec + " ثانية";
+  }
+
+  function ts(v) {
+    if (!v) return 0;
+    if (typeof v.toMillis === "function") return v.toMillis();
+    if (typeof v.seconds === "number") return v.seconds * 1000;
+    var t = Date.parse(v);
+    return isNaN(t) ? 0 : t;
+  }
+
+  function alive(e) {
+    var now = Date.now();
+    var st = ts(e.startAt), en = ts(e.endAt);
+    if (!en || en <= now) return false;
+    if (st && st > now) return false;
+    return true;
+  }
+
+  function paint() {
+    var now = Date.now();
+    var live = rows.filter(function (e) { return alive(e); });
+    countEl.textContent = live.length ? live.length + " عرض شغال" : "";
+    if (!live.length) {
+      listEl.innerHTML = '<div class="empty">مفيش فعاليات شغالة دلوقتي. أول ما يبدأ عرض هيظهر هنا.</div>';
+      return;
+    }
+    var html = "";
+    for (var i = 0; i < live.length; i++) {
+      var e = live[i];
+      var left = ts(e.endAt) - now;
+      html += '<div class="ev" data-id="' + (e.id || "") + '">' +
+        '<div class="ev-top"><h2 class="ev-name">' + esc(e.name || "عرض") + '</h2>' +
+        '<span class="ev-tag">' + esc(offLabel(e)) + '</span></div>' +
+        (e.banner ? '<p class="ev-banner">' + esc(e.banner) + '</p>' : '') +
+        '<div class="ev-meta"><span class="ev-chip">' + esc(scopeLabel(e)) + '</span>' +
+        '<span class="ev-cd" data-cd="' + (e.id || "") + '">' + leftText(left) + '</span></div>' +
+        '</div>';
+    }
+    listEl.innerHTML = html;
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
+    });
+  }
+
+  function tick() {
+    var now = Date.now();
+    var nodes = listEl.querySelectorAll("[data-cd]");
+    for (var i = 0; i < nodes.length; i++) {
+      var id = nodes[i].getAttribute("data-cd");
+      var e = null;
+      for (var j = 0; j < rows.length; j++) { if ((rows[j].id || "") === id) { e = rows[j]; break; } }
+      if (!e) continue;
+      var left = ts(e.endAt) - now;
+      if (left <= 0) { paint(); return; }
+      nodes[i].textContent = leftText(left);
+    }
+  }
+
+  function boot() {
+    if (typeof firebase === "undefined" || !firebase.apps) { setTimeout(boot, 300); return; }
+    if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    var fs = firebase.firestore();
+    fs.collection("events").where("active", "==", true).onSnapshot(function (snap) {
+      rows = snap.docs.map(function (d) {
+        var v = d.data() || {};
+        return { id: d.id, name: v.name, mode: v.mode, value: v.value, scope: v.scope,
+                 gameName: v.gameName, banner: v.banner, startAt: v.startAt, endAt: v.endAt };
+      });
+      rows.sort(function (a, b) { return ts(a.endAt) - ts(b.endAt); });
+      paint();
+    }, function () {
+      listEl.innerHTML = '<div class="empty">مش قادرين نجيب الفعاليات دلوقتي. جرّب تحديث الصفحة.</div>';
+    });
+    setInterval(tick, 1000);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(boot, 60); });
+  else setTimeout(boot, 60);
+})();
+</script>
+</body>
+</html>
