@@ -720,6 +720,7 @@
     if (greetEl) greetEl.classList.remove('is-on');
   }
   function greetShow() {
+    if (window.TF_GREET_ON) return;
     if (!GREET_ON || !root || opened) return;
     if (!greetEl) {
       greetEl = document.createElement('div');
