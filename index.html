@@ -1197,6 +1197,67 @@ ul,ol{list-style:none}
   else setTimeout(tfBoot, 90);
 })();
 </script>
+<script>
+/* ---------- تشوبر بلبس الثيم: كل حالة ليها صورتها ---------- */
+(function () {
+  "use strict";
+  var MAP = null;
+  function style(id, css) {
+    var st = document.getElementById(id);
+    if (!st) { st = document.createElement("style"); st.id = id; document.head.appendChild(st); }
+    st.textContent = css || "";
+  }
+  function apply() {
+    var im = document.getElementById("chopImg");
+    if (!im || !MAP) return;
+    var s = im.getAttribute("src") || "";
+    var m = /chopper-([a-z]+)\.png/i.exec(s);
+    var mood = m ? m[1].toLowerCase() : "idle";
+    var url = MAP[mood] || MAP.idle || "";
+    if (url) style("themeChopperCss", '#chopImg{content:url("' + url + '")!important}');
+  }
+  function pick(cfg) {
+    if (!cfg || cfg.enabled === false) return null;
+    var list = cfg.themes || [];
+    if (cfg.mode === "auto") {
+      var p = function (n) { return ("0" + n).slice(-2); }, d = new Date();
+      var today = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+      for (var i = 0; i < list.length; i++) {
+        var a = list[i].from, b = list[i].to;
+        if (!a || !b) continue;
+        var hit = a <= b ? (today >= a && today <= b) : (today >= a || today <= b);
+        if (hit) return list[i];
+      }
+      return null;
+    }
+    for (var j = 0; j < list.length; j++) { if (list[j].name === cfg.activeName) return list[j]; }
+    return null;
+  }
+  function watch(tries) {
+    tries = tries || 0;
+    var im = document.getElementById("chopImg");
+    if (!im) { if (tries < 60) setTimeout(function () { watch(tries + 1); }, 500); return; }
+    new MutationObserver(apply).observe(im, { attributes: true, attributeFilter: ["src"] });
+    apply();
+  }
+  function boot(tries) {
+    tries = tries || 0;
+    if (typeof firebase === "undefined" || !firebase.apps || !firebase.apps.length) {
+      if (tries < 40) setTimeout(function () { boot(tries + 1); }, 300);
+      return;
+    }
+    firebase.firestore().collection("settings").doc("theme").get().then(function (d) {
+      if (!d.exists) return;
+      var t = pick(d.data() || {});
+      if (!t) return;
+      MAP = t.chopperMoods || (t.chopper ? { idle: t.chopper } : null);
+      if (MAP) watch();
+    }).catch(function () {});
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(boot, 120); });
+  else setTimeout(boot, 120);
+})();
+</script>
 </body>
 
      </html>
