@@ -3,7 +3,7 @@
 .nf-btn{display:none!important}
 
 #chopRoot{
-  position:fixed;left:12px;bottom:78px;z-index:9000;
+  position:fixed;left:12px;bottom:104px;z-index:9000;
   direction:rtl;font-family:"Cairo",system-ui,-apple-system,"Segoe UI",sans-serif;
   --chop-gold:#E8C15A;--chop-ink:#0B1220;--chop-line:rgba(232,193,90,.22);
 }
@@ -25,7 +25,7 @@
 @keyframes chopBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 
 .chop-badge{
-  position:absolute;top:0;right:0;min-width:22px;height:22px;padding:0 6px;
+  position:absolute;top:-4px;right:-6px;min-width:22px;height:22px;padding:0 6px;
   border-radius:999px;background:#E5484D;color:#fff;font-size:12px;font-weight:900;
   display:none;align-items:center;justify-content:center;line-height:1;
   box-shadow:0 0 0 2px rgba(11,18,32,.9),0 4px 10px rgba(0,0,0,.45);
