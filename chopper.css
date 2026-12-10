@@ -165,7 +165,7 @@
 /* ---------- شريط التمرير جوه تشوبر ---------- */
 .chop-msgs,.chop-nf{scrollbar-width:thin;scrollbar-color:rgba(232,193,90,.42) rgba(255,255,255,.045);scrollbar-gutter:stable}
 .chop-msgs::-webkit-scrollbar,.chop-nf::-webkit-scrollbar{width:6px;height:6px}
-.chop-msgs::-webkit-scrollbar-track,.chop-nf::-webkit-scrollbar-track{background:rgba(255,255,255,.045);border-radius:999px;margin:4px 0}
+.chop-msgs::-webkit-scrollbar-track,.chop-nf::-webkit-scrollbar-track{background:transparent;border-radius:999px;margin:4px 0}
 .chop-msgs::-webkit-scrollbar-thumb,.chop-nf::-webkit-scrollbar-thumb{background:rgba(232,193,90,.38);border-radius:999px}
 .chop-msgs::-webkit-scrollbar-thumb:hover,.chop-nf::-webkit-scrollbar-thumb:hover{background:var(--chop-gold)}
 .chop-msgs::-webkit-scrollbar-thumb:active,.chop-nf::-webkit-scrollbar-thumb:active{background:#F2D27C}
