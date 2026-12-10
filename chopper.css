@@ -173,3 +173,32 @@
 .chop-msgs::-webkit-scrollbar-thumb:active,.chop-nf::-webkit-scrollbar-thumb:active{background:#F2D27C}
 .chop-msgs::-webkit-scrollbar-corner,.chop-nf::-webkit-scrollbar-corner{background:transparent}
 .chop-msgs::-webkit-scrollbar-button,.chop-nf::-webkit-scrollbar-button{display:none;width:0;height:0}
+
+/* ---------- حركة تشوبر الحية ---------- */
+#chopImg{transition:transform .45s cubic-bezier(.34,1.2,.64,1);transform-origin:50% 92%}
+.chop-char.is-busy{pointer-events:none}
+.chop-char img.chop-step-r{transform:translateX(22px)}
+.chop-char img.chop-out{transform:translateX(-120px) rotate(-6deg)}
+.chop-char img.chop-peek{transform:translateX(-42px) rotate(-9deg)}
+.chop-char img.chop-look-l{transform:rotate(-7deg)}
+.chop-char img.chop-look-r{transform:rotate(7deg)}
+.chop-char img.chop-sit{transform:translateY(7px) scaleY(.93) scaleX(1.03)}
+.chop-char img.chop-yawn{transform:translateY(2px) scale(.95) rotate(-4deg)}
+.chop-char img.chop-eat{animation:chopEat .85s ease-in-out infinite}
+@keyframes chopEat{0%,100%{transform:translateY(7px) scaleY(.93)}50%{transform:translateY(4px) scaleY(.97)}}
+.chop-char.is-pop img{animation:chopPop .22s ease-out 1}
+@keyframes chopPop{0%{transform:scale(1)}45%{transform:scale(1.1) rotate(-3deg)}100%{transform:scale(1)}}
+.chop-say{position:absolute;left:calc(100% + 6px);bottom:14px;max-width:min(210px,calc(100vw - 130px));
+  background:linear-gradient(180deg,#152034,#0E1728);border:1px solid rgba(232,193,90,.34);border-radius:14px;
+  padding:8px 11px;color:#F1E7CF;font-size:12px;font-weight:800;line-height:1.65;direction:rtl;text-align:right;
+  box-shadow:0 14px 30px rgba(0,0,0,.5);opacity:0;transform:translateX(8px) scale(.96);
+  pointer-events:none;transition:opacity .22s ease,transform .22s ease;z-index:2}
+.chop-say.is-on{opacity:1;transform:none}
+.chop-say::after{content:"";position:absolute;left:-5px;bottom:16px;width:10px;height:10px;border-radius:2px;
+  background:#0E1728;border-left:1px solid rgba(232,193,90,.34);border-bottom:1px solid rgba(232,193,90,.34);
+  transform:rotate(45deg)}
+.chop-say .cs-emoji{font-size:14px;margin-inline-end:4px}
+@media (prefers-reduced-motion:reduce){
+  #chopImg{transition:none}
+  .chop-char img.chop-eat,.chop-char.is-pop img{animation:none}
+}
