@@ -994,8 +994,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
           });
         });
         packages.sort(function (a, b) { return (a.sort - b.sort) || (a.priceEGP - b.priceEGP); });
-        restoreCart();
-        renderPackages();
+        applyEvents().then(function () { restoreCart(); renderPackages(); }).catch(function () { restoreCart(); renderPackages(); });
       });
     }).catch(function (err) {
       gHero.innerHTML = '<div class="g-hero-txt"><h1>مشكلة</h1><p>' + esc(err.message) + '</p></div>';
@@ -1215,6 +1214,63 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     }
   }
 
+  /* ---------- الفعاليات: خصومات مؤقتة بتيجي من لوحة الأدمن ---------- */
+  var evList = [], evTick = null;
+  function evNowMs(v) { return v && v.toMillis ? v.toMillis() : (Number(v) || 0); }
+  function evLeftText(ms) {
+    var left = ms - Date.now();
+    if (left <= 0) return "";
+    var h = Math.floor(left / 3600000), m = Math.floor((left % 3600000) / 60000);
+    if (h >= 24) { var d = Math.floor(h / 24); return "باقي " + d + " يوم"; }
+    if (h >= 1) return "باقي " + h + " ساعة";
+    return "باقي " + Math.max(1, m) + " دقيقة";
+  }
+  function paintEvClocks() {
+    document.querySelectorAll(".pkg-ev-cd").forEach(function (el) {
+      var ms = Number(el.getAttribute("data-end")) || 0;
+      el.textContent = ms ? evLeftText(ms) : "";
+    });
+  }
+  function applyEvents() {
+    return db.collection("events").get().then(function (snap) {
+      var now = Date.now();
+      evList = [];
+      snap.forEach(function (d) {
+        var v = d.data() || {};
+        if (v.active === false) return;
+        var s = evNowMs(v.startAt), e = evNowMs(v.endAt);
+        if (s && now < s) return;
+        if (e && now > e) return;
+        var val = Number(v.value) || 0;
+        if (val <= 0) return;
+        evList.push({
+          name: String(v.name || ""), banner: String(v.banner || ""),
+          mode: v.mode === "fixed" ? "fixed" : "percent", value: val,
+          gameId: String(v.gameId || ""), scope: String(v.scope || "all"), endMs: e
+        });
+      });
+      evList.sort(function (a, b) { return (a.endMs || 0) - (b.endMs || 0); });
+      packages.forEach(function (p) {
+        p.oldPrice = 0; p.evName = ""; p.evEnd = 0;
+        var base = Number(p.priceEGP) || 0;
+        if (base <= 0) return;
+        evList.forEach(function (ev) {
+          if (ev.gameId && ev.gameId !== gameId) return;
+          if (ev.scope === "subs" && p.type !== "subscription") return;
+          if (ev.scope === "packs" && p.type === "subscription") return;
+          var np = ev.mode === "fixed" ? ev.value : Math.round(base * (100 - ev.value) / 100);
+          if (np < 1) np = 1;
+          if (np >= base) return;
+          if (!p.oldPrice || np < p.priceEGP) {
+            p.oldPrice = base; p.priceEGP = np; p.evName = ev.name; p.evEnd = ev.endMs;
+          }
+        });
+      });
+      if (evTick) clearInterval(evTick);
+      evTick = setInterval(paintEvClocks, 30000);
+    }).catch(function () {});
+  }
+
   function pkgCard(p, i) {
     var left = stockLeft(p);
     var q = cartQty(p.id);
@@ -1224,7 +1280,9 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
       (p.image ? '<img class="pkg-img" src="' + esc(p.image) + '" alt="">' : '') +
       '<span class="pkg-amt">' + esc(p.amount || p.name || "") + '</span>' +
       (p.name && p.amount ? '<span class="pkg-name">' + esc(p.name) + '</span>' : '') +
-      '<span class="pkg-price">' + esc(p.priceEGP) + ' ج.م</span>' +
+      (p.oldPrice ? '<span class="pkg-ev">' + esc(p.evName || "خصم") + '</span>' : '') +
+      '<span class="pkg-price">' + (p.oldPrice ? '<s class="pkg-old">' + esc(p.oldPrice) + '</s> ' : '') + esc(p.priceEGP) + ' ج.م</span>' +
+      (p.evEnd ? '<span class="pkg-ev-cd" data-end="' + p.evEnd + '"></span>' : '') +
       (left >= 0 ? '<span class="pkg-stock' + (left > 0 && left <= 5 ? " low" : "") + '">' + (out ? "خلصت" : "متبقي " + left) + '</span>' : '') +
       (out
         ? '<span class="pkg-qty"><b class="pkg-outlbl">مش متاح</b></span>'
