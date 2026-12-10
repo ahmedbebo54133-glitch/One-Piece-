@@ -1689,11 +1689,81 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
 
   /* ---------- رقم الموبايل: بيتعبّى من البروفايل في loadSavedPlayer ---------- */
 
+  /* قبل ما الطلب يتسجل: نعيد قراءة الفعاليات ونعيد تسعير السلة،
+     عشان عربية قديمة مفتوحة ميتدفعش بسعر عرض انتهى. */
+  function repriceBeforeOrder() {
+    var before = netTotal();
+    var basePrices = {};
+    packages.forEach(function (p) {
+      basePrices[p.id] = (p.oldPrice && p.oldPrice > p.priceEGP) ? p.oldPrice : p.priceEGP;
+    });
+    return db.collection("events").get().then(function (snap) {
+      var now = Date.now(), live = [];
+      snap.forEach(function (d) {
+        var v = d.data() || {};
+        if (v.active === false) return;
+        var s = evNowMs(v.startAt), e = evNowMs(v.endAt);
+        if (s && now < s) return;
+        if (e && now > e) return;
+        var val = Number(v.value) || 0;
+        if (val <= 0) return;
+        live.push({
+          name: String(v.name || ""),
+          mode: v.mode === "fixed" ? "fixed" : "percent",
+          value: val,
+          gameId: String(v.gameId || ""),
+          scope: String(v.scope || "all"),
+          endMs: e
+        });
+      });
+      cart.forEach(function (c) {
+        var base = basePrices[c.id] || c.priceEGP;
+        var p = packages.filter(function (x) { return x.id === c.id; })[0];
+        var best = 0, nm = "", en = 0;
+        live.forEach(function (ev) {
+          if (ev.gameId && game && ev.gameId !== game.id) return;
+          if (p) {
+            if (ev.scope === "subs" && p.type !== "subscription") return;
+            if (ev.scope === "packs" && p.type === "subscription") return;
+          }
+          var np = ev.mode === "fixed" ? ev.value : Math.round(base * (100 - ev.value) / 100);
+          if (np < 1) np = 1;
+          if (np >= base) return;
+          if (!best || np < best) { best = np; nm = ev.name; en = ev.endMs; }
+        });
+        c.oldPrice = best ? base : 0;
+        c.priceEGP = best || base;
+        c.evName = nm;
+        c.evEnd = en;
+      });
+      return netTotal() !== before;
+    });
+  }
+
   /* ---------- إرسال الطلب ---------- */
-  $("sendBtn").addEventListener("click", function () {
+  $("sendBtn").addEventListener("click", async function () {
     if (busy) return;
     var msg = $("orderMsg");
     if (!cart.length) { setMsg(msg, "اختار باقة الأول"); return; }
+
+    /* الأول نتأكد إن الأسعار لسه زي ما هي قبل أي حاجة تانية */
+    busy = true;
+    $("sendBtn").disabled = true;
+    setMsg(msg, "بنتأكد من الأسعار...");
+    var repriced = null;
+    try { repriced = await repriceBeforeOrder(); } catch (e0) { repriced = null; }
+    busy = false;
+    $("sendBtn").disabled = false;
+    if (repriced === null) {
+      setMsg(msg, "مش قادرين نتأكد من الأسعار دلوقتي. جرّب تاني.");
+      return;
+    }
+    if (repriced) {
+      renderCart();
+      setMsg(msg, "الأسعار اتغيرت لأن عرض انتهى أو عرض جديد بدأ. الإجمالي بقى " + netTotal() + " ج.م — راجع الطلب واضغط إرسال تاني.");
+      return;
+    }
+
     if (!user) { show(loginView); return; }
     if (!chosenMethod) { setMsg(msg, "اختار طريقة الدفع الأول"); return; }
     var playerId = $("playerId").value.trim();
