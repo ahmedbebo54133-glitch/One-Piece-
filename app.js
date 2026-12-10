@@ -29,3 +29,4 @@
     yearEl.textContent = new Date().getFullYear();
   }
 })();
+/* deploy trigger 2026-12-10T15:08:50.872Z */
