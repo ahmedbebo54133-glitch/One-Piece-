@@ -1297,13 +1297,28 @@ ul,ol{list-style:none}
     if (!st) { st = document.createElement("style"); st.id = id; document.head.appendChild(st); }
     st.textContent = css || "";
   }
+  function tfRes(v) {
+    v = String(v || "");
+    if (v.charAt(0) === "@") { var g = window.TF_IMG || {}; return String(g[v.slice(1)] || ""); }
+    return v;
+  }
+  function tfLoadPack(t, done) {
+    var list = (t && Object.prototype.toString.call(t.imgPack) === "[object Array]") ? t.imgPack : [];
+    if (!list.length) { done(); return; }
+    var left = list.length, fin = function () { if (--left <= 0) { done(); done = function () {}; } };
+    for (var i = 0; i < list.length; i++) {
+      var sc = document.createElement("script");
+      sc.src = list[i]; sc.onload = fin; sc.onerror = fin;
+      document.head.appendChild(sc);
+    }
+  }
   function apply() {
     var im = document.getElementById("chopImg");
     if (!im || !MAP) return;
     var s = im.getAttribute("src") || "";
     var m = /chopper-([a-z]+)\.png/i.exec(s);
     var mood = m ? m[1].toLowerCase() : "idle";
-    var url = MAP[mood] || MAP.idle || "";
+    var url = tfRes(MAP[mood] || MAP.idle || "");
     if (url) style("themeChopperCss", '#chopImg{content:url("' + url + '")!important;scale:1.19;transform-origin:50% 100%}');
   }
   function pick(cfg) {
@@ -1341,7 +1356,7 @@ ul,ol{list-style:none}
       var t = pick(d.data() || {});
       if (!t) return;
       MAP = t.chopperMoods || (t.chopper ? { idle: t.chopper } : null);
-      if (MAP) watch();
+      if (MAP) tfLoadPack(t, watch);
     }).catch(function () {});
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(boot, 120); });
