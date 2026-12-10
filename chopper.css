@@ -202,3 +202,16 @@
   #chopImg{transition:none}
   .chop-char img.chop-eat,.chop-char.is-pop img{animation:none}
 }
+
+/* ---------- إيموجي تشوبر: نفس شكل إيموجي النظام زي واتساب ---------- */
+@font-face{
+  font-family:"ChopEmoji";
+  src:local("Apple Color Emoji"),local("Segoe UI Emoji"),local("Noto Color Emoji"),local("Twemoji Mozilla");
+  unicode-range:U+2190-21FF,U+2600-27BF,U+2B00-2BFF,U+FE0F,U+1F000-1FAFF;
+  size-adjust:116%;
+}
+.chop-msg,.chop-say,.chop-chips,.chop-tab{
+  font-family:"Cairo",system-ui,-apple-system,"Segoe UI",sans-serif,"ChopEmoji","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla";
+  line-height:1.75;
+}
+.chop-msg{font-feature-settings:normal;font-variant-ligatures:normal}
