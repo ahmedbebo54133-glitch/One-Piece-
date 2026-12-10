@@ -186,6 +186,10 @@
 .chop-char img.chop-yawn{transform:translateY(2px) scale(.95) rotate(-4deg)}
 .chop-char img.chop-eat{animation:chopEat .85s ease-in-out infinite}
 @keyframes chopEat{0%,100%{transform:translateY(7px) scaleY(.93)}50%{transform:translateY(4px) scaleY(.97)}}
+/* أنيميشن التنفس لازم يقف وقت أي خطوة، وإلا بيغطّي على transform بتاع الخطوة */
+.chop-char img.chop-step-r,.chop-char img.chop-out,.chop-char img.chop-peek,
+.chop-char img.chop-look-l,.chop-char img.chop-look-r,.chop-char img.chop-sit,
+.chop-char img.chop-yawn{animation:none}
 .chop-char.is-pop img{animation:chopPop .22s ease-out 1}
 @keyframes chopPop{0%{transform:scale(1)}45%{transform:scale(1.1) rotate(-3deg)}100%{transform:scale(1)}}
 .chop-say{position:absolute;left:calc(100% + 6px);bottom:14px;max-width:min(210px,calc(100vw - 130px));
