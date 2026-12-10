@@ -1130,6 +1130,8 @@
               var v = p.data() || {};
               if (v.active === false) return;
               var nm = String(v.name || '').trim();
+              /* 💎 في اسم الباقة بتتحول لكلمة «جوهرة» عشان الموديل يطابق سؤال العميل بسهولة */
+              nm = nm.replace(/\uD83D\uDC8E/g, ' جوهرة').replace(/\s+/g, ' ').trim();
               var pr = Number(v.priceEGP) || 0;
               if (!nm || !pr) return;
               var st = (v.stock === null || v.stock === undefined || v.stock === '') ? -1 : Number(v.stock);
