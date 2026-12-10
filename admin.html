@@ -310,6 +310,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         <button class="tab" type="button" id="tabSettings">الإعدادات</button>
         <button class="tab" type="button" id="tabNotifs">الإشعارات</button>
         <button class="tab" type="button" id="tabChopper">تشوبر</button>
+        <button class="tab" type="button" id="tabEvents">فعاليات</button>
       </div>
 
       <div id="gamesView">
@@ -434,6 +435,22 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         <div class="admin-block">
           <div class="block-head"><h2>آخر الإشعارات</h2></div>
           <div id="nfList"><p class="empty">مفيش إشعارات لسه.</p></div>
+        </div>
+      </div>
+
+      <div id="eventsView" class="is-hidden">
+        <div class="admin-top">
+          <div>
+            <h1>فعاليات</h1>
+            <span class="admin-who">خصومات مؤقتة على الباقات، بتظهر للعميل بشريط وعدّاد وبتتشال لوحدها في معادها</span>
+          </div>
+          <button class="btn btn-gold btn-sm" id="addEventBtn" type="button">+ فعالية جديدة</button>
+        </div>
+
+        <div class="admin-block">
+          <div class="block-head"><h2>الفعاليات</h2></div>
+          <p class="maint-state" style="margin:0 0 10px;line-height:1.8">الخصم بيتحسب على سعر الباقة نفسه، يعني العميل بيدفع السعر المخفض فعلاً. لما الفعالية تخلص، السعر والشريط بيرجعوا لوحدهم.</p>
+          <div id="evList"><p class="empty">بنجيب الفعاليات...</p></div>
         </div>
       </div>
 
@@ -619,6 +636,50 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       <div class="modal-actions">
         <button class="btn btn-gold" type="submit">حفظ</button>
         <button class="btn btn-ghost" type="button" id="cancelPay">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal is-hidden" id="evModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="evModalTitle">فعالية جديدة</h3>
+      <button class="modal-x" type="button" id="evModalX" aria-label="إغلاق">&times;</button>
+    </div>
+    <form id="evForm" novalidate>
+      <input type="hidden" id="evId">
+      <label class="fld">اسم الفعالية<input type="text" id="evName" placeholder="مثال: خصم نهاية الأسبوع" required maxlength="60"></label>
+      <div class="fld-row">
+        <label class="fld">نوع الخصم
+          <select id="evMode">
+            <option value="percent">نسبة مئوية %</option>
+            <option value="fixed">سعر ثابت جديد</option>
+          </select>
+        </label>
+        <label class="fld">القيمة<input type="number" id="evValue" min="1" step="1" value="10"></label>
+      </div>
+      <div class="fld-row">
+        <label class="fld">اللعبة
+          <select id="evGame"><option value="">كل الألعاب</option></select>
+        </label>
+        <label class="fld">الباقات
+          <select id="evScope">
+            <option value="all">كل باقات اللعبة</option>
+            <option value="packs">الباقات الأساسية بس</option>
+            <option value="subs">الاشتراكات بس</option>
+          </select>
+        </label>
+      </div>
+      <div class="fld-row">
+        <label class="fld">تبدأ<input type="datetime-local" id="evStart"></label>
+        <label class="fld">تخلص<input type="datetime-local" id="evEnd"></label>
+      </div>
+      <label class="fld">نص الشريط (اختياري)<input type="text" id="evBanner" placeholder="مثال: خصم 15% لحد الجمعة" maxlength="80"></label>
+      <p class="form-msg" id="evMsg" role="alert"></p>
+      <div class="modal-actions">
+        <button class="btn btn-gold" type="submit">حفظ</button>
+        <button class="btn btn-ghost" type="button" id="evCancel">إلغاء</button>
       </div>
     </form>
   </div>
@@ -1453,6 +1514,152 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   var tabNotifs = $("tabNotifs"), notifsView = $("notifsView");
   var tabChopper = $("tabChopper"), chopperView = $("chopperView");
 
+  /* ---------- الفعاليات ---------- */
+  var evStarted = false, evCache = [];
+  var tabEvents = $("tabEvents"), eventsView = $("eventsView"), evList = $("evList");
+  var evModal = $("evModal"), evForm = $("evForm"), evMsg = $("evMsg");
+
+  function evPad(n) { return (n < 10 ? "0" : "") + n; }
+  function evFmt(ms) {
+    if (!ms) return "";
+    var d = new Date(ms);
+    return d.getDate() + "/" + (d.getMonth() + 1) + " " + evPad(d.getHours()) + ":" + evPad(d.getMinutes());
+  }
+  function evState(e) {
+    var now = Date.now();
+    if (e.active === false) return "متوقفة";
+    if (e.startMs && now < e.startMs) return "لسه ما بدأتش";
+    if (e.endMs && now > e.endMs) return "خلصت";
+    return "شغالة";
+  }
+  function evLoadGames(sel) {
+    if (!sel || sel.getAttribute("data-loaded") === "1") return;
+    db.collection("games").get().then(function (snap) {
+      snap.forEach(function (d) {
+        var v = d.data() || {};
+        if (v.active === false) return;
+        var o = document.createElement("option");
+        o.value = d.id;
+        o.textContent = String(v.name || d.id);
+        sel.appendChild(o);
+      });
+      sel.setAttribute("data-loaded", "1");
+    }).catch(function () {});
+  }
+  function renderEvents() {
+    if (!evList) return;
+    if (!evCache.length) { evList.innerHTML = '<p class="empty">مفيش فعاليات لسه. اضغط «+ فعالية جديدة».</p>'; return; }
+    var h = "";
+    evCache.forEach(function (e) {
+      var st = evState(e);
+      var col = st === "شغالة" ? "#57C98A" : (st === "متوقفة" ? "#F0776B" : "#E8C15A");
+      var val = e.mode === "fixed" ? ("السعر يبقى " + e.value + " ج.م") : ("خصم " + e.value + "%");
+      h += '<div style="display:flex;gap:12px;justify-content:space-between;align-items:flex-start;padding:12px;border:1px solid rgba(0,0,0,.08);border-radius:12px;margin-bottom:9px">'
+        + '<div style="flex:1;line-height:1.8">'
+        + '<b>' + esc(e.name || "فعالية") + '</b>'
+        + '<div style="font-size:13px;opacity:.8">' + esc(val) + ' — ' + (e.gameId ? esc(e.gameName || e.gameId) : "كل الألعاب") + '</div>'
+        + '<div style="font-size:12.5px;opacity:.7">' + (e.startMs ? evFmt(e.startMs) : "من دلوقتي") + ' ← ' + (e.endMs ? evFmt(e.endMs) : "مفتوحة") + '</div>'
+        + '</div>'
+        + '<div style="white-space:nowrap;font-size:12.5px;color:' + col + ';font-weight:800">' + esc(st) + '</div>'
+        + '<div style="display:flex;gap:6px">'
+        + '<button class="btn btn-ghost btn-sm" type="button" data-ev-edit="' + e.id + '">تعديل</button>'
+        + '<button class="btn btn-ghost btn-sm" type="button" data-ev-del="' + e.id + '">حذف</button>'
+        + '</div></div>';
+    });
+    evList.innerHTML = h;
+    evList.querySelectorAll("[data-ev-edit]").forEach(function (b) {
+      b.addEventListener("click", function () { openEv(b.getAttribute("data-ev-edit")); });
+    });
+    evList.querySelectorAll("[data-ev-del]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (!confirm("تحذف الفعالية دي؟")) return;
+        db.collection("events").doc(b.getAttribute("data-ev-del")).delete().catch(function (e) { alert("مشكلة في الحذف: " + (e.code || e.message)); });
+      });
+    });
+  }
+  function watchEvents() {
+    if (!evList) return;
+    db.collection("events").onSnapshot(function (snap) {
+      evCache = [];
+      snap.forEach(function (d) {
+        var v = d.data() || {};
+        evCache.push({
+          id: d.id, name: String(v.name || ""), mode: v.mode === "fixed" ? "fixed" : "percent",
+          value: Number(v.value) || 0, gameId: String(v.gameId || ""), gameName: String(v.gameName || ""),
+          scope: String(v.scope || "all"), banner: String(v.banner || ""), active: v.active !== false,
+          startMs: v.startAt && v.startAt.toMillis ? v.startAt.toMillis() : 0,
+          endMs: v.endAt && v.endAt.toMillis ? v.endAt.toMillis() : 0
+        });
+      });
+      evCache.sort(function (a, b) { return (b.endMs || 0) - (a.endMs || 0); });
+      renderEvents();
+    }, function (err) {
+      evList.innerHTML = '<p class="empty">مشكلة في القراءة: ' + esc(err.code || err.message) + '</p>';
+    });
+  }
+  function evInput(ms) {
+    if (!ms) return "";
+    var d = new Date(ms);
+    return d.getFullYear() + "-" + evPad(d.getMonth() + 1) + "-" + evPad(d.getDate()) + "T" + evPad(d.getHours()) + ":" + evPad(d.getMinutes());
+  }
+  function openEv(id) {
+    if (!evModal) return;
+    evLoadGames($("evGame"));
+    var e = null;
+    for (var i = 0; i < evCache.length; i++) { if (evCache[i].id === id) e = evCache[i]; }
+    $("evId").value = e ? e.id : "";
+    $("evName").value = e ? e.name : "";
+    $("evMode").value = e ? e.mode : "percent";
+    $("evValue").value = e ? e.value : 10;
+    $("evScope").value = e ? e.scope : "all";
+    $("evBanner").value = e ? e.banner : "";
+    $("evStart").value = e ? evInput(e.startMs) : evInput(Date.now());
+    $("evEnd").value = e ? evInput(e.endMs) : evInput(Date.now() + 24 * 3600 * 1000);
+    if (evMsg) evMsg.textContent = "";
+    $("evModalTitle").textContent = e ? "تعديل فعالية" : "فعالية جديدة";
+    if (e && e.gameId) { setTimeout(function () { $("evGame").value = e.gameId; }, 500); }
+    evModal.classList.remove("is-hidden");
+  }
+  function closeEv() { if (evModal) evModal.classList.add("is-hidden"); }
+  if (evForm) {
+    evForm.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var name = $("evName").value.trim();
+      var val = Number($("evValue").value) || 0;
+      var mode = $("evMode").value === "fixed" ? "fixed" : "percent";
+      if (!name) { evMsg.textContent = "اكتب اسم للفعالية."; return; }
+      if (val <= 0) { evMsg.textContent = "القيمة لازم تكون أكبر من صفر."; return; }
+      if (mode === "percent" && val > 90) { evMsg.textContent = "النسبة كبيرة أوي، خليها 90% أو أقل."; return; }
+      var sEl = $("evStart"), eEl = $("evEnd");
+      var sMs = sEl.value ? new Date(sEl.value).getTime() : 0;
+      var eMs = eEl.value ? new Date(eEl.value).getTime() : 0;
+      if (sMs && eMs && eMs <= sMs) { evMsg.textContent = "وقت النهاية لازم يكون بعد البداية."; return; }
+      var gSel = $("evGame");
+      var gid = gSel.value || "";
+      var gname = gid ? String(gSel.options[gSel.selectedIndex].textContent || "") : "";
+      var id = $("evId").value;
+      var data = {
+        name: name, mode: mode, value: val, scope: $("evScope").value || "all",
+        gameId: gid, gameName: gname, banner: $("evBanner").value.trim(),
+        active: true,
+        startAt: sMs ? firebase.firestore.Timestamp.fromDate(new Date(sMs)) : null,
+        endAt: eMs ? firebase.firestore.Timestamp.fromDate(new Date(eMs)) : null,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      var ref = id ? db.collection("events").doc(id) : db.collection("events").doc();
+      if (!id) data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+      evMsg.textContent = "بنحفظ...";
+      ref.set(data, { merge: true }).then(function () {
+        closeEv();
+      }).catch(function (err) {
+        evMsg.textContent = "مشكلة في الحفظ: " + (err.code || err.message);
+      });
+    });
+  }
+  if ($("addEventBtn")) $("addEventBtn").addEventListener("click", function () { openEv(""); });
+  if ($("evModalX")) $("evModalX").addEventListener("click", closeEv);
+  if ($("evCancel")) $("evCancel").addEventListener("click", closeEv);
+
   function showTab(name) {
     var isGames = name === "games";
     var isOrders = name === "orders";
@@ -1463,6 +1670,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     var isSettings = name === "settings";
     var isNotifs = name === "notifs";
     var isChopper = name === "chopper";
+    var isEvents = name === "events";
     tabGames.classList.toggle("is-active", isGames);
     tabOrders.classList.toggle("is-active", isOrders);
     tabPay.classList.toggle("is-active", isPay);
@@ -1481,6 +1689,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     tabNotifs.classList.toggle("is-active", isNotifs);
     notifsView.classList.toggle("is-hidden", !isNotifs);
     if (isNotifs && !notifsStarted) { notifsStarted = true; watchNotifs(); }
+    if (tabEvents) tabEvents.classList.toggle("is-active", isEvents);
+    if (eventsView) eventsView.classList.toggle("is-hidden", !isEvents);
+    if (isEvents && !evStarted) { evStarted = true; watchEvents(); }
     if (tabChopper) tabChopper.classList.toggle("is-active", isChopper);
     if (chopperView) chopperView.classList.toggle("is-hidden", !isChopper);
     if (isChopper && !chpStarted) { chpStarted = true; loadChopperInfo(); watchDocs(); watchUnknown(); }
@@ -1823,6 +2034,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   tabSettings.addEventListener("click", function () { showTab("settings"); });
   tabNotifs.addEventListener("click", function () { showTab("notifs"); });
   if (tabChopper) tabChopper.addEventListener("click", function () { showTab("chopper"); });
+  if (tabEvents) tabEvents.addEventListener("click", function () { showTab("events"); });
   if (repRange) {
     repRange.addEventListener("click", function (e) {
       var b = e.target.closest(".chip"); if (!b) return;
