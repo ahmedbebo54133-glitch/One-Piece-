@@ -476,6 +476,14 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
 .saved-hint{display:flex;align-items:center;gap:7px;margin:-4px 0 14px;font-size:12.5px;line-height:1.7;color:#E8C15A;opacity:.85}
 .saved-hint::before{content:"✓";flex:0 0 auto;width:16px;height:16px;border-radius:50%;background:rgba(232,193,90,.16);display:inline-flex;align-items:center;justify-content:center;font-size:10px}
 </style>
+<style id="evCss">
+.pkg.ev-on{border-color:rgba(232,193,90,.5)!important;background:linear-gradient(180deg,rgba(232,193,90,.12),rgba(255,255,255,.02))!important;box-shadow:inset 0 0 0 1px rgba(232,193,90,.2),0 12px 28px rgba(232,193,90,.12)!important}
+.pkg-evbox{margin-top:8px;padding:7px 9px;border-radius:12px;border:1px dashed rgba(232,193,90,.45);background:rgba(7,11,18,.35);display:flex;flex-direction:column;align-items:center;gap:2px;width:100%}
+.pkg-evbox s{font-size:10.5px;opacity:.55;font-weight:700}
+.pkg-ev-n{font-size:20px;font-weight:900;color:#F7DE9A;line-height:1.1}
+.pkg-ev-save{display:inline-block;margin-top:4px;font-size:11px;font-weight:900;color:#0B1220;background:linear-gradient(180deg,#9AE6A0,#4FBF6A);padding:2px 9px;border-radius:999px}
+.pkg-ev-cd{display:inline-block;margin-top:6px;font-size:10.5px;font-weight:900;color:#F7DE9A}
+</style>
 </head>
 <body>
 
@@ -908,6 +916,33 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
 
   /* ---------- بيانات اللاعب المحفوظة (19) ---------- */
   var playerMap = {};
+
+  /* سلم الرتب — نفس القيم اللي في ranks.html (مصدر الرتب في الموقع) */
+  var RANK_STEPS = [
+    { name: "قرصان", min: 0 },
+    { name: "قرصان مشهور", min: 1000 },
+    { name: "قبطان", min: 5000 },
+    { name: "أدميرال", min: 15000 },
+    { name: "أسطورة البحار", min: 50000 }
+  ];
+  var myXp = 0;
+
+  function myRankName() {
+    if (!user) return "";
+    var nm = "";
+    for (var ri = 0; ri < RANK_STEPS.length; ri++) {
+      if (myXp >= RANK_STEPS[ri].min) nm = RANK_STEPS[ri].name;
+    }
+    return nm;
+  }
+
+  /* الفعالية المخصصة لرتب: لو محددة برتب، الزائر من غير حساب مش بيشوفها */
+  function evRankOk(ev) {
+    var need = (ev && ev.ranks) || [];
+    if (!need.length) return true;
+    if (!user) return false;
+    return need.indexOf(myRankName()) >= 0;
+  }
   function savedKey() {
     return String((game && game.id) || "").replace(/[.~*\/\[\]]/g, "_");
   }
@@ -916,6 +951,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     if (!user || !game) return;
     db.collection("users").doc(user.uid).get().then(function (doc) {
       var v = doc.exists ? (doc.data() || {}) : {};
+      myXp = Number(v.xp) || 0;
       playerMap = v.players || {};
       /* دعم الشكل القديم: حقل اسمه "players.<gameId>" */
       Object.keys(v).forEach(function (k) {
@@ -1262,10 +1298,13 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
         if (e && now > e) return;
         var val = Number(v.value) || 0;
         if (val <= 0) return;
+        var evRanks = Array.isArray(v.ranks) ? v.ranks.filter(function (x) { return !!x; }) : [];
+        if (!evRankOk({ ranks: evRanks })) return;
         evList.push({
           name: String(v.name || ""), banner: String(v.banner || ""),
           mode: v.mode === "fixed" ? "fixed" : "percent", value: val,
-          gameId: String(v.gameId || ""), scope: String(v.scope || "all"), endMs: e
+          gameId: String(v.gameId || ""), scope: String(v.scope || "all"), endMs: e,
+          ranks: evRanks
         });
       });
       evList.sort(function (a, b) { return (a.endMs || 0) - (b.endMs || 0); });
@@ -1274,6 +1313,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
         var base = Number(p.priceEGP) || 0;
         if (base <= 0) return;
         evList.forEach(function (ev) {
+          if (!evRankOk(ev)) return;
           if (ev.gameId && ev.gameId !== gameId) return;
           if (ev.scope === "subs" && p.type !== "subscription") return;
           if (ev.scope === "packs" && p.type === "subscription") return;
@@ -1294,13 +1334,14 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     var left = stockLeft(p);
     var q = cartQty(p.id);
     var out = left === 0;
-    return '<div class="pkg' + (q > 0 ? " is-on" : "") + (out ? " is-out" : "") + '" role="button" tabindex="0" data-i="' + i + '">' +
+    return '<div class="pkg' + (q > 0 ? " is-on" : "") + (out ? " is-out" : "") + (p.oldPrice ? " ev-on" : "") + '" role="button" tabindex="0" data-i="' + i + '">' +
       '<span class="pkg-check">✓</span>' +
       (p.image ? '<img class="pkg-img" src="' + esc(p.image) + '" alt="">' : '') +
       '<span class="pkg-amt">' + esc(p.amount || p.name || "") + '</span>' +
       (p.name && p.amount ? '<span class="pkg-name">' + esc(p.name) + '</span>' : '') +
-      (p.oldPrice ? '<span class="pkg-ev">' + esc(p.evName || "خصم") + '</span>' : '') +
-      '<span class="pkg-price">' + (p.oldPrice ? '<s class="pkg-old">' + esc(p.oldPrice) + '</s> ' : '') + esc(p.priceEGP) + ' ج.م</span>' +
+      (p.oldPrice
+        ? '<span class="pkg-evbox"><s>' + esc(p.oldPrice) + ' ج.م</s><span class="pkg-ev-n">' + esc(p.priceEGP) + ' ج.م</span><span class="pkg-ev-save">وفّر ' + (Math.round((p.oldPrice - p.priceEGP) * 100) / 100) + ' ج.م</span></span>'
+        : '<span class="pkg-price">' + esc(p.priceEGP) + ' ج.م</span>') +
       (p.evEnd ? '<span class="pkg-ev-cd" data-end="' + p.evEnd + '"></span>' : '') +
       (left >= 0 ? '<span class="pkg-stock' + (left > 0 && left <= 5 ? " low" : "") + '">' + (out ? "خلصت" : "متبقي " + left) + '</span>' : '') +
       (out
@@ -1713,28 +1754,37 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
           value: val,
           gameId: String(v.gameId || ""),
           scope: String(v.scope || "all"),
-          endMs: e
+          endMs: e,
+          ranks: Array.isArray(v.ranks) ? v.ranks.filter(function (x) { return !!x; }) : []
         });
       });
-      cart.forEach(function (c) {
-        var base = basePrices[c.id] || c.priceEGP;
-        var p = packages.filter(function (x) { return x.id === c.id; })[0];
+      /* نعيد تسعير الباقات نفسها الأول، وبعدها بنود السلة منها */
+      packages.forEach(function (p) {
+        var base = basePrices[p.id] || 0;
+        if (base <= 0) return;
         var best = 0, nm = "", en = 0;
         live.forEach(function (ev) {
+          if (!evRankOk(ev)) return;
           if (ev.gameId && game && ev.gameId !== game.id) return;
-          if (p) {
-            if (ev.scope === "subs" && p.type !== "subscription") return;
-            if (ev.scope === "packs" && p.type === "subscription") return;
-          }
+          if (ev.scope === "subs" && p.type !== "subscription") return;
+          if (ev.scope === "packs" && p.type === "subscription") return;
           var np = ev.mode === "fixed" ? ev.value : Math.round(base * (100 - ev.value) / 100);
           if (np < 1) np = 1;
           if (np >= base) return;
           if (!best || np < best) { best = np; nm = ev.name; en = ev.endMs; }
         });
-        c.oldPrice = best ? base : 0;
-        c.priceEGP = best || base;
-        c.evName = nm;
-        c.evEnd = en;
+        p.oldPrice = best ? base : 0;
+        p.priceEGP = best || base;
+        p.evName = nm;
+        p.evEnd = en;
+      });
+      cart.forEach(function (c) {
+        var p = packages.filter(function (x) { return x.id === c.id; })[0];
+        if (!p) return;
+        c.oldPrice = p.oldPrice || 0;
+        c.priceEGP = p.priceEGP;
+        c.evName = p.evName || "";
+        c.evEnd = p.evEnd || 0;
       });
       return netTotal() !== before;
     });
@@ -1759,6 +1809,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
       return;
     }
     if (repriced) {
+      renderPackages();
       renderCart();
       setMsg(msg, "الأسعار اتغيرت لأن عرض انتهى أو عرض جديد بدأ. الإجمالي بقى " + netTotal() + " ج.م — راجع الطلب واضغط إرسال تاني.");
       return;
