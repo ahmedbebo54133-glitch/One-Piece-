@@ -1222,7 +1222,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     if (left <= 0) return "";
     var h = Math.floor(left / 3600000), m = Math.floor((left % 3600000) / 60000);
     if (h >= 24) { var d = Math.floor(h / 24); return "باقي " + d + " يوم"; }
-    if (h >= 1) return "باقي " + h + " ساعة";
+    if (h >= 1) return "باقي " + h + (h > 2 ? " ساعات" : " ساعة");
     return "باقي " + Math.max(1, m) + " دقيقة";
   }
   function paintEvClocks() {
@@ -1327,6 +1327,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
 
     wireGrid(subsGrid);
     wireGrid(pkgGrid);
+    paintEvClocks();
     renderCart();
   }
 
