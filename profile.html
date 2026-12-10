@@ -384,6 +384,15 @@ body{padding-bottom:86px}
 }
 
 </style>
+<link rel="stylesheet" href="chopper.css">
+<style>
+#tfGreet{position:fixed;left:12px;z-index:9001;max-width:min(268px,74vw);display:flex;align-items:flex-start;gap:8px;padding:11px 13px;border-radius:16px;background:#E8C15A;color:#1a1206;font-family:inherit;font-size:13.5px;font-weight:900;line-height:1.6;box-shadow:0 14px 34px rgba(0,0,0,.45);animation:tfGreetIn .32s ease both}
+#tfGreet::after{content:"";position:absolute;left:20px;bottom:-5px;width:11px;height:11px;background:#E8C15A;transform:rotate(45deg);border-radius:2px}
+#tfGreet.is-out{opacity:0;transform:translateY(6px);transition:opacity .3s ease,transform .3s ease}
+#tfGreet button{margin-inline-start:auto;flex:0 0 auto;border:0;background:rgba(0,0,0,.13);color:#1a1206;width:20px;height:20px;border-radius:50%;font-size:13px;font-weight:900;line-height:1;cursor:pointer;font-family:inherit;padding:0}
+@keyframes tfGreetIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(max-width:480px){#tfGreet{max-width:calc(100vw - 24px);font-size:13px;padding:10px 12px}}
+</style>
 </head>
 <body>
 
@@ -769,5 +778,417 @@ body{padding-bottom:86px}
   </div>
 </footer>
 
+<script src="chopper.js" defer></script>
+<script>
+/* ---------- ثيمات المواسم: بيقرأ settings/theme ويطبّق الشكل لو مفعّل ---------- */
+(function () {
+  "use strict";
+  function isoDay(d) {
+    var p = function (n) { return ("0" + n).slice(-2); };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  }
+  function inRange(today, from, to) {
+    if (!from || !to) return false;
+    if (from <= to) return today >= from && today <= to;
+    return today >= from || today <= to;
+  }
+  function pickTheme(cfg) {
+    if (!cfg || cfg.enabled === false) return null;
+    var list = Array.isArray(cfg.themes) ? cfg.themes : [];
+    if (!list.length) return null;
+    if (cfg.mode === "auto") {
+      var today = isoDay(new Date());
+      for (var i = 0; i < list.length; i++) {
+        if (inRange(today, list[i].from, list[i].to)) return list[i];
+      }
+      return null;
+    }
+    for (var j = 0; j < list.length; j++) {
+      if (list[j].name === cfg.activeName) return list[j];
+    }
+    return null;
+  }
+  function showGreet(text, key) {
+    var old = document.getElementById("tfGreet");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var box = document.createElement("div");
+    box.id = "tfGreet";
+    box.setAttribute("role", "status");
+    var txt = document.createElement("span");
+    txt.textContent = text;
+    var close = document.createElement("button");
+    close.type = "button";
+    close.setAttribute("aria-label", "قفل");
+    close.textContent = "×";
+    box.appendChild(txt);
+    box.appendChild(close);
+    box.style.bottom = (document.getElementById("chopRoot") ? 216 : 92) + "px";
+    document.body.appendChild(box);
+    var hide = function () {
+      if (!box.parentNode) return;
+      box.classList.add("is-out");
+      setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 320);
+    };
+    close.addEventListener("click", hide);
+    setTimeout(hide, 6000);
+    try { sessionStorage.setItem("tfGreet:" + (key || "x"), "1"); } catch (e) {}
+  }
+  function applyTheme(t) {
+    if (!t) return;
+    var root = document.documentElement;
+    if (t.logo) root.style.setProperty("--logo", 'url("' + t.logo + '")');
+    if (t.accent && t.accent.gold) root.style.setProperty("--gold", t.accent.gold);
+    if (t.accent && t.accent.goldHi) root.style.setProperty("--gold-hi", t.accent.goldHi);
+    if (t.accent && t.accent.goldLo) root.style.setProperty("--gold-lo", t.accent.goldLo);
+    var hdr = document.querySelector("header.hdr, header, .header-inner");
+    var anchor = document.querySelector("header.hdr") || document.querySelector("header");
+    if (t.banner && anchor && anchor.parentNode) {
+      var b = document.createElement("div");
+      b.id = "themeBanner";
+      b.style.cssText = "max-width:1200px;margin:10px auto 0;padding:0 12px";
+      b.innerHTML = '<img alt="" style="width:100%;display:block;border-radius:16px;border:1px solid rgba(232,193,90,.28)">';
+      b.querySelector("img").src = t.banner;
+      anchor.parentNode.insertBefore(b, anchor.nextSibling);
+    }
+    var decor = Array.isArray(t.decor) ? t.decor.filter(function (x) { return !!x; }).slice(0, 4) : [];
+    if (decor.length) {
+      var layer = document.createElement("div");
+      layer.id = "themeDecor";
+      layer.style.cssText = "position:fixed;top:0;left:0;right:0;height:230px;pointer-events:none;z-index:35;overflow:hidden";
+      var spots = ["left:2%;top:6px;width:64px", "right:4%;top:2px;width:52px", "left:26%;top:0;width:44px", "right:24%;top:14px;width:40px"];
+      decor.forEach(function (src, i) {
+        var im = document.createElement("img");
+        im.src = src;
+        im.alt = "";
+        im.style.cssText = "position:absolute;opacity:.9;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45));" + spots[i];
+        layer.appendChild(im);
+      });
+      document.body.appendChild(layer);
+    }
+    var mm = document.createElement("meta");
+    mm.name = "theme-active";
+    mm.content = String(t.name || "theme");
+    document.head.appendChild(mm);
+    var greet = String(t.greet || "").trim();
+    if (greet) {
+      var gk = "tfGreet:" + String(t.name || "x");
+      var seen = false;
+      try { seen = sessionStorage.getItem(gk) === "1"; } catch (e) {}
+      if (!seen) showGreet(greet, t.name);
+    }
+  }
+  function boot(tries) {
+    tries = tries || 0;
+    if (typeof firebase === "undefined" || !firebase.apps || !firebase.apps.length) {
+      if (tries < 40) setTimeout(function () { boot(tries + 1); }, 300);
+      return;
+    }
+    firebase.firestore().collection("settings").doc("theme").get().then(function (d) {
+      if (!d.exists) return;
+      applyTheme(pickTheme(d.data() || {}));
+    }).catch(function () {});
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(boot, 80); });
+  else setTimeout(boot, 80);
+})();
+</script>
+<script>
+
+(function () {
+  "use strict";
+  /* ---------- إضافات الثيم: لوجو في كل صفحة، خفافيش وشبك، تلج، لبس تشوبر ---------- */
+  function tfStyle(id, css) {
+    var st = document.getElementById(id);
+    if (!st) { st = document.createElement("style"); st.id = id; document.head.appendChild(st); }
+    st.textContent = css || "";
+  }
+  function tfFxName(t) {
+    /* الجزيئات بتتحدد من اختيار «جزيئات» في كارت الثيم في الأدمن بس - مفيش ربط باسم الثيم */
+    if (!t || !t.fx) return "";
+    var fx = String(t.fx);
+    return fx === "none" ? "" : fx;
+  }
+  function tfLogo(t) {
+    if (!t || !t.logo) return;
+    var ims = document.querySelectorAll("img"), i;
+    for (i = 0; i < ims.length; i++) {
+      var im = ims[i], s = String(im.getAttribute("src") || "");
+      if (im.className && String(im.className).indexOf("brand-logo") >= 0) { if (s !== t.logo) im.src = t.logo; continue; }
+      if (/logo\.(jpe?g|png|webp|svg)(\?|$)/i.test(s)) { if (s !== t.logo) im.src = t.logo; }
+    }
+  }
+  function tfChopper(t) {
+    var src = (t && (t.chopper || t.mascot)) ? String(t.chopper || t.mascot) : "";
+    tfStyle("themeChopperCss", src ? ('#chopImg{content:url("' + src + '")!important;scale:1.19;transform-origin:50% 100%}') : "");
+  }
+  var TF_WEB = '<svg viewBox="0 0 100 100" width="100%" height="100%" fill="none" stroke="rgba(226,232,244,.5)" stroke-width="1.4" stroke-linecap="round">' +
+    '<path d="M2 2 L96 2 M2 2 L2 96 M2 2 L78 78 M2 2 L96 42 M2 2 L42 96"/>' +
+    '<path d="M2 2 Q24 20 20 44 M2 2 Q20 24 44 20 M2 2 Q40 34 34 62 M2 2 Q34 40 62 34 M2 2 Q56 52 50 80 M2 2 Q52 56 80 50"/></svg>';
+  var TF_BAT = '<svg viewBox="0 0 100 40" width="100%" height="100%"><g fill="#6f7a96" stroke="rgba(8,12,22,.65)" stroke-width="1" stroke-linejoin="round">' +
+    '<path d="M45 10 C30 4 15 2 3 4 C8 12 10 16 13 20 C17 15 20 14 23 15 C26 18 28 20 31 23 C35 19 39 18 43 20 L45 26 Z"/>' +
+    '<path d="M55 10 C70 4 85 2 97 4 C92 12 90 16 87 20 C83 15 80 14 77 15 C74 18 72 20 69 23 C65 19 61 18 57 20 L55 26 Z"/>' +
+    '<ellipse cx="50" cy="15" rx="4.6" ry="8"/>' +
+    '<path d="M46.5 8 L44 1.5 L49.5 5 Z"/><path d="M53.5 8 L56 1.5 L50.5 5 Z"/></g></svg>';
+  var TF_SNOWMAN = '<svg viewBox="0 0 64 92" width="100%" height="100%">' +
+    '<ellipse cx="32" cy="72" rx="22" ry="18" fill="rgba(236,244,255,.92)"/>' +
+    '<circle cx="32" cy="42" r="15" fill="rgba(240,246,255,.95)"/>' +
+    '<circle cx="32" cy="22" r="11" fill="rgba(244,249,255,.97)"/>' +
+    '<circle cx="28" cy="20" r="1.6" fill="#141821"/><circle cx="36" cy="20" r="1.6" fill="#141821"/>' +
+    '<path d="M32 24 l7 3 -7 2z" fill="#E8834A"/>' +
+    '<path d="M20 14 q12 -12 24 0 q-12 -5 -24 0z" fill="#1B2233"/>' +
+    '<rect x="21" y="10" width="22" height="4" rx="2" fill="#1B2233"/>' +
+    '<path d="M18 34 q14 8 28 0" stroke="#E8503A" stroke-width="3" fill="none"/>' +
+    '<circle cx="32" cy="46" r="1.8" fill="#8FA0B8"/><circle cx="32" cy="54" r="1.8" fill="#8FA0B8"/></svg>';
+  function tfFxLayer(t, hasWeb) {
+    var fx = tfFxName(t);
+    var old = document.getElementById("themeFx");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    if (!fx) { tfStyle("themeFxCss", ""); tfHeroDecor(false); return; }
+    var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    var css = "#themeFx{position:fixed;inset:0;pointer-events:none;z-index:34;overflow:hidden}" +
+      "#themeFx .tf-web{position:absolute;width:150px;height:150px;opacity:.7}" +
+      "#themeFx .tf-bat{position:absolute;width:88px;height:39px;opacity:.95}#themeFx .tf-bat svg{animation:tfFlap 1.9s ease-in-out infinite;transform-origin:50% 45%}@keyframes tfFlap{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.82)}}" +
+      "#themeFx .tf-flake{position:absolute;top:-14px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 0 7px rgba(190,220,255,.55)}" +
+      "#themeFx .tf-snowman{position:absolute;left:10px;bottom:8px;width:62px;height:90px;opacity:.9}#themeFx .tf-candle{position:absolute;left:auto;right:12px;bottom:10px;width:56px;height:96px;opacity:.95}" +
+      "@keyframes tfBatMove{0%,100%{transform:translateY(0) translateX(0)}50%{transform:translateY(-14px) translateX(7px)}}@media (max-width:720px){#themeFx .tf-bat:nth-of-type(n+6){display:none}}@keyframes tfSwing{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}@keyframes tfFlicker{0%,100%{opacity:.82}50%{opacity:1}}" +
+      "@keyframes tfFall{0%{transform:translate3d(0,-24px,0)}100%{transform:translate3d(0,104vh,0)}}" +
+      "@keyframes tfBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}";
+    tfStyle("themeFxCss", css);
+    var wrap = document.createElement("div");
+    wrap.id = "themeFx";
+    wrap.setAttribute("aria-hidden", "true");
+    var html = "";
+    if (fx === "halloween") {
+      html += '<div class="tf-web" style="left:-26px;top:62px">' + TF_WEB + "</div>";
+      html += '<div class="tf-web" style="right:-26px;bottom:96px;transform:scale(-1,-1)">' + TF_WEB + "</div>";
+      var bats = ["left:20%;top:84px", "left:35%;top:152px", "left:47%;top:68px", "left:52%;top:268px", "left:40%;top:352px", "left:58%;top:528px"];
+      for (var b = 0; b < bats.length; b++) {
+        html += '<div class="tf-bat" style="' + bats[b] + (reduce ? "" : (";animation:tfBatMove " + (12 + b) + "s ease-in-out " + (b * 0.9) + "s infinite")) + '">' + TF_BAT + "</div>";
+      }
+    } else if (fx === "winter") {
+      var n = reduce ? 8 : 14;
+      for (var i = 0; i < n; i++) {
+        var size = 3 + ((i * 7) % 4);
+        var left = ((i * 100) / n + (i % 3) * 2).toFixed(1);
+        var dur = 11 + (i % 5) * 2;
+        var delay = -((i * 1.7) % 12).toFixed(1);
+        html += '<span class="tf-flake" style="left:' + left + "%;width:" + size + "px;height:" + size + "px;" +
+          (reduce ? ("top:" + (12 + (i * 9) % 70) + "%;opacity:.55") : ("animation:tfFall " + dur + "s linear " + delay + "s infinite;opacity:.85")) + '"></span>';
+      }
+    }
+    wrap.innerHTML = html;
+    document.body.appendChild(wrap);
+    tfHeroDecor(fx === "halloween" && !hasWeb);
+  }
+  var TF_WORDWEB = '<svg viewBox="0 0 100 60" preserveAspectRatio="none" width="100%"' +
+    ' height="100%" fill="none" stroke="rgba(240,244,252,.62)" stroke-width="1.4">' +
+    '<path d="M50 30 L0 0 M50 30 L0 30 M50 30 L0 60 M50 30 L100 0 M50 30 L100 30 M50 30 L100 60"/>' +
+    '<ellipse cx="50" cy="30" rx="26" ry="16"/><ellipse cx="50" cy="30" rx="46" ry="29"/></svg>';
+  var TF_SPIDER = '<svg viewBox="0 0 40 56" width="100%" height="100%">' +
+    '<line x1="20" y1="0" x2="20" y2="22" stroke="rgba(240,244,252,.55)"/>' +
+    '<path d="M13 30 L4 24 M13 34 L3 34 M13 38 L4 44" stroke="#E8C15A" fill="none" stroke-width="1.6"/>' +
+    '<path d="M27 30 L36 24 M27 34 L37 34 M27 38 L36 44" stroke="#E8C15A" fill="none" stroke-width="1.6"/>' +
+    '<circle cx="20" cy="33" r="8" fill="#151a26" stroke="#E8C15A" stroke-width="1.4"/>' +
+    '<circle cx="20" cy="25" r="4.5" fill="#151a26" stroke="#E8C15A" stroke-width="1.2"/>' +
+    '<circle cx="18.5" cy="24" r="1.2" fill="#E8C15A"/><circle cx="21.5" cy="24" r="1.2" fill="#E8C15A"/></svg>';
+  var TF_CANDLE = '<svg viewBox="0 0 40 78" width="100%" height="100%">' +
+    '<ellipse cx="20" cy="73" rx="13" ry="4" fill="rgba(232,193,90,.2)"/>' +
+    '<rect x="9" y="27" width="22" height="45" rx="4" fill="#f3e8d1"/>' +
+    '<rect x="9" y="27" width="22" height="7" rx="3.5" fill="#e4d5b6"/>' +
+    '<path d="M11 34 q5 7 0 13" stroke="#e4d5b6" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+    '<line x1="20" y1="27" x2="20" y2="20" stroke="#2a2230" stroke-width="2"/>' +
+    '<path d="M20 4 q8 9 4.5 14 q-2 4 -4.5 4 q-3 0 -4.5 -4 q-3.5 -5 4.5 -14z" fill="rgba(255,150,60,.95)"/>' +
+    '<path d="M20 10 q4 6 2 9 q-1 2.5 -2 2.5 q-1.5 0 -2.5 -2.5 q-2 -3.5 2.5 -9z" fill="rgba(255,240,170,.98)"/></svg>';
+  function tfHeroDecor(on) {
+    var old = document.querySelectorAll(".tfHeroWeb,.tfHeroSpider");
+    for (var i = 0; i < old.length; i++) { if (old[i].parentNode) old[i].parentNode.removeChild(old[i]); }
+    if (!on) return;
+    var sp = document.querySelector(".tfWord");
+    if (!sp) {
+      var cands = document.querySelectorAll("h1,h2");
+      for (var k = 0; k < cands.length && !sp; k++) {
+        var el = cands[k];
+        for (var j = 0; j < el.childNodes.length; j++) {
+          var n = el.childNodes[j];
+          if (n.nodeType === 3 && n.nodeValue.indexOf("\u0627\u0634\u062d\u0646") >= 0) {
+            var parts = n.nodeValue.split("\u0627\u0634\u062d\u0646");
+            var f = document.createDocumentFragment();
+            f.appendChild(document.createTextNode(parts[0]));
+            sp = document.createElement("span");
+            sp.className = "tfWord";
+            sp.textContent = "\u0627\u0634\u062d\u0646";
+            f.appendChild(sp);
+            f.appendChild(document.createTextNode(parts.slice(1).join("\u0627\u0634\u062d\u0646")));
+            el.replaceChild(f, n);
+            break;
+          }
+        }
+      }
+    }
+    if (!sp) return;
+    sp.style.position = "relative";
+    sp.style.display = "inline-block";
+    sp.style.zIndex = "1";
+    var w = document.createElement("span");
+    w.className = "tfHeroWeb";
+    w.setAttribute("aria-hidden", "true");
+    w.style.cssText = "position:absolute;left:-18px;top:-14px;right:-18px;bottom:-12px;z-index:-1;pointer-events:none;opacity:.95";
+    w.innerHTML = TF_WORDWEB;
+    sp.appendChild(w);
+    var sd = document.createElement("span");
+    sd.className = "tfHeroSpider";
+    sd.setAttribute("aria-hidden", "true");
+    sd.style.cssText = "position:absolute;left:100%;top:84%;width:44px;height:62px;z-index:3;pointer-events:none;margin-left:2px;transform-origin:50% 0";
+    sd.innerHTML = TF_SPIDER;
+    var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    if (!reduce) sd.style.animation = "tfSwing 7s ease-in-out infinite";
+    sp.appendChild(sd);
+  }
+  function tfSeasonImg(t) {
+    var src = (t && t.season) ? String(t.season) : "";
+    var web = (t && t.wordWeb) ? String(t.wordWeb) : "";
+    var src2 = (t && t.season2) ? String(t.season2) : "";
+    var css = "";
+    if (src) {
+      css += ".hero h1 .grad::after{content:\"\";display:inline-block;width:1.6em;height:1.6em;" +
+        "margin-inline-start:.2em;vertical-align:-.22em;background:url(\"" + src + "\") center/contain no-repeat;" +
+        "filter:drop-shadow(0 6px 12px rgba(0,0,0,.5));pointer-events:none}";
+    }
+    if (src2) {
+      css += ".hero h1 .grad::before{content:\"\";display:inline-block;width:1.6em;height:1.6em;" +
+        "margin-inline-end:.2em;vertical-align:-.22em;background:url(\"" + src2 + "\") center/contain no-repeat;" +
+        "filter:drop-shadow(0 6px 12px rgba(0,0,0,.5));pointer-events:none}";
+    }
+    if (web) {
+      css += ".hero h1 .tfWord{position:relative;display:inline-block;z-index:1}" +
+        ".hero h1 .tfWord::before{content:\"\";position:absolute;left:50%;top:47%;width:1.65em;height:1.65em;" +
+        "transform:translate(-50%,-50%);background:url(\"" + web + "\") center/contain no-repeat;" +
+        "filter:invert(1) brightness(1.15) drop-shadow(0 4px 10px rgba(0,0,0,.45));opacity:.85;z-index:-1;pointer-events:none}";
+    }
+    tfStyle("themeSeasonCss", css);
+    return !!web;
+  }
+  function tfExtra(t) {
+    if (!t) return;
+    tfLogo(t);
+    tfChopper(t);
+    tfFxLayer(t, tfSeasonImg(t));
+  }
+
+  function tfBoot(tries) {
+    tries = tries || 0;
+    if (typeof firebase === "undefined" || !firebase.apps || !firebase.apps.length) {
+      if (tries < 40) setTimeout(function () { tfBoot(tries + 1); }, 300);
+      return;
+    }
+    firebase.firestore().collection("settings").doc("theme").get().then(function (d) {
+      if (!d.exists) return;
+      var cfg = d.data() || {};
+      if (cfg.enabled === false) { tfExtra(null); return; }
+      var list = Array.isArray(cfg.themes) ? cfg.themes : [];
+      var t = null, today = (function () { var dd = new Date(), p = function (n) { return ("0" + n).slice(-2); }; return dd.getFullYear() + "-" + p(dd.getMonth() + 1) + "-" + p(dd.getDate()); })();
+      if (cfg.mode === "auto") {
+        for (var i = 0; i < list.length; i++) {
+          var a = list[i].from, b = list[i].to;
+          if (!a || !b) continue;
+          var hit = a <= b ? (today >= a && today <= b) : (today >= a || today <= b);
+          if (hit) { t = list[i]; break; }
+        }
+      } else {
+        for (var j = 0; j < list.length; j++) { if (list[j].name === cfg.activeName) { t = list[j]; break; } }
+      }
+      tfExtra(t);
+    }).catch(function () {});
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(tfBoot, 90); });
+  else setTimeout(tfBoot, 90);
+})();
+</script>
+<script>
+/* ---------- تشوبر بلبس الثيم: كل حالة ليها صورتها ---------- */
+(function () {
+  "use strict";
+  var MAP = null;
+  function style(id, css) {
+    var st = document.getElementById(id);
+    if (!st) { st = document.createElement("style"); st.id = id; document.head.appendChild(st); }
+    st.textContent = css || "";
+  }
+  function tfRes(v) {
+    v = String(v || "");
+    if (v.charAt(0) === "@") { var g = window.TF_IMG || {}; return String(g[v.slice(1)] || ""); }
+    return v;
+  }
+  function tfLoadPack(t, done) {
+    var list = (t && Object.prototype.toString.call(t.imgPack) === "[object Array]") ? t.imgPack : [];
+    if (!list.length) { done(); return; }
+    var left = list.length, fin = function () { if (--left <= 0) { done(); done = function () {}; } };
+    for (var i = 0; i < list.length; i++) {
+      var sc = document.createElement("script");
+      sc.src = list[i]; sc.onload = fin; sc.onerror = fin;
+      document.head.appendChild(sc);
+    }
+  }
+  function apply() {
+    var im = document.getElementById("chopImg");
+    if (!im || !MAP) return;
+    var s = im.getAttribute("src") || "";
+    var m = /chopper-([a-z]+)\.png/i.exec(s);
+    var mood = m ? m[1].toLowerCase() : "idle";
+    var url = tfRes(MAP[mood] || MAP.idle || "");
+    if (url) style("themeChopperCss", '#chopImg{content:url("' + url + '")!important;scale:1.19;transform-origin:50% 100%}');
+  }
+  function pick(cfg) {
+    if (!cfg || cfg.enabled === false) return null;
+    var list = cfg.themes || [];
+    if (cfg.mode === "auto") {
+      var p = function (n) { return ("0" + n).slice(-2); }, d = new Date();
+      var today = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+      for (var i = 0; i < list.length; i++) {
+        var a = list[i].from, b = list[i].to;
+        if (!a || !b) continue;
+        var hit = a <= b ? (today >= a && today <= b) : (today >= a || today <= b);
+        if (hit) return list[i];
+      }
+      return null;
+    }
+    for (var j = 0; j < list.length; j++) { if (list[j].name === cfg.activeName) return list[j]; }
+    return null;
+  }
+  function watch(tries) {
+    tries = tries || 0;
+    var im = document.getElementById("chopImg");
+    if (!im) { if (tries < 60) setTimeout(function () { watch(tries + 1); }, 500); return; }
+    new MutationObserver(apply).observe(im, { attributes: true, attributeFilter: ["src"] });
+    apply();
+  }
+  function boot(tries) {
+    tries = tries || 0;
+    if (typeof firebase === "undefined" || !firebase.apps || !firebase.apps.length) {
+      if (tries < 40) setTimeout(function () { boot(tries + 1); }, 300);
+      return;
+    }
+    firebase.firestore().collection("settings").doc("theme").get().then(function (d) {
+      if (!d.exists) return;
+      var t = pick(d.data() || {});
+      if (!t) return;
+      MAP = t.chopperMoods || (t.chopper ? { idle: t.chopper } : null);
+      if (MAP) tfLoadPack(t, watch);
+    }).catch(function () {});
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(boot, 120); });
+  else setTimeout(boot, 120);
+})();
+</script>
+<style>#themeFx .tf-snowman{left:auto;right:12px;bottom:10px}</style>
+<script>
+(function () {
+  "use strict";
+  var st = document.createElement("style");
+  st.id = "themeSnowmanFix";
+  st.textContent = "#themeFx .tf-snowman{left:auto!important;right:12px!important;bottom:10px!important}";
+  document.head.appendChild(st);
+})();
+</script>
 </body>
 </html>
