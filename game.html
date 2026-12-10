@@ -2286,7 +2286,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     var fx = tfFxName(t);
     var old = document.getElementById("themeFx");
     if (old && old.parentNode) old.parentNode.removeChild(old);
-    if (!fx) { tfStyle("themeFxCss", ""); return; }
+    if (!fx) { tfStyle("themeFxCss", ""); tfHeroDecor(false); return; }
     var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     var css = "#themeFx{position:fixed;inset:0;pointer-events:none;z-index:34;overflow:hidden}" +
       "#themeFx .tf-web{position:absolute;width:150px;height:150px;opacity:.7}" +
