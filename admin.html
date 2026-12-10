@@ -2048,6 +2048,54 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     for (var k = 0; k < RANK_MIN.length; k++) { if (xp >= RANK_MIN[k]) i = k; }
     return i;
   }
+  /* ---------- التصنيف الأسبوعي ---------- */
+  /* الأسبوع بيبدأ يوم الجمعة 10 الصبح بتوقيت القاهرة (وقت نزول أحداث الألعاب).
+     بنحسبه من ساعة القاهرة نفسها، عشان يفضل مظبوط مع التوقيت الصيفي. */
+  function cairoParts(ms) {
+    try {
+      var p = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(ms));
+      var o = {};
+      for (var i = 0; i < p.length; i++) { if (p[i].type !== "literal") o[p[i].type] = p[i].value; }
+      return { y: Number(o.year), m: Number(o.month), d: Number(o.day), h: Number(o.hour) % 24, mi: Number(o.minute) };
+    } catch (e) {
+      var n = new Date(ms);
+      return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate(), h: n.getHours(), mi: n.getMinutes() };
+    }
+  }
+  function weekStartParts(ms) {
+    var c = cairoParts(ms || Date.now());
+    var dow = new Date(Date.UTC(c.y, c.m - 1, c.d)).getUTCDay();
+    var back = (dow - 5 + 7) % 7;
+    if (dow === 5 && c.h < 10) back = 7;
+    var t = new Date(Date.UTC(c.y, c.m - 1, c.d - back));
+    return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };
+  }
+  function weekKeyCairo() {
+    var w = weekStartParts();
+    var mm = String(w.m); if (mm.length < 2) mm = "0" + mm;
+    var dd = String(w.d); if (dd.length < 2) dd = "0" + dd;
+    return w.y + "-" + mm + "-" + dd;
+  }
+  function awardWeek(uid, nm, add) {
+    try {
+      if (!uid || !add) return Promise.resolve();
+      var wk = weekKeyCairo();
+      var ref = db.collection("leaderboard_weekly").doc(wk + "_" + uid);
+      return ref.get().then(function (wd) {
+        var wv = wd.exists ? (wd.data() || {}) : {};
+        var same = wv.weekStart === wk;
+        return ref.set({
+          weekStart: wk,
+          uid: uid,
+          name: wv.name || nm || "لاعب",
+          photo: wv.photo || "",
+          xp: (same ? (Number(wv.xp) || 0) : 0) + add,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+      }).catch(function () {});
+    } catch (e) { return Promise.resolve(); }
+  }
+
   function awardXp(o) {
     if (!o || !o.uid || o.xpAwarded) return;
     var add = Math.round((Number(o.total) || 0) * 10);
@@ -2066,6 +2114,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           rank: rankIndexOf(nx),
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
+      }).then(function () {
+        return awardWeek(o.uid, nm, add);
       });
     }).catch(function () {});
   }
