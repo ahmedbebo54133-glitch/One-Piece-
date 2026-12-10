@@ -500,6 +500,55 @@ function guardReply(t, gen) {
   return { text: out, v: v, e: e };
 }
 
+/* ---------- تسجيل الأسئلة اللي تشوبر مش عارف يجاوبها ----------
+   بيتسجل في chopper_unknown بالاسم المطبع، والعدد بيزيد بدل ما يتكتب سطر جديد.
+   مفيش أي بيانات شخصية: السؤال نفسه بس، وأي صفحة جانبية ممكن تيجي مع الطلب.
+   أي فشل هنا بيتجاهل تمامًا، والعميل بياخد رده عادي. */
+const UNK_COLL = 'chopper_unknown';
+const UNK_RE = /(مش عندي|مش متاكد|مش متأكد|مش موجودة عندنا|مش عندنا|مش عارف|معلومة مؤكدة|مش لاقي)/;
+
+function unkHash(s) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = (((h * 33) ^ s.charCodeAt(i)) >>> 0);
+  return h.toString(36);
+}
+
+async function logUnknown(q, pg) {
+  try {
+    const raw = String(q || '').trim().slice(0, 300);
+    if (raw.length < 4) return;
+    const n = normT(raw).slice(0, 300);
+    if (!n) return;
+    const docUrl = FS_BASE + '/' + UNK_COLL + '/' + unkHash(n);
+    const nowIso = new Date().toISOString();
+    let count = 1, first = nowIso;
+    try {
+      const g = await fetchT(docUrl, {}, 900);
+      if (g && g.ok) {
+        const d = await g.json();
+        const f = (d && d.fields) || {};
+        const c = Number((f.count && (f.count.integerValue || f.count.doubleValue)) || 0);
+        if (c > 0) count = c + 1;
+        if (f.firstAt && f.firstAt.timestampValue) first = f.firstAt.timestampValue;
+      }
+    } catch (e) {}
+    const mask = ['q', 'n', 'count', 'firstAt', 'lastAt', 'pg']
+      .map(function (k) { return 'updateMask.fieldPaths=' + k; }).join('&');
+    await fetchT(docUrl + '?' + mask, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: {
+        q: { stringValue: raw },
+        n: { stringValue: n },
+        count: { integerValue: String(count) },
+        firstAt: { timestampValue: first },
+        lastAt: { timestampValue: nowIso },
+        pg: { stringValue: String(pg || '').slice(0, 120) }
+      } })
+    }, 1200);
+  } catch (e) {}
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
@@ -516,6 +565,7 @@ module.exports = async function handler(req, res) {
   const ctx = String(b.ctx || '').slice(0, 40000).trim();
   /* جنس العميل بييجي من الموقع (إجابة السؤال أو البروفايل). فاضي = مش معروف. */
   const gen = String(b.g || '').slice(0, 2).trim();
+  const pg = String(b.pg || '').slice(0, 120);
   const genBlock = (gen === 'f')
     ? '\n\nجنس العميل: بنت. خاطبها بصيغة المؤنث في كل الردود («نورتي»، «عاملة إيه النهاردة»، «إنتِ»، «يا أستاذة»).'
     : (gen === 'm'
@@ -572,6 +622,7 @@ module.exports = async function handler(req, res) {
     const gd = guardReply(ans.text, gen);
     const body = { answer: gd.text, model: ans.model, ms: ans.ms };
     if (gd.v || gd.e) body.guard = { v: gd.v, e: gd.e };
+    if (UNK_RE.test(gd.text)) { try { await logUnknown(q, pg); } catch (e) {} }
     return res.status(200).json(body);
   }
   return res.status(502).json({ error: 'failed' });
