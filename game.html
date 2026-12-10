@@ -688,7 +688,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
       var q = Math.max(1, Number(c.qty) || 1);
       if (left > 0 && q > left) q = left;
       cart.push({ id: p.id, name: p.name || (p.amount + ""), amount: p.amount,
-                  priceEGP: p.priceEGP, qty: q, stock: left, type: p.type || "pack" });
+                  priceEGP: p.priceEGP, oldPrice: p.oldPrice || 0, qty: q, stock: left, type: p.type || "pack" });
     });
   }
 
@@ -1116,6 +1116,18 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     return cart.reduce(function (s, c) { return s + (c.priceEGP * c.qty); }, 0);
   }
 
+  /* السعر الأصلي للبند قبل خصم الفعالية */
+  function origPrice(c) {
+    return (c.oldPrice && c.oldPrice > c.priceEGP) ? c.oldPrice : c.priceEGP;
+  }
+  function origTotal() {
+    return cart.reduce(function (s, c) { return s + (origPrice(c) * c.qty); }, 0);
+  }
+  /* قيمة خصم الفعالية في السلة */
+  function evDiscount() {
+    return Math.max(0, origTotal() - cartTotal());
+  }
+
   function cartCount() {
     return cart.reduce(function (s, c) { return s + c.qty; }, 0);
   }
@@ -1131,7 +1143,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
 
   /* مجموع البنود اللي الكود بيمسها بس */
   function discountBase() {
-    return cart.reduce(function (s, c) { return s + (couponItemOk(c) ? (c.priceEGP * c.qty) : 0); }, 0);
+    return cart.reduce(function (s, c) { return s + (couponItemOk(c) ? (origPrice(c) * c.qty) : 0); }, 0);
   }
 
   function discountValue() {
@@ -1166,17 +1178,22 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     return "";
   }
 
+  /* الخصم الكبير بس اللي بيتطبق: الفعالية أو الكود، مش الاتنين فوق بعض */
+  function appliedDiscount() {
+    return Math.max(evDiscount(), discountValue());
+  }
   function netTotal() {
-    return Math.max(0, cartTotal() - discountValue());
+    return Math.max(0, origTotal() - appliedDiscount());
   }
 
   function paintDiscount() {
     var discRow = $("sumDisc"), discTxt = $("sumDiscTxt");
     if (!discRow || !discTxt) return;
-    var disc = discountValue();
-    var on = !!(coupon && disc > 0);
+    var ev = evDiscount(), cp = discountValue();
+    var best = Math.max(ev, cp);
+    var on = best > 0;
     discRow.classList.toggle("is-hidden", !on);
-    if (on) discTxt.textContent = "−" + disc + " ج.م";
+    if (on) discTxt.textContent = "−" + best + " ج.م" + (ev > cp ? " (فعالية)" : "");
   }
 
   function setCpnMsg(t, kind) {
@@ -1199,9 +1216,11 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
         row.parentNode.insertBefore(chip, row);
       }
       chip.classList.remove("is-hidden");
-      var partly = discountBase() < cartTotal();
-      chip.innerHTML = '<span>كود ' + esc(coupon.code) + ' مطبّق · خصم ' + discountValue() + ' ج.م' +
-        (partly ? couponScopeWord() : '') + '</span>' +
+      var partly = discountBase() < origTotal();
+      var evWins = evDiscount() > discountValue();
+      chip.innerHTML = '<span>كود ' + esc(coupon.code) +
+        (evWins ? ' · مش مطبّق — خصم الفعالية أكبر' : ' مطبّق · خصم ' + discountValue() + ' ج.م') +
+        (partly && !evWins ? couponScopeWord() : '') + '</span>' +
         '<button class="cpn-x" type="button" id="cpnX" aria-label="شيل الكود">&times;</button>';
       $("cpnX").addEventListener("click", function () {
         coupon = null;
@@ -1340,7 +1359,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     if (left >= 0 && q > left) q = left;
     cart = cart.filter(function (c) { return c.id !== p.id; });
     if (q > 0) {
-      cart.push({ id: p.id, name: p.name || (p.amount + ""), amount: p.amount, priceEGP: p.priceEGP, qty: q, stock: left, type: p.type || "pack" });
+      cart.push({ id: p.id, name: p.name || (p.amount + ""), amount: p.amount, priceEGP: p.priceEGP, oldPrice: p.oldPrice || 0, qty: q, stock: left, type: p.type || "pack" });
     }
     setMsg($("orderMsg"), "");
     renderPackages();
@@ -1707,7 +1726,9 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
       itemCount: cartCount(),
       totalEGP: netTotal(),
       subtotalEGP: cartTotal(),
-      discountEGP: discountValue(),
+      discountEGP: appliedDiscount(),
+      eventDiscountEGP: evDiscount(),
+      couponDiscountEGP: discountValue(),
       discountBaseEGP: discountBase(),
       couponCode: coupon ? coupon.code : "",
       couponType: coupon ? coupon.type : "",
