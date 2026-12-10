@@ -145,6 +145,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   background-size:200% 100%;animation:sk 1.2s linear infinite}
 @keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
 .foot{margin-top:26px;text-align:center;font-size:11.5px;font-weight:800;color:var(--muted)}
+  .rank-tabs{display:flex;gap:8px;margin:0 0 12px}
+  .rank-tab{flex:1;padding:9px 10px;border-radius:12px;border:1px solid var(--line-soft,#2a2a35);background:transparent;color:inherit;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+  .rank-tab.is-on{background:rgba(232,193,90,.14);border-color:rgba(232,193,90,.45);color:#E8C15A}
 </style>
 </head>
 <body>
@@ -166,7 +169,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <section class="board">
     <div class="board-head">
       <h2>ترتيب القراصنة</h2>
-      <span>أعلى 100</span>
+      <span id="winLabel">أعلى 100</span>
+    </div>
+    <div class="rank-tabs" id="rankTabs">
+      <button type="button" class="rank-tab is-on" data-tab="all">تصنيف دائم</button>
+      <button type="button" class="rank-tab" data-tab="week">تصنيف أسبوعي</button>
     </div>
     <div class="list" id="list">
       <div class="empty">سجّل دخول عشان تشوف ترتيب القراصنة.</div>
@@ -316,6 +323,79 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
   function paintBanner(xp) {}
 
+  /* ---------- التصنيف الأسبوعي ---------- */
+  var mode = "all", weekRows = [], weekBusy = false;
+  function viewRows() { return mode === "week" ? weekRows : rows; }
+  function cairoParts(ms) {
+    try {
+      var p = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(ms));
+      var o = {};
+      for (var i = 0; i < p.length; i++) { if (p[i].type !== "literal") o[p[i].type] = p[i].value; }
+      return { y: Number(o.year), m: Number(o.month), d: Number(o.day), h: Number(o.hour) % 24, mi: Number(o.minute) };
+    } catch (e) {
+      var n = new Date(ms);
+      return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate(), h: n.getHours(), mi: n.getMinutes() };
+    }
+  }
+  function weekStartParts() {
+    var c = cairoParts(Date.now());
+    var dow = new Date(Date.UTC(c.y, c.m - 1, c.d)).getUTCDay();
+    var back = (dow - 5 + 7) % 7;
+    if (dow === 5 && c.h < 10) back = 7;
+    var t = new Date(Date.UTC(c.y, c.m - 1, c.d - back));
+    return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };
+  }
+  function weekKeyCairo() {
+    var w = weekStartParts();
+    var mm = String(w.m); if (mm.length < 2) mm = "0" + mm;
+    var dd = String(w.d); if (dd.length < 2) dd = "0" + dd;
+    return w.y + "-" + mm + "-" + dd;
+  }
+  function weekLabel() {
+    var w = weekStartParts();
+    return "من الجمعة " + w.d + "/" + w.m + " الساعة 10 الصبح لحد دلوقتي";
+  }
+  function loadWeek() {
+    if (weekBusy) return;
+    weekBusy = true;
+    var fs = firebase.firestore();
+    fs.collection("leaderboard_weekly").where("weekStart", "==", weekKeyCairo()).get().then(function (snap) {
+      var list = [];
+      snap.forEach(function (d) {
+        var v = d.data() || {};
+        list.push({ uid: v.uid || "", name: v.name || "لاعب", xp: Number(v.xp) || 0, photo: v.photo || "", frame: -1 });
+      });
+      list.sort(function (a, b) { return b.xp - a.xp; });
+      weekRows = list.slice(0, 100).map(function (r, i) { r.pos = i + 1; return r; });
+      weekBusy = false;
+      if (mode === "week") paintList();
+    }).catch(function () {
+      weekRows = [];
+      weekBusy = false;
+      if (mode === "week") paintList();
+    });
+  }
+  function setMode(m) {
+    mode = m;
+    var tabs = document.querySelectorAll("#rankTabs .rank-tab");
+    for (var i = 0; i < tabs.length; i++) {
+      var on = tabs[i].getAttribute("data-tab") === m;
+      tabs[i].className = "rank-tab" + (on ? " is-on" : "");
+    }
+    var lbl = $("winLabel");
+    if (lbl) lbl.textContent = (m === "week") ? weekLabel() : "أعلى 100";
+    if (m === "week") { loadWeek(); }
+    paintList();
+  }
+  function wireTabs() {
+    var tabs = document.querySelectorAll("#rankTabs .rank-tab");
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].addEventListener("click", function () { setMode(this.getAttribute("data-tab")); });
+    }
+    var lbl = $("winLabel");
+    if (lbl) lbl.textContent = "أعلى 100";
+  }
+
   function paintMe() {}
 
   function buildLadder() {}
@@ -341,6 +421,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
   function paintList() {
     var host = $("list");
+    var rows = viewRows();
     if (!rows.length) {
       host.innerHTML = '<div class="empty">' + (uid
         ? "لسه مفيش حد في الترتيب.<br>أول شحنة تتسلّم هيبدأ الترتيب."
@@ -364,6 +445,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
   function boot() {
     if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    try { wireTabs(); } catch (e) {}
     var auth = firebase.auth(), fs = firebase.firestore();
 
     /* الترتيب بيتقرا بعد ما نعرف الزائر داخل ولا لأ،
