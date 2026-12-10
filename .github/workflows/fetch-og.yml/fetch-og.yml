@@ -1,0 +1,20 @@
+name: fetch-og
+on:
+  workflow_dispatch:
+  push:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the share image and commit it
+        run: |
+          curl -sL -o og-image.jpg "https://github.com/ahmedbebo54133-glitch/One-Piece-/releases/download/store-assets/og-image.jpg"
+          test "$(stat -c%s og-image.jpg)" -gt 100000
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add og-image.jpg
+          git commit -m "Add og-image.jpg for link previews" || exit 0
+          git push
