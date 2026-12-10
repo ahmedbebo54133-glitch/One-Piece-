@@ -1193,6 +1193,11 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
   /* لو الكود مش بيتطبق بنرجّع السبب بالعربي، ولو تمام بنرجّع فاضي */
   function couponProblem() {
     if (!coupon) return "";
+    if (coupon.ranks && coupon.ranks.length) {
+      if (!user) return "الكود ده للرتب الأعلى بس";
+      var rn = myRankName();
+      if (coupon.ranks.indexOf(rn) === -1) return "الكود ده للرتب الأعلى بس — رتبتك " + (rn || "غير معروفة");
+    }
     if (coupon.games.length && (!game || coupon.games.indexOf(game.id) === -1)) {
       return "الكود ده مش شغال على اللعبة دي";
     }
@@ -1508,7 +1513,8 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
           value: Number(c.value) || 0,
           minTotal: Number(c.minTotal) || 0,
           itemScope: (c.itemScope === "packs" || c.itemScope === "subs") ? c.itemScope : "both",
-          games: Array.isArray(c.games) ? c.games.filter(function (x) { return !!x; }) : []
+          games: Array.isArray(c.games) ? c.games.filter(function (x) { return !!x; }) : [],
+          ranks: Array.isArray(c.ranks) ? c.ranks.filter(function (x) { return !!x; }) : []
         };
         var badCode = couponProblem();
         if (badCode) { coupon = null; setCpnMsg(badCode, "bad"); return; }
