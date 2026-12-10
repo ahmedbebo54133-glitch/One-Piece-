@@ -213,5 +213,72 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   else setTimeout(boot, 60);
 })();
 </script>
+<script>
+/* ---------- ثيمات المواسم: نفس منطق الصفحة الرئيسية ---------- */
+(function () {
+  "use strict";
+  function isoDay(d) {
+    var p = function (n) { return ("0" + n).slice(-2); };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  }
+  function inRange(today, from, to) {
+    if (!from || !to) return false;
+    if (from <= to) return today >= from && today <= to;
+    return today >= from || today <= to;
+  }
+  function pickTheme(cfg) {
+    if (!cfg || cfg.enabled === false) return null;
+    var list = Array.isArray(cfg.themes) ? cfg.themes : [];
+    if (!list.length) return null;
+    if (cfg.mode === "auto") {
+      var today = isoDay(new Date());
+      for (var i = 0; i < list.length; i++) {
+        if (inRange(today, list[i].from, list[i].to)) return list[i];
+      }
+      return null;
+    }
+    for (var j = 0; j < list.length; j++) {
+      if (list[j].name === cfg.activeName) return list[j];
+    }
+    return null;
+  }
+  function applyTheme(t) {
+    if (!t) return;
+    var root = document.documentElement;
+    if (t.logo) root.style.setProperty("--logo", 'url("' + t.logo + '")');
+    if (t.accent && t.accent.gold) root.style.setProperty("--gold", t.accent.gold);
+    if (t.accent && t.accent.goldHi) root.style.setProperty("--gold-hi", t.accent.goldHi);
+    if (t.accent && t.accent.goldLo) root.style.setProperty("--gold-lo", t.accent.goldLo);
+    var decor = Array.isArray(t.decor) ? t.decor.filter(function (x) { return !!x; }).slice(0, 4) : [];
+    if (decor.length) {
+      var layer = document.createElement("div");
+      layer.id = "themeDecor";
+      layer.style.cssText = "position:fixed;top:0;left:0;right:0;height:200px;pointer-events:none;z-index:35;overflow:hidden";
+      var spots = ["left:2%;top:6px;width:58px", "right:4%;top:2px;width:48px", "left:26%;top:0;width:40px", "right:24%;top:14px;width:36px"];
+      decor.forEach(function (src, i) {
+        var im = document.createElement("img");
+        im.src = src;
+        im.alt = "";
+        im.style.cssText = "position:absolute;opacity:.9;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45));" + spots[i];
+        layer.appendChild(im);
+      });
+      document.body.appendChild(layer);
+    }
+  }
+  function boot(tries) {
+    tries = tries || 0;
+    if (typeof firebase === "undefined" || !firebase.apps || !firebase.apps.length) {
+      if (tries < 40) setTimeout(function () { boot(tries + 1); }, 300);
+      return;
+    }
+    firebase.firestore().collection("settings").doc("theme").get().then(function (d) {
+      if (!d.exists) return;
+      applyTheme(pickTheme(d.data() || {}));
+    }).catch(function () {});
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(boot, 80); });
+  else setTimeout(boot, 80);
+})();
+</script>
 </body>
 </html>
