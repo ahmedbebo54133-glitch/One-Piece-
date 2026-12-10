@@ -1230,13 +1230,13 @@ ul,ol{list-style:none}
     var web = (t && t.wordWeb) ? String(t.wordWeb) : "";
     var css = "";
     if (src) {
-      css += ".hero h1 .grad::after{content:\"\";display:inline-block;width:1.15em;height:1.15em;" +
-        "margin-inline-start:.14em;vertical-align:-.12em;background:url(\"" + src + "\") center/contain no-repeat;" +
+      css += ".hero h1 .grad::after{content:\"\";display:inline-block;width:1.6em;height:1.6em;" +
+        "margin-inline-start:.2em;vertical-align:-.22em;background:url(\"" + src + "\") center/contain no-repeat;" +
         "filter:drop-shadow(0 6px 12px rgba(0,0,0,.5));pointer-events:none}";
     }
     if (web) {
       css += ".hero h1 .tfWord{position:relative;display:inline-block;z-index:1}" +
-        ".hero h1 .tfWord::before{content:\"\";position:absolute;left:50%;top:50%;width:2.2em;height:2.2em;" +
+        ".hero h1 .tfWord::before{content:\"\";position:absolute;left:50%;top:47%;width:1.65em;height:1.65em;" +
         "transform:translate(-50%,-50%);background:url(\"" + web + "\") center/contain no-repeat;" +
         "filter:invert(1) brightness(1.15) drop-shadow(0 4px 10px rgba(0,0,0,.45));opacity:.85;z-index:-1;pointer-events:none}";
     }
