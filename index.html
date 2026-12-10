@@ -1127,11 +1127,11 @@ ul,ol{list-style:none}
     if (!fx) { tfStyle("themeFxCss", ""); return; }
     var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     var css = "#themeFx{position:fixed;inset:0;pointer-events:none;z-index:34;overflow:hidden}" +
-      "#themeFx .tf-web{position:absolute;width:150px;height:150px;opacity:.7}" +
-      "#themeFx .tf-bat{position:absolute;width:88px;height:39px;opacity:.95}" +
+      "#themeFx .tf-web{position:absolute;width:120px;height:120px;opacity:.7}" +
+      "#themeFx .tf-bat{position:absolute;width:52px;height:23px;opacity:.92}" +
       "#themeFx .tf-flake{position:absolute;top:-14px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 0 7px rgba(190,220,255,.55)}" +
-      "#themeFx .tf-snowman{position:absolute;left:10px;bottom:8px;width:62px;height:90px;opacity:.9}#themeFx .tf-candle{position:absolute;left:auto;right:12px;bottom:10px;width:56px;height:96px;opacity:.95}" +
-      "@keyframes tfBatMove{0%,100%{transform:translateY(0) translateX(0)}50%{transform:translateY(-14px) translateX(7px)}}@media (max-width:720px){#themeFx .tf-bat:nth-of-type(n+6){display:none}}@keyframes tfSwing{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}@keyframes tfFlicker{0%,100%{opacity:.82}50%{opacity:1}}" +
+      "#themeFx .tf-snowman{position:absolute;left:10px;bottom:8px;width:62px;height:90px;opacity:.9}" +
+      "@keyframes tfBatMove{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}" +
       "@keyframes tfFall{0%{transform:translate3d(0,-24px,0)}100%{transform:translate3d(0,104vh,0)}}" +
       "@keyframes tfBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}";
     tfStyle("themeFxCss", css);
@@ -1140,12 +1140,11 @@ ul,ol{list-style:none}
     wrap.setAttribute("aria-hidden", "true");
     var html = "";
     if (fx === "halloween") {
-      html += '<div class="tf-web" style="left:-26px;top:62px">' + TF_WEB + "</div>";
-      html += '<div class="tf-web" style="right:-26px;bottom:96px;transform:scale(-1,-1)">' + TF_WEB + "</div>";
-      html += '<div class="tf-candle"' + (reduce ? "" : ' style="animation:tfBob 5s ease-in-out infinite"') + ">" + TF_CANDLE + "</div>";
-      var bats = ["left:20%;top:84px", "left:35%;top:152px", "left:47%;top:68px", "left:52%;top:268px", "left:40%;top:352px", "left:58%;top:528px"];
+      html += '<div class="tf-web" style="left:-8px;top:-8px">' + TF_WEB + "</div>";
+      html += '<div class="tf-web" style="right:-8px;top:-8px;transform:scaleX(-1)">' + TF_WEB + "</div>";
+      var bats = ["left:10%;top:96px", "right:14%;top:58px", "left:44%;top:26px"];
       for (var b = 0; b < bats.length; b++) {
-        html += '<div class="tf-bat" style="' + bats[b] + (reduce ? "" : (";animation:tfBatMove " + (12 + b) + "s ease-in-out " + (b * 0.9) + "s infinite")) + '">' + TF_BAT + "</div>";
+        html += '<div class="tf-bat" style="' + bats[b] + (reduce ? "" : (";animation:tfBatMove " + (6 + b) + "s ease-in-out " + (b * 0.7) + "s infinite")) + '">' + TF_BAT + "</div>";
       }
     } else if (fx === "winter") {
       var n = reduce ? 8 : 14;
@@ -1161,60 +1160,6 @@ ul,ol{list-style:none}
     }
     wrap.innerHTML = html;
     document.body.appendChild(wrap);
-    tfHeroDecor(fx === "halloween");
-  }
-  var TF_CANDLE = '<svg viewBox="0 0 40 78" width="100%" height="100%">' +
-    '<ellipse cx="20" cy="73" rx="13" ry="4" fill="rgba(232,193,90,.2)"/>' +
-    '<rect x="9" y="27" width="22" height="45" rx="4" fill="#f3e8d1"/>' +
-    '<rect x="9" y="27" width="22" height="7" rx="3.5" fill="#e4d5b6"/>' +
-    '<path d="M11 34 q5 7 0 13" stroke="#e4d5b6" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-    '<line x1="20" y1="27" x2="20" y2="20" stroke="#2a2230" stroke-width="2"/>' +
-    '<path d="M20 4 q8 9 4.5 14 q-2 4 -4.5 4 q-3 0 -4.5 -4 q-3.5 -5 4.5 -14z" fill="rgba(255,150,60,.95)"/>' +
-    '<path d="M20 10 q4 6 2 9 q-1 2.5 -2 2.5 q-1.5 0 -2.5 -2.5 q-2 -3.5 2.5 -9z" fill="rgba(255,240,170,.98)"/></svg>';
-  function tfHeroDecor(on) {
-    var old = document.querySelectorAll(".tfHeroWeb,.tfHeroSpider");
-    for (var i = 0; i < old.length; i++) { if (old[i].parentNode) old[i].parentNode.removeChild(old[i]); }
-    if (!on) return;
-    var sp = document.querySelector(".tfWord");
-    if (!sp) {
-      var cands = document.querySelectorAll("h1,h2");
-      for (var k = 0; k < cands.length && !sp; k++) {
-        var el = cands[k];
-        for (var j = 0; j < el.childNodes.length; j++) {
-          var n = el.childNodes[j];
-          if (n.nodeType === 3 && n.nodeValue.indexOf("\u0627\u0634\u062d\u0646") >= 0) {
-            var parts = n.nodeValue.split("\u0627\u0634\u062d\u0646");
-            var f = document.createDocumentFragment();
-            f.appendChild(document.createTextNode(parts[0]));
-            sp = document.createElement("span");
-            sp.className = "tfWord";
-            sp.textContent = "\u0627\u0634\u062d\u0646";
-            f.appendChild(sp);
-            f.appendChild(document.createTextNode(parts.slice(1).join("\u0627\u0634\u062d\u0646")));
-            el.replaceChild(f, n);
-            break;
-          }
-        }
-      }
-    }
-    if (!sp) return;
-    sp.style.position = "relative";
-    sp.style.display = "inline-block";
-    sp.style.zIndex = "1";
-    var w = document.createElement("span");
-    w.className = "tfHeroWeb";
-    w.setAttribute("aria-hidden", "true");
-    w.style.cssText = "position:absolute;left:-18px;top:-14px;right:-18px;bottom:-12px;z-index:-1;pointer-events:none;opacity:.95";
-    w.innerHTML = TF_WORDWEB;
-    sp.appendChild(w);
-    var sd = document.createElement("span");
-    sd.className = "tfHeroSpider";
-    sd.setAttribute("aria-hidden", "true");
-    sd.style.cssText = "position:absolute;left:100%;top:84%;width:44px;height:62px;z-index:3;pointer-events:none;margin-left:2px;transform-origin:50% 0";
-    sd.innerHTML = TF_SPIDER;
-    var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    if (!reduce) sd.style.animation = "tfSwing 7s ease-in-out infinite";
-    sp.appendChild(sd);
   }
   function tfExtra(t) {
     if (!t) return;
