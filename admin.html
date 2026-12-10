@@ -676,6 +676,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         <label class="fld">تخلص<input type="datetime-local" id="evEnd"></label>
       </div>
       <label class="fld">نص الشريط (اختياري)<input type="text" id="evBanner" placeholder="مثال: خصم 15% لحد الجمعة" maxlength="80"></label>
+      <div class="fld">
+        <span style="display:block;margin-bottom:6px;font-weight:800">الرتب اللي تشوف العرض (اختياري)</span>
+        <div id="evRanks" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+        <small style="opacity:.7;display:block;margin-top:6px">لو مفيش رتبة متعلمة، العرض لكل الناس. الزائر اللي من غير حساب مش بيشوف عرض مخصص لرتب.</small>
+      </div>
       <p class="form-msg" id="evMsg" role="alert"></p>
       <div class="modal-actions">
         <button class="btn btn-gold" type="submit">حفظ</button>
@@ -1558,6 +1563,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         + '<div style="flex:1;line-height:1.8">'
         + '<b>' + esc(e.name || "فعالية") + '</b>'
         + '<div style="font-size:13px;opacity:.8">' + esc(val) + ' — ' + (e.gameId ? esc(e.gameName || e.gameId) : "كل الألعاب") + '</div>'
+        + (e.ranks && e.ranks.length ? '<div style="font-size:12.5px;opacity:.75">الرتب: ' + esc(e.ranks.join("، ")) + '</div>' : '')
         + '<div style="font-size:12.5px;opacity:.7">' + (e.startMs ? evFmt(e.startMs) : "من دلوقتي") + ' ← ' + (e.endMs ? evFmt(e.endMs) : "مفتوحة") + '</div>'
         + '</div>'
         + '<div style="white-space:nowrap;font-size:12.5px;color:' + col + ';font-weight:800">' + esc(st) + '</div>'
@@ -1587,6 +1593,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           id: d.id, name: String(v.name || ""), mode: v.mode === "fixed" ? "fixed" : "percent",
           value: Number(v.value) || 0, gameId: String(v.gameId || ""), gameName: String(v.gameName || ""),
           scope: String(v.scope || "all"), banner: String(v.banner || ""), active: v.active !== false,
+          ranks: Array.isArray(v.ranks) ? v.ranks.filter(function (x) { return !!x; }) : [],
           startMs: v.startAt && v.startAt.toMillis ? v.startAt.toMillis() : 0,
           endMs: v.endAt && v.endAt.toMillis ? v.endAt.toMillis() : 0
         });
@@ -1602,6 +1609,25 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     var d = new Date(ms);
     return d.getFullYear() + "-" + evPad(d.getMonth() + 1) + "-" + evPad(d.getDate()) + "T" + evPad(d.getHours()) + ":" + evPad(d.getMinutes());
   }
+  function evPaintRanks(sel) {
+    var box = $("evRanks");
+    if (!box) return;
+    var list = (window.RANK && window.RANK.list) ? window.RANK.list : [];
+    sel = sel || [];
+    var h = "";
+    list.forEach(function (r) {
+      var on = sel.indexOf(r.name) >= 0 ? " checked" : "";
+      h += '<label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;padding:6px 10px;border-radius:10px;border:1px solid rgba(0,0,0,.12);cursor:pointer">' +
+        '<input type="checkbox" class="ev-rank" value="' + esc(r.name) + '"' + on + '>' +
+        '<span style="color:' + (r.color || "#333") + '">' + esc(r.name) + '</span></label>';
+    });
+    box.innerHTML = h || '<small style="opacity:.7">مفيش رتب متاحة</small>';
+  }
+  function evPickedRanks() {
+    var out = [];
+    document.querySelectorAll(".ev-rank").forEach(function (c) { if (c.checked) out.push(c.value); });
+    return out;
+  }
   function openEv(id) {
     if (!evModal) return;
     evLoadGames($("evGame"));
@@ -1613,6 +1639,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     $("evValue").value = e ? e.value : 10;
     $("evScope").value = e ? e.scope : "all";
     $("evBanner").value = e ? e.banner : "";
+    evPaintRanks(e ? (e.ranks || []) : []);
     $("evStart").value = e ? evInput(e.startMs) : evInput(Date.now());
     $("evEnd").value = e ? evInput(e.endMs) : evInput(Date.now() + 24 * 3600 * 1000);
     if (evMsg) evMsg.textContent = "";
@@ -1641,6 +1668,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       var data = {
         name: name, mode: mode, value: val, scope: $("evScope").value || "all",
         gameId: gid, gameName: gname, banner: $("evBanner").value.trim(),
+        ranks: evPickedRanks(),
         active: true,
         startAt: sMs ? firebase.firestore.Timestamp.fromDate(new Date(sMs)) : null,
         endAt: eMs ? firebase.firestore.Timestamp.fromDate(new Date(eMs)) : null,
