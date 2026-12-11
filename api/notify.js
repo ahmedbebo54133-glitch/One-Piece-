@@ -5,6 +5,8 @@
    التوكن وchat_id بيتقروا من process.env بس:
      TELEGRAM_BOT_TOKEN
      TELEGRAM_CHAT_ID
+   دومينات المتجر المسموح لها تتصل بالـendpoint:
+     ALLOWED_ORIGINS  (اختياري — قائمة مفصولة بفاصلة، بتتضاف على الافتراضي)
    ممنوع أي توكن في الفرونت أو في أي ملف في المشروع، وممنوع يتسجل في اللوجز.
    ========================================================== */
 'use strict';
@@ -13,7 +15,14 @@ var TELEGRAM_URL = 'https://api.telegram.org';
 var TELEGRAM_TIMEOUT_MS = 8000;
 var MAX_TEXT = 2000;
 var MAX_BODY_BYTES = 8192;
-var ALLOWED_ORIGIN = 'https://onepiece-mu-ashen.vercel.app';
+
+/* الدومينات الرسمية للمتجر. لو الدومين اتغير تاني، يتضاف هنا
+   أو في متغير البيئة ALLOWED_ORIGINS من غير ما نلمس الكود. */
+var DEFAULT_ORIGINS = [
+  'https://onepiece-store-eg.vercel.app',
+  'https://onepiece-mu-ashen.vercel.app',
+  'https://one-piece-store-theta.vercel.app'
+];
 
 function send(res, status, body) {
   res.statusCode = status;
@@ -44,15 +53,35 @@ function readBody(req) {
   });
 }
 
-/* حماية بسيطة من العبث: لو الطلب جاي من origin تاني نرفضه */
+function norm(o) {
+  return String(o).trim().toLowerCase().replace(/\/+$/, '');
+}
+
+/* حماية بسيطة من العبث: لو الطلب جاي من origin مش بتاع المتجر نرفضه */
 function originOk(req) {
   var origin = req.headers && req.headers.origin;
   if (!origin) return true;                    // مش متصفح (سيرفر/تست) — مفيش origin
-  var o = Array.isArray(origin) ? String(origin[0]) : String(origin);
-  return o.indexOf(ALLOWED_ORIGIN) === 0;
+  var o = norm(Array.isArray(origin) ? origin[0] : origin);
+  if (!o) return true;
+
+  var list = DEFAULT_ORIGINS.map(norm);
+  String(process.env.ALLOWED_ORIGINS || '').split(',').forEach(function (s) {
+    var v = norm(s);
+    if (v) list.push(v);
+  });
+  if (list.indexOf(o) !== -1) return true;
+
+  /* أي نشر تاني لنفس المشروع على Vercel (preview) أو دومين بديل باسم المشروع */
+  var m = /^https:\/\/([a-z0-9-]+)\.vercel\.app$/.exec(o);
+  if (m && /one-?piece/.test(m[1])) return true;
+
+  /* تجربة محلية */
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)) return true;
+
+  return false;
 }
 
-/* نداء تليجرام. بيرجع { ok:true } أو { ok:false } */
+/* نداء تليجرام. بيرجع { ok:true } أو { ok:false, status, desc } */
 function askTelegram(token, chatId, text) {
   var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
   var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, TELEGRAM_TIMEOUT_MS);
@@ -63,12 +92,13 @@ function askTelegram(token, chatId, text) {
     body: JSON.stringify({ chat_id: chatId, text: text, disable_web_page_preview: true }),
     signal: ctrl ? ctrl.signal : undefined
   }).then(function (r) {
-    if (!r.ok) return { ok: false };
     return r.json().then(function (d) {
-      return { ok: !!(d && d.ok === true) };
-    }, function () { return { ok: false }; });
-  }).catch(function () {
-    return { ok: false };
+      if (r.ok && d && d.ok === true) return { ok: true };
+      /* كود الخطأ من تليجرام نفسه — مفيهوش توكن ولا chat_id */
+      return { ok: false, status: r.status, desc: (d && d.description) ? String(d.description) : '' };
+    }, function () { return { ok: false, status: r.status, desc: 'bad json' }; });
+  }).catch(function (e) {
+    return { ok: false, status: 0, desc: (e && e.name) === 'AbortError' ? 'timeout' : 'network' };
   }).then(function (out) {
     clearTimeout(timer);
     return out;
@@ -111,7 +141,8 @@ module.exports = async function handler(req, res) {
 
   var out = await askTelegram(token, chatId, text);
   if (!out.ok) {
-    send(res, 502, { ok: false });
+    /* سبب الفشل بيرجع للفرونت (بدون توكن) عشان يتشخص بسرعة */
+    send(res, 502, { ok: false, error: 'telegram', status: out.status || 0, desc: out.desc || '' });
     return;
   }
   send(res, 200, { ok: true });
