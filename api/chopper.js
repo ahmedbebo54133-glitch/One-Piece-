@@ -640,7 +640,7 @@ module.exports = async function handler(req, res) {
     const gd = guardReply(ans.text, gen);
     const body = { answer: gd.text, model: ans.model, ms: ans.ms };
     if (gd.v || gd.e) body.guard = { v: gd.v, e: gd.e };
-    if (UNK_RE.test(gd.text)) { try { await logUnknown(q, pg); } catch (e) {} }
+    if (UNK_RE.test(gd.text)) { body.unknown = true; try { await logUnknown(q, pg); } catch (e) {} }
     return res.status(200).json(body);
   }
   return res.status(502).json({ error: 'failed' });
