@@ -99,8 +99,13 @@ module.exports = async function handler(req, res) {
   let out = { ok: false };
   try {
     const t = await tavily(q);
-    if (t && t.results && t.results.length) {
-      out = { ok: true, answer: t.answer || '', results: t.results };
+    let res = (t && t.results) || [];
+    /* سؤال سعر: لازم النتيجة فيها رقم وعملة، وإلا منعرضش كلام مالوش لازمة */
+    if (res.length && PRICE_RE.test(q)) {
+      res = res.filter(x => /\d/.test(x.content) && /(جنيه|ج\.م|EGP|LE)/i.test(x.content));
+    }
+    if (res.length) {
+      out = { ok: true, answer: t.answer || '', results: res };
     } else if (t && t.limited) {
       out = { ok: false, limited: true };
     }
