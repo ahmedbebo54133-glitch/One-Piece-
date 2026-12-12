@@ -247,7 +247,19 @@
       if (mine(s)) return true;
       var m = /chopper-([a-z0-9]+)\.png/i.exec(s);
       var u = packImg('eid-' + (EID_IMG[m ? m[1] : 'idle'] || 'idle'));
-      if (u) im.setAttribute('src', u);
+      if (!u) return true;
+      try {
+        if (im.__occLocked) { if (im.getAttribute('src') !== u) im.setAttribute('src', u); }
+        else {
+          im.__occLocked = 1;
+          im.setAttribute('src', u);
+          Object.defineProperty(im, 'src', {
+            configurable: true,
+            get: function () { return this.getAttribute('src') || ''; },
+            set: function () { this.setAttribute('src', u); }
+          });
+        }
+      } catch (e) { try { im.setAttribute('src', u); } catch (e2) {} }
       return true;
     };
     fix();
