@@ -28,7 +28,7 @@
      - الصور بتتحمّل من occ-pack.js جوه نافذة المناسبة بس.
   ========================================================== */
   var EID_WINDOWS = [
-    { key: 'fitr', from: '2026-12-12', to: '2026-12-12' },
+    { key: 'fitr', from: '2027-03-09', to: '2027-03-12' },
     { key: 'adha', from: '2027-05-16', to: '2027-05-19' }
   ];
   var RAMADAN_THEME_NAME = 'رمضان';      /* اسم الثيم في settings/theme */
@@ -44,7 +44,7 @@
   }
   function occNow() {
     var t = todayStr(), i;
-    if (false) {
+    if (true) {
       return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: false, fireworks: false };
     }
     for (i = 0; i < EID_WINDOWS.length; i++) {
