@@ -1,4 +1,67 @@
-/* بحث Tavily بدون مفتاح — النداء من السيرفر عشان الهيدر يبقى ثابت والحد على IP واحد */
+/* بحث Tavily بدون مفتاح + بديل مجاني من ويكيبيديا.
+   النداء من السيرفر عشان الهيدر يثبت والحد على IP واحد. */
+
+const CACHE = new Map();
+const CACHE_MS = 10 * 60 * 1000;
+
+function cacheGet(q) {
+  const hit = CACHE.get(q);
+  if (!hit) return null;
+  if (Date.now() - hit.at > CACHE_MS) { CACHE.delete(q); return null; }
+  return hit.payload;
+}
+function cacheSet(q, payload) {
+  if (CACHE.size > 80) CACHE.clear();
+  CACHE.set(q, { at: Date.now(), payload: payload });
+}
+
+function fetchT(url, opts, ms) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  return fetch(url, Object.assign({}, opts, { signal: ctrl.signal })).finally(() => clearTimeout(timer));
+}
+
+async function tavily(q) {
+  const r = await fetchT('https://api.tavily.com/search', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'X-Tavily-Access-Mode': 'keyless' },
+    body: JSON.stringify({ query: q, max_results: 5, search_depth: 'basic' })
+  }, 6000);
+  if (r.status === 429) return { limited: true };
+  if (!r.ok) return {};
+  const j = await r.json();
+  const results = (j.results || []).map(x => ({
+    title: String(x.title || '').slice(0, 160),
+    url: String(x.url || ''),
+    content: String(x.content || '').slice(0, 600)
+  })).filter(x => x.url);
+  return { answer: String(j.answer || '').slice(0, 400), results: results };
+}
+
+/* أسعار الصرف والأسعار اللحظية مش موجودة في ويكيبيديا، فمش بنحاول فيها */
+const PRICE_RE = /(سعر|بكام|كام\s|سعر الصرف|دولار|يورو|ريال|دينار|جنيه|النهاردة|اليوم|لحظي)/;
+
+async function wiki(q) {
+  const u1 = 'https://ar.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=' + encodeURIComponent(q);
+  const r1 = await fetchT(u1, {}, 3500);
+  if (!r1.ok) return {};
+  const j1 = await r1.json();
+  const hit = (j1.query && j1.query.search && j1.query.search[0]) || null;
+  if (!hit || !hit.title) return {};
+  const u2 = 'https://ar.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&format=json&redirects=1&titles=' + encodeURIComponent(hit.title);
+  const r2 = await fetchT(u2, {}, 3500);
+  if (!r2.ok) return {};
+  const j2 = await r2.json();
+  const pages = (j2.query && j2.query.pages) || {};
+  const first = Object.keys(pages).map(k => pages[k])[0];
+  const ex = first && first.extract ? String(first.extract).replace(/\s+/g, ' ').trim() : '';
+  if (!ex) return {};
+  return {
+    answer: ex.slice(0, 400),
+    results: [{ title: hit.title, url: 'https://ar.wikipedia.org/wiki/' + encodeURIComponent(String(hit.title).replace(/ /g, '_')), content: ex.slice(0, 600) }]
+  };
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('content-type', 'application/json; charset=utf-8');
   res.setHeader('cache-control', 'no-store');
@@ -7,27 +70,27 @@ module.exports = async function handler(req, res) {
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
   const q = String((body && body.q) || '').slice(0, 300).trim();
   if (!q) { res.status(200).json({ ok: false }); return; }
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 9000);
+
+  const cached = cacheGet(q);
+  if (cached) { res.status(200).json(cached); return; }
+
+  let out = { ok: false };
   try {
-    const r = await fetch('https://api.tavily.com/search', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'X-Tavily-Access-Mode': 'keyless' },
-      body: JSON.stringify({ query: q, max_results: 5, search_depth: 'basic' }),
-      signal: ctrl.signal
-    });
-    clearTimeout(timer);
-    if (r.status === 429) { res.status(200).json({ ok: false, limited: true }); return; }
-    if (!r.ok) { res.status(200).json({ ok: false }); return; }
-    const j = await r.json();
-    const results = (j.results || []).map(x => ({
-      title: String(x.title || '').slice(0, 160),
-      url: String(x.url || ''),
-      content: String(x.content || '').slice(0, 600)
-    })).filter(x => x.url);
-    res.status(200).json({ ok: results.length > 0, answer: String(j.answer || '').slice(0, 400), results });
+    const t = await tavily(q);
+    if (t && t.results && t.results.length) {
+      out = { ok: true, answer: t.answer || '', results: t.results };
+    } else if (t && t.limited) {
+      out = { ok: false, limited: true };
+    }
+    if (!out.ok && !PRICE_RE.test(q)) {
+      const w = await wiki(q);
+      if (w && w.results && w.results.length) {
+        out = { ok: true, answer: w.answer || '', results: w.results, from: 'wiki' };
+      }
+    }
   } catch (e) {
-    clearTimeout(timer);
-    res.status(200).json({ ok: false });
+    out = { ok: false };
   }
+  if (out.ok) cacheSet(q, out);
+  res.status(200).json(out);
 };
