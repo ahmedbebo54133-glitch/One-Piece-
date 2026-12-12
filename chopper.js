@@ -49,6 +49,17 @@
   }
   function occNow() {
     var t = todayStr(), i;
+    /* TEMP PREVIEW: ?occ=ramadan|halloween|eid|winter - يُشال بعد التصوير */
+    try {
+      var q = (location.search.match(/[?&]occ=([a-z]+)/) || [])[1];
+      if (q) {
+        if (q === 'ramadan') return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: false, fireworks: false };
+        if (q === 'halloween') return { key: 'halloween', garland: false, accent: 'hw-pumpkin', chopper: false, fireworks: false, bats: true, web: true };
+        if (q === 'winter') return { key: 'winter', garland: false, accent: null, chopper: false, fireworks: false, snowman: true };
+        if (q === 'eid') return { key: 'eid-adha', garland: false, accent: 'occ-gift', chopper: true, fireworks: true };
+      }
+    } catch (e) {}
+
     if (ramadanWin && ramadanWin.from && t >= ramadanWin.from && t <= ramadanWin.to) {
       return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: false, fireworks: false };
     }
@@ -269,14 +280,19 @@
       if (!host || !u) return false;
       var o = host.querySelector('.occ-chop');
       if (!o) {
-        o = document.createElement('img');
+        o = document.createElement('span');
         o.className = 'occ-chop';
-        o.alt = ''; o.setAttribute('aria-hidden', 'true');
+        o.setAttribute('aria-hidden', 'true');
+        var inn = document.createElement('img');
+        inn.className = 'occ-chop-img'; inn.alt = '';
+        o.appendChild(inn);
         if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
         host.appendChild(o);
       }
-      if (o.getAttribute('src') !== u) o.setAttribute('src', u);
-      o.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:118%;height:118%;object-fit:contain;pointer-events:none;z-index:2;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))';
+      var inn2 = o.querySelector('img');
+      if (inn2 && inn2.getAttribute('src') !== u) inn2.setAttribute('src', u);
+      o.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;height:100%;border-radius:50%;overflow:hidden;pointer-events:none;z-index:2;box-shadow:0 8px 14px rgba(0,0,0,.45)';
+      if (inn2) inn2.style.cssText = 'position:absolute;left:50%;top:6%;transform:translateX(-50%);width:148%;height:148%;object-fit:contain';
       var im = document.getElementById('chopImg');
       if (im && im.style.visibility !== 'hidden') im.style.visibility = 'hidden';
       return true;
