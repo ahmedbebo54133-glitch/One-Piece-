@@ -1439,6 +1439,7 @@
   var STORE_ME_ANS = 'أنا تشوبر، المساعد الآلي بتاع ستور وان بيس — ومحمد (لوفي) صاحب المتجر هو اللي عملني 🦌💛';
   var STORE_CHOPPER_ANS = 'تشوبر هو تميمة ستور وان بيس ومساعدك هنا، وشخصية من ون بيس (الرنة الطبيبة بتاعة طاقم قبعة القش) 🦌';
   var STORE_ORDERS_ANS = 'مش بقدر أشوف مشترياتك السابقة من الشات. لو عندك رقم الطلب أو الإيميل اللي اشتريت بيه، كلّمني على واتساب وأنا أشوفه لك:';
+  var STORE_NOGAME_ANS = 'إحنا بنشحن: موبايل ليجند، ببجي موبايل، فري فاير، هونر أوف كينجز، وFC موبايل بس — اللعبة دي مش عندنا 🦌🎮';
   var STORE_ITEMS_ANS = 'أشهر الأدوات في موبايل ليجند:\n• ضرر فيزيائي: Blade of Despair، Berserker\'s Fury، Scarlet Phantom، Haas\' Claws، Endless Battle، Malefic Roar\n• سحرية: Holy Crystal، Lightning Truncheon، Glowing Wand، Concentrated Energy، Divine Glaive\n• دفاع: Athena\'s Shield، Antique Cuirass، Dominance Ice، Immortality، Radiant Armor\n• جزمة: Warrior Boots، Tough Boots، Magic Shoes، Rapid Boots، Arcane Boots\nمحتاج تفاصيل أداة معينة أو بيلد بطل؟ اكتب اسمه.';
   var STORE_HEROES_ANS = 'أشهر أبطال موبايل ليجند:\n• تانك: تيجريل، فرانكو، خفرة، أطلس\n• فايتر: تشو، يو زونج، باكيتو، ألفا\n• أساسين: جوسيون، لانسلوت، هايابوسا، لينج، فاني\n• ميج: كاجورا، لونوكس، هاريت، يوري\n• ماركسمان: لايلا، ميا، برونو، بياتريكس، وان وان\n• سوبورت: أنجيلا، إستس، رافاييلا، فلورين';
   var STORE_COC_ANS = 'كلاش أوف كلانز مش من الألعاب اللي بنشحنها. بنشحن: موبايل ليجند، ببجي موبايل، فري فاير، هونر أوف كينجز، وFC موبايل 🦌🎮';
@@ -1452,7 +1453,13 @@
     if (isStore && /(مؤسس|مؤلف|صاحب|مالك|مطور|صانع|مين)/.test(n)) return STORE_OWNER_ANS;
     if (!isStore && isOP && /(مءلف|مؤلف|كاتب|مين عمل|مين كتب)/.test(n)) return STORE_AUTHOR_ANS;
     if (/(كلاش|clash)/i.test(n) && /(ابطال|أبطال|معدات|ادوات|أدوات)/.test(n)) return STORE_COC_ANS;
-    if (/(فورتنايت|fortnite|روبلوكس|roblox|ماينكرافت|minecraft|جينشين|genshin|كلاش رويال|clash royale|بلايستيشن|playstation|ستيم|steam)/i.test(n)) return STORE_COC_ANS;
+    if (/what games|which games|games do you|what do you support/i.test(n)) return 'We top up: Mobile Legends, PUBG Mobile, Free Fire, Honor of Kings and FC Mobile 🦌🎮';
+    if (/fawry/i.test(n)) return 'Yes, we accept Fawry. The Fawry number shows on the order page when you pick it 💛';
+    if (/cash on delivery|cash upon delivery/i.test(n)) return 'No cash on delivery. Payment is an online transfer (Vodafone Cash, Etisalat Cash, Orange Cash or Fawry), then you upload the transfer screenshot on the order page 💛';
+    if (/(ازيك|صباح الخير|مساء الخير|هاي|هلا|السلام عليكم|اهلا|أهلا)/.test(n) && n.length < 40) return 'أهلاً بيك 🦌 أنا تشوبر مساعد المتجر — تحب أساعدك في إيه النهاردة؟';
+    if (/(شكرا|شكراً|تسلم|ميرسي|thanks|thank you)/.test(n)) return 'العفو 🦌 أنا دايماً في الخدمة 💛';
+    if (/(غبي|حمار|فاشل|زفت|خرا)/.test(n)) return 'حقك عليّا لو ضايقتك بحاجة 🙏 قولي محتاج إيه وأنا أساعدك.';
+    if (/(فورتنايت|fortnite|روبلوكس|roblox|ماينكرافت|minecraft|جينشين|genshin|كلاش رويال|clash royale|بلايستيشن|playstation|ستيم|steam)/i.test(n)) return STORE_NOGAME_ANS;
     if (/vodafone/i.test(n) && /(pay|payment|how|transfer)/i.test(n)) return 'To pay with Vodafone Cash:\n1. Pick your package and enter your game ID on the order page.\n2. Choose Vodafone Cash and transfer the amount to the number shown there.\n3. Upload the transfer screenshot on the same page.\n4. The admin reviews it and delivers your order right away 💛';
     if (/(معدات|ادوات|أدوات|items)/i.test(n) && !/(حفر|مقاولات|ثقيله|ثقيلة)/.test(n)) return STORE_ITEMS_ANS;
     if (/(ابطال|أبطال|بطل|هيرو|heroes|hero)/i.test(n)) return STORE_HEROES_ANS;
@@ -1802,6 +1809,15 @@
     askAI(q, function (ai) {
       drop(t);
       var ans = ai || kbAnswer(q) || FALLBACK;
+      if (!ai && !kbAnswer(q)) {
+        setTimeout(function () {
+          askAI(q, function (ai2) {
+            if (!ai2) return;
+            var el = msgsEl.lastElementChild;
+            if (el) { el.innerHTML = linkify(ai2); convo[convo.length - 1] = { r: 'bot', t: ai2 }; }
+          });
+        }, 1500);
+      }
       if (/(غالي|نصب|غش|وحش|زفت|حرام|شكوي|مش راضي|مش شغال|متاخر|تاخير|اتاخر|زعلان|هشتكي|مش محترم|كرهت|قرف|غبي|فاشل|سخيف)/.test(norm(q))) setExpr('angry', 3200);
       else setExpr('happy', 2000);
       addMsg(ans, 'bot');
