@@ -2292,6 +2292,18 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     eid: [["garland","زينة"],["fanoos","فانوس"],["gift","هدية"]],
     halloween: [["pumpkin","قرعة"],["webA","شبكة كبيرة"],["webB","شبكة تانية"],["wordWeb","شبكة «اشحن»"],["bat0","خفاش ١"],["bat1","خفاش ٢"],["bat2","خفاش ٣"],["bat3","خفافيش ٤"],["bat4","خفاش ٥"],["bat5","خفاش ٦"]]
   };
+  var occPackReady = false;
+  function occPackLoad() {
+    if (occPackReady || window.TF_IMG) { occPackReady = true; return; }
+    var sc = document.createElement("script"); sc.src = "occ-pack.js";
+    sc.onload = function () { occPackReady = true; thRender(); };
+    document.head.appendChild(sc);
+  }
+  function thRes(v) {
+    v = String(v || "");
+    if (v.charAt(0) === "@") { var g = window.TF_IMG || {}; return String(g[v.slice(1)] || ""); }
+    return v;
+  }
   function thOcc(t) {
     if (!t) return "";
     if (t.occ) return t.occ;
@@ -2379,9 +2391,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
             + '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'
             + TH_OCC[thOcc(t)].map(function (el) {
                 var esrc = thElems(t)[el[0]] || "";
+                if (esrc.charAt(0) === "@") occPackLoad();
                 return '<label style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:1px solid rgba(0,0,0,.12);border-radius:10px;font-size:11px;font-weight:800">'
                   + '<span style="height:54px;display:flex;align-items:center;justify-content:center;width:100%">'
-                  + (esrc ? '<img src="' + esc(esrc) + '" style="max-height:54px;max-width:100%;object-fit:contain">' : '<span style="color:#9aa7b6">فاضي</span>')
+                  + (esrc ? '<img src="' + esc(thRes(esrc)) + '" style="max-height:54px;max-width:100%;object-fit:contain">' : '<span style="color:#9aa7b6">فاضي</span>')
                   + '</span><span>' + el[1] + '</span>'
                   + '<input type="file" accept="image/*" data-elemf="' + el[0] + '" data-i="' + i + '" style="width:100%;font-size:9px">'
                   + (esrc ? '<button type="button" class="btn btn-ghost btn-xs" data-elemclr="' + el[0] + '" data-i="' + i + '">امسح</button>' : '')
