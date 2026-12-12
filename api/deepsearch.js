@@ -39,27 +39,49 @@ async function tavily(q) {
 }
 
 /* أسعار الصرف والأسعار اللحظية مش موجودة في ويكيبيديا، فمش بنحاول فيها */
-const PRICE_RE = /(سعر|بكام|كام\s|سعر الصرف|دولار|يورو|ريال|دينار|جنيه|النهاردة|اليوم|لحظي)/;
+const PRICE_RE = /(سعر|بكام|سعر الصرف|دولار|يورو|ريال|دينار|جنيه|النهاردة|لحظي)/;
+
+/* كلمات السؤال بتلخبط بحث ويكيبيديا، فبنشيلها قبل البحث */
+const QWORDS = ['مين', 'من', 'ايه', 'إيه', 'ايش', 'كام', 'كم', 'هو', 'هي', 'ما', 'ماذا', 'لماذا', 'ليه',
+  'ازاي', 'إزاي', 'كيف', 'هل', 'متى', 'امتى', 'فين', 'أين', 'اين', 'بتاع', 'دلوقتي', 'النهاردة', 'عن'];
+
+function cleanQ(q) {
+  let s = ' ' + String(q || '').replace(/[؟?!.،,:"']/g, ' ') + ' ';
+  for (const w of QWORDS) s = s.split(' ' + w + ' ').join(' ');
+  s = s.replace(/\s+/g, ' ').trim();
+  return s.length >= 2 ? s : String(q || '').trim();
+}
+
+function overlaps(q, title, extract) {
+  const toks = cleanQ(q).split(/\s+/).filter(t => t.length >= 3);
+  if (!toks.length) return true;
+  const hay = String(title || '') + ' ' + String(extract || '').slice(0, 400);
+  return toks.some(t => hay.indexOf(t) >= 0);
+}
 
 async function wiki(q) {
-  const u1 = 'https://ar.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=' + encodeURIComponent(q);
+  const cq = cleanQ(q);
+  const u1 = 'https://ar.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=3&srsearch=' + encodeURIComponent(cq);
   const r1 = await fetchT(u1, {}, 3500);
   if (!r1.ok) return {};
   const j1 = await r1.json();
-  const hit = (j1.query && j1.query.search && j1.query.search[0]) || null;
-  if (!hit || !hit.title) return {};
-  const u2 = 'https://ar.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&format=json&redirects=1&titles=' + encodeURIComponent(hit.title);
-  const r2 = await fetchT(u2, {}, 3500);
-  if (!r2.ok) return {};
-  const j2 = await r2.json();
-  const pages = (j2.query && j2.query.pages) || {};
-  const first = Object.keys(pages).map(k => pages[k])[0];
-  const ex = first && first.extract ? String(first.extract).replace(/\s+/g, ' ').trim() : '';
-  if (!ex) return {};
-  return {
-    answer: ex.slice(0, 400),
-    results: [{ title: hit.title, url: 'https://ar.wikipedia.org/wiki/' + encodeURIComponent(String(hit.title).replace(/ /g, '_')), content: ex.slice(0, 600) }]
-  };
+  const hits = (j1.query && j1.query.search) || [];
+  for (const hit of hits) {
+    if (!hit || !hit.title) continue;
+    const u2 = 'https://ar.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&format=json&redirects=1&titles=' + encodeURIComponent(hit.title);
+    const r2 = await fetchT(u2, {}, 3500);
+    if (!r2.ok) continue;
+    const j2 = await r2.json();
+    const pages = (j2.query && j2.query.pages) || {};
+    const first = Object.keys(pages).map(k => pages[k])[0];
+    const ex = first && first.extract ? String(first.extract).replace(/\s+/g, ' ').trim() : '';
+    if (!ex || !overlaps(cq, hit.title, ex)) continue;
+    return {
+      answer: ex.slice(0, 400),
+      results: [{ title: hit.title, url: 'https://ar.wikipedia.org/wiki/' + encodeURIComponent(String(hit.title).replace(/ /g, '_')), content: ex.slice(0, 600) }]
+    };
+  }
+  return {};
 }
 
 module.exports = async function handler(req, res) {
