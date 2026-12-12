@@ -44,7 +44,7 @@
   }
   function occNow() {
     var t = todayStr(), i;
-    if (true) {
+    if (ramadanWin && ramadanWin.from && t >= ramadanWin.from && t <= ramadanWin.to) {
       return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: false, fireworks: false };
     }
     for (i = 0; i < EID_WINDOWS.length; i++) {
@@ -126,7 +126,9 @@
         var g = document.createElement('img');
         g.className = 'occ-garland'; g.src = gs;
         g.alt = ''; g.setAttribute('aria-hidden', 'true');
-        g.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:auto;max-height:74px;object-fit:cover;object-position:top center;pointer-events:none;z-index:35;opacity:.95';
+        var hd = document.querySelector('header') || document.querySelector('.top');
+        var hh = hd ? Math.round(hd.getBoundingClientRect().height) : 0;
+        g.style.cssText = 'position:fixed;top:' + hh + 'px;left:0;width:100%;height:auto;max-height:56px;object-fit:cover;object-position:top center;pointer-events:none;z-index:35;opacity:.95';
         document.body.appendChild(g);
       }
     }
