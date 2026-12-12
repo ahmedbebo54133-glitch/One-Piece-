@@ -304,7 +304,7 @@
       }
       var inn2 = o.querySelector('img');
       if (inn2 && inn2.getAttribute('src') !== u) inn2.setAttribute('src', u);
-      o.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;height:100%;border-radius:50%;overflow:hidden;pointer-events:none;z-index:2;box-shadow:0 8px 14px rgba(0,0,0,.45)';
+      o.style.cssText = 'position:absolute;left:50%;top:50%;display:block;transform:translate(-50%,-50%);width:100%;height:100%;border-radius:50%;overflow:hidden;pointer-events:none;z-index:2;box-shadow:0 8px 14px rgba(0,0,0,.45)';
       if (inn2) inn2.style.cssText = 'position:absolute;left:50%;top:6%;transform:translateX(-50%);width:148%;height:148%;object-fit:contain';
       var im = document.getElementById('chopImg');
       if (im && im.style.visibility !== 'hidden') im.style.visibility = 'hidden';
