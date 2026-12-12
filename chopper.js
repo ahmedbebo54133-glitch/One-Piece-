@@ -93,7 +93,11 @@
   var EL_KEY = { 'hw-bat-0': 'bat0', 'hw-bat-1': 'bat1', 'hw-bat-2': 'bat2', 'hw-bat-3': 'bat3', 'hw-bat-4': 'bat4', 'hw-bat-5': 'bat5', 'hw-web-a': 'webA', 'hw-web-b': 'webB', 'hw-pumpkin': 'pumpkin', 'winter-snowman': 'snowman', 'winter-hat': 'hat', 'occ-fanoos': 'fanoos', 'occ-garland': 'garland', 'occ-gift': 'gift' };
   function packImg(k) {
     var e = THEME_EL[EL_KEY[k] || ''];
-    if (e) return String(e);
+    if (e) {
+      e = String(e);
+      if (e.charAt(0) === '@') { try { var rr = (window.TF_IMG && window.TF_IMG[e.slice(1)]) || ''; if (rr) return rr; } catch (e3) {} }
+      else return e;
+    }
     try { return (window.TF_IMG && window.TF_IMG[k]) || ''; } catch (e2) { return ''; }
   }
   /* تحميل الحزمة بعد ما الصفحة تبقى تفاعلية — مش بتوقف الرسم */
