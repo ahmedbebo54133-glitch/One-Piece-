@@ -339,7 +339,9 @@
       var inn2 = o.querySelector('img');
       if (inn2 && inn2.getAttribute('src') !== u) inn2.setAttribute('src', u);
       o.style.cssText = 'position:absolute;left:50%;top:50%;display:block;transform:translate(-50%,-50%);width:100%;height:100%;border-radius:50%;overflow:hidden;pointer-events:none;z-index:2;box-shadow:0 8px 14px rgba(0,0,0,.45)';
-      if (inn2) inn2.style.cssText = 'position:absolute;left:-9%;bottom:-9%;top:auto;width:118%;height:118%;max-width:none;object-fit:contain';
+      var sc2 = (occNow() && occNow().key === 'halloween') ? 118 : 150;
+      var off2 = -(sc2 - 100) / 2;
+      if (inn2) inn2.style.cssText = 'position:absolute;left:' + off2 + '%;bottom:' + off2 + '%;top:auto;width:' + sc2 + '%;height:' + sc2 + '%;max-width:none;object-fit:contain';
       var im = document.getElementById('chopImg');
       if (im && im.style.visibility !== 'hidden') im.style.visibility = 'hidden';
       killThemeChop();
