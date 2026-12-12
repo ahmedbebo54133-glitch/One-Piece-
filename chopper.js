@@ -49,6 +49,16 @@
   }
   function occNow() {
     var t = todayStr(), i;
+    /* TEMP PREVIEW: ?occ=ramadan|halloween|eid|winter  (+ ?notheme=1 يمسح ثيم الموقع) */
+    try {
+      var q = (location.search.match(/[?&]occ=([a-z]+)/) || [])[1];
+      if (q) {
+        if (q === 'ramadan') return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: false, fireworks: false };
+        if (q === 'halloween') return { key: 'halloween', garland: false, accent: 'hw-pumpkin', chopper: false, fireworks: false, bats: true, web: true };
+        if (q === 'winter') return { key: 'winter', garland: false, accent: null, chopper: false, fireworks: false, snowman: true };
+        if (q === 'eid') return { key: 'eid-adha', garland: false, accent: 'occ-gift', chopper: true, fireworks: true };
+      }
+    } catch (e) {}
 
     if (ramadanWin && ramadanWin.from && t >= ramadanWin.from && t <= ramadanWin.to) {
       return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: false, fireworks: false };
@@ -146,6 +156,19 @@
     for (i = 0; i < ocs.length; i++) { if (ocs[i].parentNode) ocs[i].parentNode.removeChild(ocs[i]); }
     if (oi) oi.style.visibility = '';
     if (!o || !document.body) return;
+    /* TEMP PREVIEW: امسح أثر ثيم الموقع عشان المعاينة تبقى نضيفة */
+    try {
+      if (/[?&]notheme=1/.test(location.search)) {
+        ['themeFx', 'themeBanner', 'themeChopperCss', 'themeFxCss'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el && el.parentNode) el.parentNode.removeChild(el);
+        });
+        var tw = document.querySelectorAll('.tfHeroWeb,.tfHeroSpider,.tf-flake,.tf-snowman,.tf-web,.tf-bat');
+        for (var k = 0; k < tw.length; k++) { if (tw[k].parentNode) tw[k].parentNode.removeChild(tw[k]); }
+        var ci = document.getElementById('chopImg');
+        if (ci) ci.style.visibility = '';
+      }
+    } catch (e) {}
     if (o.garland) {
       var gs = packImg('occ-garland');
       if (gs) {
@@ -197,7 +220,7 @@
           var wim = document.createElement('img');
           wim.className = 'occ-web'; wim.src = wu; wim.alt = ''; wim.setAttribute('aria-hidden', 'true');
           if (getComputedStyle(wh).position === 'static') wh.style.position = 'relative';
-          wim.style.cssText = 'position:absolute;top:-.18em;right:.1em;width:1.5em;height:auto;opacity:.78;pointer-events:none;z-index:0';
+          wim.style.cssText = 'position:absolute;top:-.42em;right:-.1em;width:2.7em;height:auto;opacity:.92;pointer-events:none;z-index:0';
           wh.appendChild(wim);
         }
       }
