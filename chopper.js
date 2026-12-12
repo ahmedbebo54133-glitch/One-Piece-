@@ -68,16 +68,6 @@
   }
   function occNow() {
     var t = todayStr(), i;
-    /* TEMP PREVIEW */
-    try {
-      var q = (location.search.match(/[?&]occ=([a-z]+)/) || [])[1];
-      if (q) {
-        if (q === 'ramadan') return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: false, fireworks: false };
-        if (q === 'halloween') return { key: 'halloween', garland: false, accent: 'hw-pumpkin', chopper: true, fireworks: false, bats: true, web: true };
-        if (q === 'winter') return { key: 'winter', garland: false, accent: null, chopper: false, fireworks: false, snowman: true };
-        if (q === 'eid') return { key: 'eid-adha', garland: false, accent: 'occ-gift', chopper: true, fireworks: true };
-      }
-    } catch (e) {}
 
     if (ramadanWin && ramadanWin.from && t >= ramadanWin.from && t <= ramadanWin.to) {
       return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: false, fireworks: false };
@@ -175,22 +165,7 @@
     for (i = 0; i < ocs.length; i++) { if (ocs[i].parentNode) ocs[i].parentNode.removeChild(ocs[i]); }
     if (oi) oi.style.visibility = '';
     if (!o || !document.body) return;
-    /* TEMP PREVIEW */
-    try {
-      if (/[?&]notheme=1/.test(location.search)) {
-        ['themeFx', 'themeBanner', 'themeChopperCss', 'themeFxCss', 'themeDecor', 'tfGreet', 'themeSnowmanFix'].forEach(function (id) {
-          var el = document.getElementById(id);
-          if (el && el.parentNode) el.parentNode.removeChild(el);
-        });
-        var tw = document.querySelectorAll('.tfHeroWeb,.tfHeroSpider,.tf-flake,.tf-snowman,.tf-web,.tf-bat');
-        for (var k = 0; k < tw.length; k++) { if (tw[k].parentNode) tw[k].parentNode.removeChild(tw[k]); }
-        var ci = document.getElementById('chopImg');
-        if (ci) { ci.style.visibility = ''; ci.style.content = 'none'; ci.setAttribute('src', 'chopper-idle.png'); }
-        var mb = document.querySelector('meta[name="theme-active"]');
-        if (mb && mb.parentNode) mb.parentNode.removeChild(mb);
-      }
-    } catch (e) {}
-    /* ديكور الثيم (صورة الموسم جنب الكلمة) للشتا بس - المناسبات التانية عندها ديكورها */
+/* ديكور الثيم (صورة الموسم جنب الكلمة) للشتا بس - المناسبات التانية عندها ديكورها */
     if (o.key !== 'winter') {
       var ns = document.getElementById('occNoSeason');
       if (!ns) {
@@ -308,7 +283,7 @@
         }
       };
       burst();
-      window.__occFwTimer = setInterval(burst, (/[?&]fw=1/.test(location.search) ? 500 : 11000));
+      window.__occFwTimer = setInterval(burst, 11000);
       document.addEventListener('visibilitychange', function () {
         if (!document.hidden) burst();
       });
