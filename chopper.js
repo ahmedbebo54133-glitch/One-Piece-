@@ -1301,23 +1301,45 @@
   function cleanSnippet(s) {
     var t = String(s || '').trim();
     if (!t) return '';
-    var parts = [], buf = '', i, ch, nx;
+    var head = t.slice(0, 160), cut = -1, i;
+    for (i = 0; i < head.length; i++) {
+      var ch = head.charAt(i);
+      if (ch === '؟' || ch === '?') cut = i + 1;
+      else if (ch === '.' && head.charAt(i + 1) === '.') cut = i + 2;
+    }
+    if (cut > 4 && cut < t.length - 25) t = t.slice(cut).replace(/^[\s.\-\u2013\u2014:،]+/, '');
+    var parts = [], buf = '';
     for (i = 0; i < t.length; i++) {
-      ch = t.charAt(i); buf += ch; nx = t.charAt(i + 1);
-      if ((ch === '.' || ch === '!' || ch === '?' || ch === '؟') && (nx === ' ' || nx === '')) { parts.push(buf.trim()); buf = ''; }
+      var c = t.charAt(i), nx = t.charAt(i + 1);
+      buf += c;
+      if ((c === '.' || c === '!' || c === '?' || c === '؟') && (nx === ' ' || nx === '')) { parts.push(buf.trim()); buf = ''; }
     }
     if (buf.trim()) parts.push(buf.trim());
     var bad = function (p) {
       if (!p || p.length < 20) return true;
-      if (/[؟?]$/.test(p)) return true;
+      if (/[؟?]/.test(p)) return true;
+      if (/\.\./.test(p)) return true;
       if (/[:\uFF1A]/.test(p.slice(0, 90))) return true;
       if (/[-\u2013\u2014|]$/.test(p)) return true;
-      if (/^(\u0645\u0639\u0644\u0648\u0645\u0627\u062a|\u0623\u064a\u0646|\u0627\u064a\u0646|\u0645\u0627 \u0647\u0648|\u0645\u0627 \u0647\u064a|\u062a\u0639\u0631\u0641 \u0639\u0644\u0649|\u0643\u0644 \u0645\u0627|\u062f\u0644\u064a\u0644|\u0645\u0648\u0633\u0648\u0639\u0629|\u0628\u062d\u062b \u0639\u0646|\u0635\u0648\u0631|\u0645\u0642\u0627\u0644)/.test(p)) return true;
+      if (/^(معلومات|أين|اين|ما هو|ما هي|تعرف على|كل ما|دليل|موسوعة|بحث عن|صور|مقال)/.test(p)) return true;
       return false;
     };
     var k = 0;
     while (k < parts.length - 1 && bad(parts[k])) k++;
     var out = parts.slice(k).join(' ').trim();
+    var w = out.split(/\s+/);
+    if (w.length > 8) {
+      var seen = {}, found = -1;
+      for (i = 0; i + 1 < w.length && i < 24; i++) {
+        var key = w[i] + ' ' + w[i + 1];
+        if (seen[key] !== undefined && i > seen[key]) { found = i; break; }
+        if (seen[key] === undefined) seen[key] = i;
+      }
+      if (found > 1) {
+        var trimmed = w.slice(found - 1).join(' ');
+        if (trimmed.length >= 25) out = trimmed;
+      }
+    }
     return out || t;
   }
   function deepSearch(q, cb, failText) {
