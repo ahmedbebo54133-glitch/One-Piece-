@@ -144,6 +144,9 @@
     if (window.__occFwTimer) { clearInterval(window.__occFwTimer); window.__occFwTimer = null; }
     var wcs = document.getElementById('occWinterCss');
     if (wcs && wcs.parentNode) wcs.parentNode.removeChild(wcs);
+    var ocs = document.querySelectorAll('.occ-chop'), oi = document.getElementById('chopImg');
+    for (i = 0; i < ocs.length; i++) { if (ocs[i].parentNode) ocs[i].parentNode.removeChild(ocs[i]); }
+    if (oi) oi.style.visibility = '';
     if (!o || !document.body) return;
     if (o.garland) {
       var gs = packImg('occ-garland');
@@ -238,43 +241,45 @@
       for (var k in EID_IMG) { if (packImg('eid-' + EID_IMG[k]) === v) return true; }
       return false;
     };
+    var put = function (u) {
+      var host = document.getElementById('chopChar');
+      if (!host || !u) return false;
+      var o = host.querySelector('.occ-chop');
+      if (!o) {
+        o = document.createElement('img');
+        o.className = 'occ-chop';
+        o.alt = ''; o.setAttribute('aria-hidden', 'true');
+        if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+        host.appendChild(o);
+      }
+      if (o.getAttribute('src') !== u) o.setAttribute('src', u);
+      o.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:118%;height:118%;object-fit:contain;pointer-events:none;z-index:2;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))';
+      var im = document.getElementById('chopImg');
+      if (im && im.style.visibility !== 'hidden') im.style.visibility = 'hidden';
+      return true;
+    };
     var fix = function () {
       var o = occNow();
       if (!o || !o.chopper) return false;
       var im = document.getElementById('chopImg');
-      if (!im) return false;
-      var s = im.getAttribute('src') || '';
+      var s = im ? (im.getAttribute('src') || '') : '';
       if (mine(s)) return true;
       var m = /chopper-([a-z0-9]+)\.png/i.exec(s);
-      var u = packImg('eid-' + (EID_IMG[m ? m[1] : 'idle'] || 'idle'));
-      if (!u) return true;
-      try {
-        if (im.__occLocked) { if (im.getAttribute('src') !== u) im.setAttribute('src', u); }
-        else {
-          im.__occLocked = 1;
-          im.setAttribute('src', u);
-          Object.defineProperty(im, 'src', {
-            configurable: true,
-            get: function () { return this.getAttribute('src') || ''; },
-            set: function () { this.setAttribute('src', u); }
-          });
-        }
-      } catch (e) { try { im.setAttribute('src', u); } catch (e2) {} }
-      return true;
+      return put(packImg('eid-' + (EID_IMG[m ? m[1] : 'idle'] || 'idle')));
     };
     fix();
-    var host = document.getElementById('chopChar') || document.body;
+    var host2 = document.getElementById('chopChar') || document.body;
     try {
-      if (!host.__occB) {
-        host.__occB = 1;
-        new MutationObserver(function () { fix(); }).observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+      if (!host2.__occB) {
+        host2.__occB = 1;
+        new MutationObserver(function () { fix(); }).observe(host2, { childList: true, subtree: true });
       }
     } catch (e) {}
     var n = 0;
     var t = setInterval(function () {
       fix();
-      if (++n > 30) clearInterval(t);
-    }, 800);
+      if (++n > 20) clearInterval(t);
+    }, 900);
   }
   function occBoot() {
     loadRamadanWin(function () {
