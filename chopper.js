@@ -1423,6 +1423,32 @@
   /* أسئلة المتجر وهويته وشخصياته: ممنوع البحث فيها — الرد من ملفات المتجر بس */
   var STORE_Q = /(ستور|المتجر|متجرنا|مؤسس|مؤلف|صنعك|عملك|طورك|مطورك|مؤسسك|تشوبر|ون\s*بيس)/;
   var STORE_NS = "مش لاقي معلومة موثوقة عن ده.\nلو تحب أساعدك في حاجة تانية من المتجر قولي.";
+
+  /* ---------- إجابات ثابتة لأسئلة المتجر والهوية (من غير موديل ومن غير بحث) ---------- */
+  var STORE_OWNER_ANS = 'صاحب ومؤسس ستور وان بيس هو محمد (لوفي) — هو اللي عامل المتجر بنفسه 🦌💛';
+  var STORE_AUTHOR_ANS = 'مؤلف ون بيس هو إيتشيرو أودا (Eiichiro Oda) 🏴‍☠️';
+  var STORE_ME_ANS = 'أنا تشوبر، المساعد الآلي بتاع ستور وان بيس — ومحمد (لوفي) صاحب المتجر هو اللي عملني 🦌💛';
+  var STORE_CHOPPER_ANS = 'تشوبر هو تميمة ستور وان بيس ومساعدك هنا، وشخصية من ون بيس (الرنة الطبيبة بتاعة طاقم قبعة القش) 🦌';
+  var STORE_ORDERS_ANS = 'مش بقدر أشوف مشترياتك السابقة من الشات. لو عندك رقم الطلب أو الإيميل اللي اشتريت بيه، كلّمني على واتساب وأنا أشوفه لك:';
+  var STORE_ITEMS_ANS = 'أشهر الأدوات في موبايل ليجند:\n• ضرر فيزيائي: Blade of Despair، Berserker\'s Fury، Scarlet Phantom، Haas\' Claws، Endless Battle، Malefic Roar\n• سحرية: Holy Crystal، Lightning Truncheon، Glowing Wand، Concentrated Energy، Divine Glaive\n• دفاع: Athena\'s Shield، Antique Cuirass، Dominance Ice، Immortality، Radiant Armor\n• جزمة: Warrior Boots، Tough Boots، Magic Shoes، Rapid Boots، Arcane Boots\nمحتاج تفاصيل أداة معينة أو بيلد بطل؟ اكتب اسمه.';
+  var STORE_HEROES_ANS = 'أشهر أبطال موبايل ليجند:\n• تانك: تيجريل، فرانكو، خفرة، أطلس\n• فايتر: تشو، يو زونج، باكيتو، ألفا\n• أساسين: جوسيون، لانسلوت، هايابوسا، لينج، فاني\n• ميج: كاجورا، لونوكس، هاريت، يوري\n• ماركسمان: لايلا، ميا، برونو، بياتريكس، وان وان\n• سوبورت: أنجيلا، إستس، رافاييلا، فلورين';
+  var STORE_COC_ANS = 'كلاش أوف كلانز مش من الألعاب اللي بنشحنها. بنشحن: موبايل ليجند، ببجي موبايل، فري فاير، هونر أوف كينجز، وFC موبايل 🦌🎮';
+
+  function storeFix(q) {
+    var n = norm(q);
+    var isStore = /(ستور|المتجر|متجرنا|متجرك)/.test(n);
+    var isOP = /(ون\s*بيس|ونبيس|one piece)/.test(n);
+    if (/(مؤسسك|صنعك|عملك|مطورك|مبرمجك|صانعك|اللي عاملك|اللي عملك|مين انت|مين إنت)/.test(n)) return STORE_ME_ANS;
+    if (/(مين|ايه|إيه|حكايه|حكاية)/.test(n) && /تشوبر/.test(n)) return STORE_CHOPPER_ANS;
+    if (isStore && /(مؤسس|مؤلف|صاحب|مالك|مطور|صانع|مين)/.test(n)) return STORE_OWNER_ANS;
+    if (!isStore && isOP && /(مؤلف|كاتب|مين عمل|مين كتب)/.test(n)) return STORE_AUTHOR_ANS;
+    if (/(اشتريت|شريت|مشترياتي|مشتريات|طلباتي|اوردراتي|أوردراتي|فواتيري)/.test(n) && /(قبل|سابق|قبلي|هنا|عندكم|منكم)/.test(n)) return STORE_ORDERS_ANS + '\n' + WA;
+    if (/(كلاش|clash)/i.test(n) && /(ابطال|أبطال|معدات|ادوات|أدوات)/.test(n)) return STORE_COC_ANS;
+    if (/(معدات|ادوات|أدوات|items)/i.test(n) && !/(حفر|مقاولات|ثقيله|ثقيلة)/.test(n)) return STORE_ITEMS_ANS;
+    if (/(ابطال|أبطال|هيرو|heroes)/i.test(n)) return STORE_HEROES_ANS;
+    return '';
+  }
+
   function deepSearch(q, cb, failText) {
     if (STORE_Q.test(String(q || ''))) { addMsg(STORE_NS, 'bot'); if (cb) cb(STORE_NS); return; }
     var game = chatGame(q);
@@ -1662,6 +1688,17 @@
   function answer(q, shown) {
     busy = true;
     if (!shown) addMsg(q, 'me');
+    var fixed = storeFix(q);
+    if (fixed) {
+      setExpr('happy', 2200);
+      setTimeout(function () {
+        addMsg(fixed, 'bot');
+        convo.push({ r: 'me', t: q }, { r: 'bot', t: fixed });
+        if (convo.length > 12) convo = convo.slice(-12);
+        busy = false;
+      }, 400);
+      return;
+    }
     var calc = drawCalc(q);
     if (calc) {
       setExpr('think');
