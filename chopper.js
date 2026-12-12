@@ -28,8 +28,13 @@
      - الصور بتتحمّل من occ-pack.js جوه نافذة المناسبة بس.
   ========================================================== */
   var EID_WINDOWS = [
-    { key: 'fitr', from: '2026-12-12', to: '2026-12-12' },
+    { key: 'fitr', from: '2027-03-09', to: '2027-03-12' },
     { key: 'adha', from: '2027-05-16', to: '2027-05-19' }
+  ];
+  /* المواسم التانية: هالوين والشتا. نفس المكان، ونفس الحزمة. */
+  var SEASON_WINDOWS = [
+    { key: 'halloween', from: '2026-10-01', to: '2026-10-31' },
+    { key: 'winter',    from: '2026-12-01', to: '2027-02-28' }
   ];
   var RAMADAN_THEME_NAME = 'رمضان';      /* اسم الثيم في settings/theme */
   var PACK_URL = 'occ-pack.js';
@@ -43,13 +48,31 @@
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   }
   function occNow() {
+    /* TEMP-PREVIEW-START */
+    var fm = /[?&]occ=(halloween|winter|ramadan|eid)/.exec(location.search);
+    if (fm) {
+      var fk = fm[1];
+      if (fk === 'ramadan') { window.__occForceRam = 1; return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: false, fireworks: false }; }
+      if (fk === 'eid') return { key: 'fitr', garland: false, accent: 'occ-gift', chopper: true, fireworks: true };
+      if (fk === 'halloween') return { key: 'halloween', garland: false, accent: 'hw-pumpkin', chopper: false, fireworks: false, bats: true, web: true };
+      if (fk === 'winter') return { key: 'winter', garland: false, accent: null, chopper: false, snowman: true };
+    }
+    /* TEMP-PREVIEW-END */
     var t = todayStr(), i;
-    if (false) {
+    if (ramadanWin && ramadanWin.from && t >= ramadanWin.from && t <= ramadanWin.to) {
       return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: false, fireworks: false };
     }
     for (i = 0; i < EID_WINDOWS.length; i++) {
       if (t >= EID_WINDOWS[i].from && t <= EID_WINDOWS[i].to) {
         return { key: EID_WINDOWS[i].key, garland: false, accent: 'occ-gift', chopper: true, fireworks: true };
+      }
+    }
+    for (i = 0; i < SEASON_WINDOWS.length; i++) {
+      if (t >= SEASON_WINDOWS[i].from && t <= SEASON_WINDOWS[i].to) {
+        if (SEASON_WINDOWS[i].key === 'halloween') {
+          return { key: 'halloween', garland: false, accent: 'hw-pumpkin', chopper: false, fireworks: false, bats: true, web: true };
+        }
+        return { key: 'winter', garland: false, accent: null, chopper: false, fireworks: false, snowman: true };
       }
     }
     return null;
@@ -116,9 +139,11 @@
   /* ديكور المناسبة: الزينة أعلى الصفحة (رمضان)، والفانوس/الهدية
      في نفس مكان ديكور الثيم جنب «في ثواني». */
   function occDecor(o) {
-    var old = document.querySelectorAll('.occ-garland,.occ-accent,.occ-fw'), i;
+    var old = document.querySelectorAll('.occ-garland,.occ-accent,.occ-fw,.occ-bat,.occ-web'), i;
     for (i = 0; i < old.length; i++) { if (old[i].parentNode) old[i].parentNode.removeChild(old[i]); }
     if (window.__occFwTimer) { clearInterval(window.__occFwTimer); window.__occFwTimer = null; }
+    var wcs = document.getElementById('occWinterCss');
+    if (wcs && wcs.parentNode) wcs.parentNode.removeChild(wcs);
     if (!o || !document.body) return;
     if (o.garland) {
       var gs = packImg('occ-garland');
@@ -141,6 +166,28 @@
         im.alt = ''; im.setAttribute('aria-hidden', 'true');
         im.style.cssText = 'display:inline-block;width:1.6em;height:1.6em;margin-inline-start:.2em;vertical-align:-.22em;object-fit:contain;pointer-events:none;filter:drop-shadow(0 6px 12px rgba(0,0,0,.5))';
         host.appendChild(im);
+      }
+    }
+    if (o.snowman) {
+      var sn = packImg('winter-snowman'), ht = packImg('winter-hat'), wcss = '';
+      if (sn) wcss += '.hero h1 .grad::after{background:url("' + sn + '") center/contain no-repeat !important;width:2.05em !important;height:2.05em !important}';
+      if (ht) wcss += '.hero h1 .grad::before{content:"";display:inline-block;width:.95em;height:.95em;margin-inline-end:-.66em;vertical-align:.66em;background:url("' + ht + '") center/contain no-repeat;transform:rotate(-12deg);pointer-events:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}';
+      if (wcss) { var wst = document.createElement('style'); wst.id = 'occWinterCss'; wst.textContent = wcss; document.head.appendChild(wst); }
+    }
+    if (o.web || o.bats) {
+      var hd2 = document.querySelector('header') || document.querySelector('.top');
+      var hh2 = hd2 ? Math.round(hd2.getBoundingClientRect().height) : 0;
+      var put = function (k, css, cls) {
+        var u = packImg(k); if (!u) return;
+        var im2 = document.createElement('img');
+        im2.className = cls; im2.src = u; im2.alt = ''; im2.setAttribute('aria-hidden', 'true');
+        im2.style.cssText = css; document.body.appendChild(im2);
+      };
+      if (o.web) put('hw-web-a', 'position:fixed;top:' + hh2 + 'px;right:0;width:112px;height:auto;opacity:.55;pointer-events:none;z-index:35', 'occ-web');
+      if (o.bats) {
+        put('hw-bat-0', 'position:fixed;top:' + (hh2 + 6) + 'px;left:6px;width:52px;height:auto;opacity:.9;pointer-events:none;z-index:35;transform:rotate(-8deg)', 'occ-bat');
+        put('hw-bat-2', 'position:fixed;top:' + (hh2 + 118) + 'px;right:8px;width:40px;height:auto;opacity:.85;pointer-events:none;z-index:35;transform:rotate(10deg)', 'occ-bat');
+        put('hw-bat-4', 'position:fixed;top:' + (hh2 + 54) + 'px;left:52%;width:30px;height:auto;opacity:.8;pointer-events:none;z-index:35;transform:rotate(-14deg)', 'occ-bat');
       }
     }
     if (o.fireworks) fireworks();
@@ -185,12 +232,43 @@
     } catch (e) {}
   }
   /* تشغيل طبقة المناسبة */
+  /* الصورة الموسمية لتشوبر: لو النافذة مفتوحة والحزمة جاهزة، أي صورة أساسية بتتبدل بع87ها */
+  function occBindChopper() {
+    var im = document.getElementById('chopImg');
+    if (!im) return;
+    var fix = function () {
+      var o = occNow();
+      if (!o || !o.chopper) return;
+      var s = im.getAttribute('src') || '';
+      if (s.indexOf('data:') === 0) return;
+      var m = /chopper-([a-z0-9]+)\.png/i.exec(s);
+      var u = packImg('eid-' + (EID_IMG[m ? m[1] : 'idle'] || 'idle'));
+      if (u && s !== u) im.setAttribute('src', u);
+    };
+    if (!im.__occB) {
+      im.__occB = 1;
+      try { new MutationObserver(fix).observe(im, { attributes: true, attributeFilter: ['src'] }); } catch (e) {}
+    }
+    fix();
+    setTimeout(fix, 1200); setTimeout(fix, 4000);
+  }
   function occBoot() {
     loadRamadanWin(function () {
       if (!occNow()) return;
       loadPack(function () {
         occDecor(occNow());
         if (imgEl) setExpr(cur || 'idle');
+        occBindChopper();
+        /* TEMP-PREVIEW-START */
+        if (window.__occForceRam) {
+          var rs = document.createElement('script'); rs.src = 'theme-ramadan-1.js';
+          rs.onload = function () {
+            var ri = document.getElementById('chopImg');
+            if (ri && window.TF_IMG && TF_IMG['rm-idle']) ri.src = TF_IMG['rm-idle'];
+          };
+          document.head.appendChild(rs);
+        }
+        /* TEMP-PREVIEW-END */
       });
     });
   }
