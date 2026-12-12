@@ -183,12 +183,12 @@
       var sn = packImg('winter-snowman'), ht = packImg('winter-hat'), wcss = '';
       if (sn) wcss += '.hero h1 .grad::after{background:url("' + sn + '") center/contain no-repeat !important;width:2.05em !important;height:2.05em !important}';
       if (wcss) { var wst = document.createElement('style'); wst.id = 'occWinterCss'; wst.textContent = wcss; document.head.appendChild(wst); }
-      var hh1 = occHead();
+      var hh1 = occWord();
       if (ht && hh1) {
         var him = document.createElement('img');
         him.className = 'occ-hat'; him.src = ht; him.alt = ''; him.setAttribute('aria-hidden', 'true');
         if (getComputedStyle(hh1).position === 'static') hh1.style.position = 'relative';
-        him.style.cssText = 'position:absolute;top:-.03em;right:.06em;width:1.02em;height:auto;transform:rotate(-14deg);pointer-events:none;z-index:2';
+        him.style.cssText = 'position:absolute;top:.09em;right:1.94em;width:1.31em;height:auto;transform:rotate(-8deg);pointer-events:none;z-index:2;opacity:.97;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))';
         hh1.appendChild(him);
       }
     }
@@ -202,12 +202,12 @@
         im2.style.cssText = css; document.body.appendChild(im2);
       };
       if (o.web) {
-        var wu = packImg('hw-web-a'), wh = occHead();
+        var wu = packImg('hw-web-a'), wh = occWord();
         if (wu && wh) {
           var wim = document.createElement('img');
           wim.className = 'occ-web'; wim.src = wu; wim.alt = ''; wim.setAttribute('aria-hidden', 'true');
           if (getComputedStyle(wh).position === 'static') wh.style.position = 'relative';
-          wim.style.cssText = 'position:absolute;top:-.06em;right:-.04em;width:1.25em;height:auto;opacity:.85;pointer-events:none;z-index:0';
+          wim.style.cssText = 'position:absolute;top:.02em;right:1.35em;width:1.6em;height:auto;opacity:.8;pointer-events:none;z-index:0';
           wh.appendChild(wim);
         }
       }
