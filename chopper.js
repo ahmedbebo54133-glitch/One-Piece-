@@ -1285,7 +1285,12 @@
     if (opened) {
       if (!greeted) {
         greeted = true;
-        if (!isRahma()) addMsg('أهلاً بيك! أنا تشوبر 🦌 مساعدك في المتجر.\nاسألني عن الدفع، التوصيل، أو إزاي تطلب.', 'bot');
+        if (!isRahma()) {
+          loadChat(function (list) {
+            if (list && list.length) showChat(list);
+            else addMsg('أهلاً بيك! أنا تشوبر 🦌 مساعدك في المتجر.\nاسألني عن الدفع، التوصيل، أو إزاي تطلب.', 'bot', true);
+          });
+        }
       }
       if (!isRahma()) askGender();
       setExpr('happy', 1800);
@@ -1442,11 +1447,61 @@
     if (/(مين|ايه|إيه|حكايه|حكاية)/.test(n) && /تشوبر/.test(n)) return STORE_CHOPPER_ANS;
     if (isStore && /(مؤسس|مؤلف|صاحب|مالك|مطور|صانع|مين)/.test(n)) return STORE_OWNER_ANS;
     if (!isStore && isOP && /(مءلف|مؤلف|كاتب|مين عمل|مين كتب)/.test(n)) return STORE_AUTHOR_ANS;
-    if ((/(اشتريت|شريت|مشترياتي|مشتريات|طلباتي|طلبات|اوردراتي|أوردراتي|فواتيري|طلبت)/.test(n) && /(قبل|سابق|قبلي|قديم|هنا|عندكم|منكم|الاول|الأول|فات|اخر|آخر|انا|أنا)/.test(n)) || /(مشترياتي|طلباتي|اوردراتي|أوردراتي|فواتيري)/.test(n)) return STORE_ORDERS_ANS + '\n' + WA;
     if (/(كلاش|clash)/i.test(n) && /(ابطال|أبطال|معدات|ادوات|أدوات)/.test(n)) return STORE_COC_ANS;
     if (/(معدات|ادوات|أدوات|items)/i.test(n) && !/(حفر|مقاولات|ثقيله|ثقيلة)/.test(n)) return STORE_ITEMS_ANS;
     if (/(ابطال|أبطال|هيرو|heroes)/i.test(n)) return STORE_HEROES_ANS;
     return '';
+  }
+
+
+  /* ---------- شات محفوظ لكل أكونت: chopper_chats/{uid}/messages ---------- */
+  var chatDone = false;
+  function chatCol() {
+    try {
+      if (!fgUser || !fgUser.uid) return null;
+      if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) return null;
+      return firebase.firestore().collection('chopper_chats').doc(fgUser.uid).collection('messages');
+    } catch (e) { return null; }
+  }
+  function saveChat(who, text) {
+    var c = chatCol(); if (!c) return;
+    var t = String(text || '').trim();
+    if (!t || t.length < 2) return;
+    if (/^جاري البحث/.test(t)) return;
+    try { c.add({ r: (who === 'bot' ? 'bot' : 'me'), t: t.slice(0, 1200), ts: Date.now() }); } catch (e) {}
+  }
+  function loadChat(cb) {
+    var c = chatCol(); if (!c) { cb([]); return; }
+    var done = false, fin = function (a) { if (!done) { done = true; chatDone = true; cb(a); } };
+    setTimeout(function () { fin([]); }, 4000);
+    c.orderBy('ts', 'desc').limit(40).get().then(function (s) {
+      var a = [];
+      s.forEach(function (d) { var v = d.data() || {}; if (v.t) a.push({ r: v.r === 'bot' ? 'bot' : 'me', t: String(v.t) }); });
+      fin(a.reverse());
+    }).catch(function () { fin([]); });
+  }
+  function showChat(list) {
+    if (!msgsEl) return;
+    msgsEl.innerHTML = '';
+    for (var i = 0; i < list.length; i++) addMsg(list[i].t, list[i].r, true);
+    convo = list.slice(-12);
+  }
+  function isOrdersQ(n) {
+    return ((/(اشتريت|شريت|مشترياتي|مشتريات|طلباتي|طلبات|اوردراتي|أوردراتي|فواتيري|طلبت)/.test(n) &&
+             /(قبل|سابق|قبلي|قديم|هنا|عندكم|منكم|الاول|الأول|فات|اخر|آخر|انا|أنا)/.test(n)) ||
+            /(مشترياتي|طلباتي|اوردراتي|أوردراتي|فواتيري)/.test(n));
+  }
+  function ordersFromChat(cb) {
+    loadChat(function (list) {
+      var hits = [];
+      (list || []).forEach(function (m) {
+        var t = String(m && m.t || '');
+        if (!t || t.length < 4) return;
+        if (/(طلب|طلبت|اشتريت|شريت|باقه|باقة|جواهر|جوهره|جوهرة|شحنت|شحن|دفعت|اوردر|أوردر)/.test(t) && hits.indexOf(t) < 0) hits.push(t);
+      });
+      if (!hits.length) { cb(''); return; }
+      cb('من الشات المحفوظ بتاعك، ده اللي اتكلمنا فيه عن طلبات:\n' + hits.slice(-3).map(function (t) { return '• ' + t.slice(0, 120); }).join('\n'));
+    });
   }
 
   function deepSearch(q, cb, failText) {
@@ -1494,7 +1549,7 @@
       }).catch(function () { clearTimeout(to); finish(fail); });
     } catch (e) { clearTimeout(to); finish(fail); }
   }
-  function addMsg(text, who) {
+  function addMsg(text, who, noSave) {
     try {
       if (isRahma()) {
         var st = sessionStorage.getItem('chopRahmaStage');
@@ -1510,6 +1565,7 @@
     d.innerHTML = linkify(text);
     msgsEl.appendChild(d);
     msgsEl.scrollTop = msgsEl.scrollHeight;
+    if (!noSave) saveChat(who, text);
     return d;
   }
   function addTyping() {
@@ -1688,6 +1744,18 @@
   function answer(q, shown) {
     busy = true;
     if (!shown) addMsg(q, 'me');
+    if (isOrdersQ(norm(q))) {
+      setExpr('think');
+      ordersFromChat(function (txt) {
+        var out = txt || (STORE_ORDERS_ANS + '\n' + WA);
+        setExpr('happy', 2200);
+        addMsg(out, 'bot');
+        convo.push({ r: 'me', t: q }, { r: 'bot', t: out });
+        if (convo.length > 12) convo = convo.slice(-12);
+        busy = false;
+      });
+      return;
+    }
     var fixed = storeFix(q);
     if (fixed) {
       setExpr('happy', 2200);
