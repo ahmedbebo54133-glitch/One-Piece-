@@ -183,11 +183,11 @@
         im2.className = cls; im2.src = u; im2.alt = ''; im2.setAttribute('aria-hidden', 'true');
         im2.style.cssText = css; document.body.appendChild(im2);
       };
-      if (o.web) put('hw-web-a', 'position:fixed;top:' + hh2 + 'px;right:0;width:112px;height:auto;opacity:.55;pointer-events:none;z-index:35', 'occ-web');
+      if (o.web) put('hw-web-a', 'position:fixed;top:' + hh2 + 'px;right:0;width:132px;height:auto;opacity:.75;pointer-events:none;z-index:35', 'occ-web');
       if (o.bats) {
-        put('hw-bat-0', 'position:fixed;top:' + (hh2 + 6) + 'px;left:6px;width:52px;height:auto;opacity:.9;pointer-events:none;z-index:35;transform:rotate(-8deg)', 'occ-bat');
-        put('hw-bat-2', 'position:fixed;top:' + (hh2 + 118) + 'px;right:8px;width:40px;height:auto;opacity:.85;pointer-events:none;z-index:35;transform:rotate(10deg)', 'occ-bat');
-        put('hw-bat-4', 'position:fixed;top:' + (hh2 + 54) + 'px;left:52%;width:30px;height:auto;opacity:.8;pointer-events:none;z-index:35;transform:rotate(-14deg)', 'occ-bat');
+        put('hw-bat-0', 'position:fixed;top:' + (hh2 + 2) + 'px;left:4px;width:74px;height:auto;opacity:.95;pointer-events:none;z-index:35;transform:rotate(-8deg)', 'occ-bat');
+        put('hw-bat-1', 'position:fixed;top:' + (hh2 + 150) + 'px;right:6px;width:52px;height:auto;opacity:.9;pointer-events:none;z-index:35;transform:rotate(12deg)', 'occ-bat');
+        put('hw-bat-3', 'position:fixed;top:' + (hh2 + 232) + 'px;left:2px;width:40px;height:auto;opacity:.85;pointer-events:none;z-index:35;transform:rotate(-16deg)', 'occ-bat');
       }
     }
     if (o.fireworks) fireworks();
@@ -236,11 +236,15 @@
   function occBindChopper() {
     var im = document.getElementById('chopImg');
     if (!im) return;
+    var mine = function (v) {
+      for (var k in EID_IMG) { if (packImg('eid-' + EID_IMG[k]) === v) return true; }
+      return false;
+    };
     var fix = function () {
       var o = occNow();
       if (!o || !o.chopper) return;
       var s = im.getAttribute('src') || '';
-      if (s.indexOf('data:') === 0) return;
+      if (mine(s)) return;
       var m = /chopper-([a-z0-9]+)\.png/i.exec(s);
       var u = packImg('eid-' + (EID_IMG[m ? m[1] : 'idle'] || 'idle'));
       if (u && s !== u) im.setAttribute('src', u);
@@ -260,6 +264,11 @@
         if (imgEl) setExpr(cur || 'idle');
         occBindChopper();
         /* TEMP-PREVIEW-START */
+        if (/[?&]occ=(halloween|ramadan|eid)/.test(location.search)) {
+          var st2 = document.createElement('style');
+          st2.textContent = '.hero h1 .grad::after,.hero h1 .grad::before{background:none!important}';
+          document.head.appendChild(st2);
+        }
         if (window.__occForceRam) {
           var rs = document.createElement('script'); rs.src = 'theme-ramadan-1.js';
           rs.onload = function () {
