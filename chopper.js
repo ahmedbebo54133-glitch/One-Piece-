@@ -49,6 +49,16 @@
   }
   function occNow() {
     var t = todayStr(), i;
+    /* TEMP PREVIEW */
+    try {
+      var q = (location.search.match(/[?&]occ=([a-z]+)/) || [])[1];
+      if (q) {
+        if (q === 'ramadan') return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: false, fireworks: false };
+        if (q === 'halloween') return { key: 'halloween', garland: false, accent: 'hw-pumpkin', chopper: false, fireworks: false, bats: true, web: true };
+        if (q === 'winter') return { key: 'winter', garland: false, accent: null, chopper: false, fireworks: false, snowman: true };
+        if (q === 'eid') return { key: 'eid-adha', garland: false, accent: 'occ-gift', chopper: true, fireworks: true };
+      }
+    } catch (e) {}
 
     if (ramadanWin && ramadanWin.from && t >= ramadanWin.from && t <= ramadanWin.to) {
       return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: false, fireworks: false };
@@ -146,6 +156,18 @@
     for (i = 0; i < ocs.length; i++) { if (ocs[i].parentNode) ocs[i].parentNode.removeChild(ocs[i]); }
     if (oi) oi.style.visibility = '';
     if (!o || !document.body) return;
+    /* ديكور الثيم (صورة الموسم جنب الكلمة) للشتا بس - المناسبات التانية عندها ديكورها */
+    if (o.key !== 'winter') {
+      var ns = document.getElementById('occNoSeason');
+      if (!ns) {
+        ns = document.createElement('style'); ns.id = 'occNoSeason';
+        ns.textContent = '.hero h1 .grad::after,.hero h1 .grad::before{content:none!important;background:none!important}';
+        document.head.appendChild(ns);
+      }
+    } else {
+      var ns2 = document.getElementById('occNoSeason');
+      if (ns2 && ns2.parentNode) ns2.parentNode.removeChild(ns2);
+    }
     if (o.garland) {
       var gs = packImg('occ-garland');
       if (gs) {
@@ -282,7 +304,7 @@
       var inn2 = o.querySelector('img');
       if (inn2 && inn2.getAttribute('src') !== u) inn2.setAttribute('src', u);
       o.style.cssText = 'position:absolute;left:50%;top:50%;display:block;transform:translate(-50%,-50%);width:100%;height:100%;border-radius:50%;overflow:hidden;pointer-events:none;z-index:2;box-shadow:0 8px 14px rgba(0,0,0,.45)';
-      if (inn2) inn2.style.cssText = 'position:absolute;left:-24%;top:6%;width:148%;height:148%;max-width:none;object-fit:contain';
+      if (inn2) inn2.style.cssText = 'position:absolute;left:-9%;bottom:-9%;top:auto;width:118%;height:118%;max-width:none;object-fit:contain';
       var im = document.getElementById('chopImg');
       if (im && im.style.visibility !== 'hidden') im.style.visibility = 'hidden';
       return true;
