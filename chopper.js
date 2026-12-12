@@ -1358,6 +1358,8 @@
   }
   function publicQuestion(q) {
     var n = norm(q);
+    /* أي سؤال فيه سياق متجر/لعبة/دفع = يروح للموديل، ممنوع بحث إنترنت */
+    if (/(متجر|باقه|باقة|باقات|جوهره|جوهرة|جواهر|شدات|شده|شدة|يوسي|توكنز|ايتونز|جوجل بلاي|فودافون|اتصالات|اورنج|أورانج|فوري|انستاباي|فاليو|ميزه|ميزة|فيسا|فيزا|ماستر|محفظه|محفظة|شحن|توصيل|الشحن|طلب|اوردر|أوردر|كوبون|خصم|بروموكود|استرجاع|ريفاند|رانك|رتبه|رتبة|سكن|سكنات|بطل|ابطال|أبطال|معدات|ادوات|أدوات|ستور|ون بيس|تشوبر|موبايل ليجند|ببجي|فري فاير|هونر|كلاش|price|diamond|pay|payment|store|owner|founder|buy|top ?up|pubg|free ?fire|mobile legends)/i.test(n)) return false;
     if (/(متجر|با[قك]ه|جواهر|شحن|طلب|دفع|فودافون|انستاباي|استرجاع|كوبون|حسابي|الايدي|رقمي|باسورد|كلمه السر|البطاقه|بطاقتي|ملف معرف|كاونتر|ببجي|فري فاير|موبايل ليجند)/.test(n)) return false;
     if (/\d{6,}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|https?:\/\//i.test(arNum(n))) return false;
     if (/^(?:(?:يا )?تشوبر\s+)?(?:ازايك|ازيك|عامل ايه|اخبارك)(?:\s*[؟?!.])?$/.test(n)) return false;
@@ -1449,7 +1451,10 @@
     if (!isStore && isOP && /(مءلف|مؤلف|كاتب|مين عمل|مين كتب)/.test(n)) return STORE_AUTHOR_ANS;
     if (/(كلاش|clash)/i.test(n) && /(ابطال|أبطال|معدات|ادوات|أدوات)/.test(n)) return STORE_COC_ANS;
     if (/(معدات|ادوات|أدوات|items)/i.test(n) && !/(حفر|مقاولات|ثقيله|ثقيلة)/.test(n)) return STORE_ITEMS_ANS;
-    if (/(ابطال|أبطال|هيرو|heroes)/i.test(n)) return STORE_HEROES_ANS;
+    if (/(ابطال|أبطال|بطل|هيرو|heroes|hero)/i.test(n)) return STORE_HEROES_ANS;
+    if (/(who owns|who is the owner|owner of (this|the) store|who founded|founder of (this|the) store)/i.test(n)) return STORE_OWNER_ANS;
+    if (/(who made you|who built you|who created you|who are you)/i.test(n)) return STORE_ME_ANS;
+    if (/(طقس|الطقس|weather|رئيس|سياسه|سياسة|انتخابات|مباراه|مباراة|فيلم|اغنيه|أغنية|اسهم|أسهم|بورصه|بورصة)/.test(n) && !/(ستور|المتجر|لعبه|لعبة|شحن|باقه|باقة)/.test(n)) return 'أنا مساعد ستور وان بيس، فمش هقدر أفيدك في ده 🙏 لو محتاج حاجة في الشحن أو الباقات أنا معاك.';
     return '';
   }
 
