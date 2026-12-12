@@ -396,7 +396,7 @@ body{padding-bottom:86px}
     <!-- ===== الدخول ===== -->
     <section class="card auth-card" id="authCard">
       <div class="auth-head">
-        <h1>حسابي</h1>
+        <h1 class="occ-anchor">حسابي</h1>
         <p>سجّل دخولك عشان تتابع شحناتك</p>
       </div>
 
@@ -2030,6 +2030,14 @@ body{padding-bottom:86px}
     '<rect x="21" y="10" width="22" height="4" rx="2" fill="#1B2233"/>' +
     '<path d="M18 34 q14 8 28 0" stroke="#E8503A" stroke-width="3" fill="none"/>' +
     '<circle cx="32" cy="46" r="1.8" fill="#8FA0B8"/><circle cx="32" cy="54" r="1.8" fill="#8FA0B8"/></svg>';
+  /* التلج للشتا بس: الجزيئات بتتحدد من كارت الثيم، بس الندفات مش بتظهر
+     إلا لو الثيم المفعّل هو ثيم الشتا نفسه */
+  function tfIsWinter(t) {
+    if (!t) return false;
+    var n = String(t.name || "") + " " + String(t.key || "") + " " + String(t.season || "");
+    if (/winter|\u0634\u062a\u0627|snow/i.test(n)) return true;
+    return /^\d{4}-12-/.test(String(t.from || ""));
+  }
   function tfFxLayer(t, hasWeb) {
     var fx = tfFxName(t);
     var old = document.getElementById("themeFx");
@@ -2056,7 +2064,7 @@ body{padding-bottom:86px}
       for (var b = 0; b < bats.length; b++) {
         html += '<div class="tf-bat" style="' + bats[b] + (reduce ? "" : (";animation:tfBatMove " + (12 + b) + "s ease-in-out " + (b * 0.9) + "s infinite")) + '">' + TF_BAT + "</div>";
       }
-    } else if (fx === "winter") {
+    } else if (fx === "winter" && tfIsWinter(t)) {
       /* كثافة التلج: غيّر الرقم ده بس (عدد الندفات على الشاشة) */
       var SNOW_DENSITY = 20;
       var n = reduce ? Math.max(4, Math.round(SNOW_DENSITY / 2)) : SNOW_DENSITY;
