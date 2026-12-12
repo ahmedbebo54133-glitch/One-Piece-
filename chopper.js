@@ -175,6 +175,14 @@
     d.textContent = txt;
     d.style.cssText = 'position:fixed;left:10px;bottom:200px;z-index:9998;background:#121a2b;color:#FFD873;border:1px solid rgba(255,216,115,.5);border-radius:14px;padding:8px 12px;font-size:13px;line-height:1.5;max-width:190px;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:none;font-family:inherit';
     document.body.appendChild(d);
+    /* كارت الثيم بيرسم جملته هو كمان، فبنشيل نسخته أول ما تظهر عشان تفضل جملة واحدة */
+    if (!window.__occGreetKill) {
+      window.__occGreetKill = setInterval(function () {
+        var g = document.getElementById('tfGreet');
+        if (g && g.parentNode) g.parentNode.removeChild(g);
+      }, 400);
+      setTimeout(function () { clearInterval(window.__occGreetKill); window.__occGreetKill = null; }, 30000);
+    }
   }
   function occDecor(o) {
     var old = document.querySelectorAll('.occ-garland,.occ-accent,.occ-fw,.occ-bat,.occ-web,.occ-hat,.occ-greet'), i;
@@ -1230,16 +1238,8 @@
     sendEl.addEventListener('mousedown', function (e) { e.preventDefault(); });
     sendEl.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') e.preventDefault(); });
 
-    var CHIPS = ['طرق الدفع', 'التوصيل بياخد قد إيه؟', 'إزاي أطلب؟', 'الاسترجاع', 'النقاط والفريمات'];
-    chipsEl.innerHTML = CHIPS.map(function (c) {
-      return '<button class="chop-chip" type="button">' + esc(c) + '</button>';
-    }).join('');
-    chipsEl.addEventListener('click', function (e) {
-      var b = e.target.closest('.chop-chip');
-      if (!b || busy) return;
-      respond(b.textContent);
-      keepFocus();
-    });
+    /* الأسئلة السريعة اتشالت من الواجهة */
+    if (chipsEl && chipsEl.parentNode) chipsEl.parentNode.removeChild(chipsEl);
 
     /* أول زيارة: موجة ترحيب */
     setExpr('wave', 2600);
