@@ -48,8 +48,18 @@
   function killThemeChop() {
     var s = document.getElementById('occChopKill');
     if (!s) { s = document.createElement('style'); s.id = 'occChopKill'; (document.head || document.documentElement).appendChild(s); }
-    var css = '#chopImg{content:normal!important}';
+    var css = '#chopImg#chopImg{content:normal!important}';
     if (s.textContent !== css) s.textContent = css;
+    var im = document.getElementById('chopImg');
+    if (im && !/^chopper-[a-z]+\.png$/.test(im.getAttribute('src') || '')) im.setAttribute('src', 'chopper-idle.png');
+  }
+  /* خارج الشتا: مفيش تشوبر شتا في الصفحة، ولا حتى من كارت الثيم */
+  function occNoWinterChop() {
+    var o = occNow();
+    if (!o || o.key === 'winter') return;
+    killThemeChop();
+    var n = 0;
+    var t = setInterval(function () { killThemeChop(); if (++n > 40) clearInterval(t); }, 500);
   }
 
   function todayStr() {
@@ -363,6 +373,7 @@
       if (!occNow()) return;
       loadPack(function () {
         occDecor(occNow());
+        occNoWinterChop();
         if (imgEl) setExpr(cur || 'idle');
         occBindChopper();
       });
