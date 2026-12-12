@@ -88,8 +88,13 @@
     }
     return null;
   }
+  /* عناصر المناسبة القادمة من لوحة الأدمن (settings/theme -> elements) */
+  var THEME_EL = {};
+  var EL_KEY = { 'hw-bat-0': 'bat0', 'hw-bat-1': 'bat1', 'hw-bat-2': 'bat2', 'hw-bat-3': 'bat3', 'hw-bat-4': 'bat4', 'hw-bat-5': 'bat5', 'hw-web-a': 'webA', 'hw-web-b': 'webB', 'hw-pumpkin': 'pumpkin', 'winter-snowman': 'snowman', 'winter-hat': 'hat', 'occ-fanoos': 'fanoos', 'occ-garland': 'garland', 'occ-gift': 'gift' };
   function packImg(k) {
-    try { return (window.TF_IMG && window.TF_IMG[k]) || ''; } catch (e) { return ''; }
+    var e = THEME_EL[EL_KEY[k] || ''];
+    if (e) return String(e);
+    try { return (window.TF_IMG && window.TF_IMG[k]) || ''; } catch (e2) { return ''; }
   }
   /* تحميل الحزمة بعد ما الصفحة تبقى تفاعلية — مش بتوقف الرسم */
   function loadPack(cb) {
@@ -129,6 +134,14 @@
             ramadanWin = { from: String(list[i].from), to: String(list[i].to) };
             break;
           }
+        }
+        /* عناصر المناسبة الشغالة دلوقتي من نفس المستند */
+        var td = todayStr();
+        for (var j = 0; j < list.length; j++) {
+          var fa = String(list[j].from || ''), fb = String(list[j].to || '');
+          if (!fa || !fb) continue;
+          var isHit = (fa <= fb) ? (td >= fa && td <= fb) : (td >= fa || td <= fb);
+          if (isHit) { THEME_EL = (list[j].elements && typeof list[j].elements === 'object') ? list[j].elements : {}; break; }
         }
         fin();
       }).catch(fin);
@@ -235,7 +248,8 @@
     if (o.key === 'halloween') {
       var rw = document.createElement('style');
       rw.id = 'occHwRoundWeb';
-      rw.textContent = '.hero h1 .tfWord::before{content:""!important;background-image:url("data:image/webp;base64,' + b64 + '")!important;background-position:center!important;background-size:contain!important;background-repeat:no-repeat!important;opacity:.92!important}';
+      var wweb = THEME_EL.wordWeb ? String(THEME_EL.wordWeb) : ('data:image/webp;base64,' + b64);
+      rw.textContent = '.hero h1 .tfWord::before{content:""!important;background-image:url("' + wweb + '")!important;background-position:center!important;background-size:contain!important;background-repeat:no-repeat!important;opacity:.92!important}';
       document.head.appendChild(rw);
     }
     if (o.snowman) {
