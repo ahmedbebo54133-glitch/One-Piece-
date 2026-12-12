@@ -43,8 +43,9 @@
   var packWaiters = [];
   var EID_IMG = { idle: 'idle', happy: 'happy', wave: 'happy', think: 'think', sleep: 'sleep', surprised: 'surprised', sad: 'sad', angry: 'angry', eat: 'eat' };
   var HW_IMG = { idle: 'smile', happy: 'smile', wave: 'wave', eat: 'eat', think: 'think', laugh: 'laugh', sleep: 'sleep', surprised: 'surprised', sad: 'sad', angry: 'angry' };
-  function chopPre(o) { return (o && o.key === 'halloween') ? 'hw-chop-' : 'eid-'; }
-  function chopKey(o, name) { return (o && o.key === 'halloween') ? (HW_IMG[name] || 'smile') : (EID_IMG[name] || 'idle'); }
+  var RM_IMG = { idle: 'smile', happy: 'smile', wave: 'wave', eat: 'eat', think: 'think', laugh: 'laugh', sleep: 'sleep', surprised: 'surprised', sad: 'sad', angry: 'angry' };
+  function chopPre(o) { return (o && o.key === 'halloween') ? 'hw-chop-' : ((o && o.key === 'ramadan') ? 'rm-chop-' : 'eid-'); }
+  function chopKey(o, name) { if (o && o.key === 'halloween') return HW_IMG[name] || 'smile'; if (o && o.key === 'ramadan') return RM_IMG[name] || 'smile'; return EID_IMG[name] || 'idle'; }
   function killThemeChop() {
     var s = document.getElementById('occChopKill');
     if (!s) { s = document.createElement('style'); s.id = 'occChopKill'; (document.head || document.documentElement).appendChild(s); }
@@ -68,9 +69,19 @@
   }
   function occNow() {
     var t = todayStr(), i;
+    /* TEMP PREVIEW */
+    try {
+      var q = (location.search.match(/[?&]occ=([a-z]+)/) || [])[1];
+      if (q) {
+        if (q === 'ramadan') return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: true, fireworks: false };
+        if (q === 'halloween') return { key: 'halloween', garland: false, accent: 'hw-pumpkin', chopper: true, fireworks: false, bats: true, web: true };
+        if (q === 'winter') return { key: 'winter', garland: false, accent: null, chopper: false, fireworks: false, snowman: true };
+        if (q === 'eid') return { key: 'eid-adha', garland: false, accent: 'occ-gift', chopper: true, fireworks: true };
+      }
+    } catch (e) {}
 
     if (ramadanWin && ramadanWin.from && t >= ramadanWin.from && t <= ramadanWin.to) {
-      return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: false, fireworks: false };
+      return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: true, fireworks: false };
     }
     for (i = 0; i < EID_WINDOWS.length; i++) {
       if (t >= EID_WINDOWS[i].from && t <= EID_WINDOWS[i].to) {
@@ -316,6 +327,7 @@
     var mine = function (v) {
       for (var k in EID_IMG) { if (packImg('eid-' + EID_IMG[k]) === v) return true; }
       for (var k2 in HW_IMG) { if (packImg('hw-chop-' + HW_IMG[k2]) === v) return true; }
+      for (var k3 in RM_IMG) { if (packImg('rm-chop-' + RM_IMG[k3]) === v) return true; }
       return false;
     };
     var put = function (u) {
@@ -1262,24 +1274,19 @@
   function isRahma() {
     try { var u = firebase.auth && firebase.auth().currentUser; return !!(u && u.uid === RAHMA_UID); } catch (e) { return false; }
   }
-  function greetRahma() {
-    try { if (sessionStorage.getItem('chopRahma') === '1') return false; sessionStorage.setItem('chopRahma', '1'); } catch (e) {}
-    var lines = [
-      'رحمه! أخيراً نورتي المتجر.',
-      'صاحب المتجر بيحكي عنك كتير، ودايماً بيقول لي إنه بيحبك.',
-      'انت قمر.',
-      'بقى اسمك وصلني قبلك 😄 لو محتاجة أي حاجة أنا هنا.'
-    ];
-    lines.forEach(function (ln, i) { setTimeout(function () { addMsg(ln, 'bot'); }, i * 900); });
-    return true;
-  }
+  var RAHMA_LINES = [
+    'رحمه! أخيراً نورتي المتجر.',
+    'صاحب المتجر بيحكي عنك كتير، ودايماً بيقول لي إنه بيحبك.',
+    'انت قمر.',
+    'بقى اسمك وصلني قبلك 😄 لو محتاجة أي حاجة أنا هنا.'
+  ];
   function toggle(v) {
     opened = (typeof v === 'boolean') ? v : !opened;
     root.classList.toggle('is-open', opened);
     if (opened) {
       if (!greeted) {
         greeted = true;
-        if (isRahma()) greetRahma(); else addMsg('أهلاً بيك! أنا تشوبر 🦌 مساعدك في المتجر.\nاسألني عن الدفع، التوصيل، أو إزاي تطلب.', 'bot');
+        if (!isRahma()) addMsg('أهلاً بيك! أنا تشوبر 🦌 مساعدك في المتجر.\nاسألني عن الدفع، التوصيل، أو إزاي تطلب.', 'bot');
       }
       if (!isRahma()) askGender();
       setExpr('happy', 1800);
@@ -1300,6 +1307,16 @@
 
   /* ---------- الشات ---------- */
   function addMsg(text, who) {
+    try {
+      if (isRahma()) {
+        var st = sessionStorage.getItem('chopRahmaStage');
+        if (who === 'me' && st === null) { sessionStorage.setItem('chopRahmaStage', '0'); }
+        else if (who === 'bot' && st !== null) {
+          var n = parseInt(st, 10);
+          if (n >= 0 && n <= 3) { text = text + '\n' + RAHMA_LINES[n]; sessionStorage.setItem('chopRahmaStage', String(n + 1)); }
+        }
+      }
+    } catch (e) {}
     var d = document.createElement('div');
     d.className = 'chop-msg ' + who;
     d.innerHTML = linkify(text);
