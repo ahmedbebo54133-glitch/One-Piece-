@@ -1359,6 +1359,8 @@
   function publicQuestion(q) {
     var n = norm(q);
     /* أي سؤال فيه سياق متجر/لعبة/دفع = يروح للموديل، ممنوع بحث إنترنت */
+    if (!/[\u0600-\u06FF]/.test(n)) return false;
+    if (!/(موبايل ليجند|ببجي|فري فاير|هونر|كلاش|fortnite|pubg|free fire|mobile legends|honor of kings)/i.test(n)) return false;
     if (/(متجر|باقه|باقة|باقات|جوهره|جوهرة|جواهر|شدات|شده|شدة|يوسي|توكنز|ايتونز|جوجل بلاي|فودافون|اتصالات|اورنج|اورانج|أورانج|فوري|انستاباي|فاليو|ميزه|ميزة|فيسا|فيزا|ماستر|محفظه|محفظة|شحن|توصيل|الشحن|طلب|اوردر|أوردر|كوبون|خصم|بروموكود|استرجاع|ريفاند|رانك|رتبه|رتبة|سكن|سكنات|بطل|ابطال|أبطال|معدات|ادوات|أدوات|ستور|ون بيس|تشوبر|موبايل ليجند|ببجي|فري فاير|هونر|كلاش|price|diamond|pay|payment|store|owner|founder|buy|top ?up|pubg|free ?fire|mobile legends)/i.test(n)) return false;
     if (/(متجر|با[قك]ه|جواهر|شحن|طلب|دفع|فودافون|انستاباي|استرجاع|كوبون|حسابي|الايدي|رقمي|باسورد|كلمه السر|البطاقه|بطاقتي|ملف معرف|كاونتر|ببجي|فري فاير|موبايل ليجند)/.test(n)) return false;
     if (/\d{6,}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|https?:\/\//i.test(arNum(n))) return false;
@@ -1450,6 +1452,7 @@
     if (isStore && /(مؤسس|مؤلف|صاحب|مالك|مطور|صانع|مين)/.test(n)) return STORE_OWNER_ANS;
     if (!isStore && isOP && /(مءلف|مؤلف|كاتب|مين عمل|مين كتب)/.test(n)) return STORE_AUTHOR_ANS;
     if (/(كلاش|clash)/i.test(n) && /(ابطال|أبطال|معدات|ادوات|أدوات)/.test(n)) return STORE_COC_ANS;
+    if (/(فورتنايت|fortnite|روبلوكس|roblox|ماينكرافت|minecraft|جينشين|genshin|كلاش رويال|clash royale|بلايستيشن|playstation|ستيم|steam)/i.test(n)) return STORE_COC_ANS;
     if (/vodafone/i.test(n) && /(pay|payment|how|transfer)/i.test(n)) return 'To pay with Vodafone Cash:\n1. Pick your package and enter your game ID on the order page.\n2. Choose Vodafone Cash and transfer the amount to the number shown there.\n3. Upload the transfer screenshot on the same page.\n4. The admin reviews it and delivers your order right away 💛';
     if (/(معدات|ادوات|أدوات|items)/i.test(n) && !/(حفر|مقاولات|ثقيله|ثقيلة)/.test(n)) return STORE_ITEMS_ANS;
     if (/(ابطال|أبطال|بطل|هيرو|heroes|hero)/i.test(n)) return STORE_HEROES_ANS;
