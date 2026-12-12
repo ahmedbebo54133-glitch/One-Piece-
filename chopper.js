@@ -1809,14 +1809,28 @@
     askAI(q, function (ai) {
       drop(t);
       var ans = ai || kbAnswer(q) || FALLBACK;
-      if (!ai && !kbAnswer(q)) {
-        setTimeout(function () {
+      if (!ai) {
+        var tries = 0;
+        var retryAsk = function () {
+          tries++;
           askAI(q, function (ai2) {
-            if (!ai2) return;
-            var el = msgsEl.lastElementChild;
-            if (el) { el.innerHTML = linkify(ai2); convo[convo.length - 1] = { r: 'bot', t: ai2 }; }
+            if (ai2) {
+              var el = msgsEl.lastElementChild;
+              if (el) { el.innerHTML = linkify(ai2); convo[convo.length - 1] = { r: 'bot', t: ai2 }; }
+              return;
+            }
+            if (tries < 2) { setTimeout(retryAsk, 3000); return; }
+            var el2 = msgsEl.lastElementChild;
+            if (!el2) return;
+            var askPrice = /(بكام|سعر|كام|price|how much)/i.test(q);
+            if (askPrice || !kbAnswer(q)) {
+              var msg = 'معلش، مش قادر أرد دلوقتي 🙏 جرّب تسألني تاني بعد لحظة، أو كلّمني على واتساب:\n' + WA;
+              el2.innerHTML = linkify(msg);
+              convo[convo.length - 1] = { r: 'bot', t: msg };
+            }
           });
-        }, 1500);
+        };
+        setTimeout(retryAsk, 1500);
       }
       if (/(غالي|نصب|غش|وحش|زفت|حرام|شكوي|مش راضي|مش شغال|متاخر|تاخير|اتاخر|زعلان|هشتكي|مش محترم|كرهت|قرف|غبي|فاشل|سخيف)/.test(norm(q))) setExpr('angry', 3200);
       else setExpr('happy', 2000);
