@@ -81,7 +81,7 @@
     for (i = 0; i < SEASON_WINDOWS.length; i++) {
       if (t >= SEASON_WINDOWS[i].from && t <= SEASON_WINDOWS[i].to) {
         if (SEASON_WINDOWS[i].key === 'halloween') {
-          return { key: 'halloween', garland: false, accent: 'hw-pumpkin', chopper: true, fireworks: false };
+          return { key: 'halloween', garland: false, accent: 'hw-pumpkin', chopper: true, fireworks: false, bats: true, web: true };
         }
         return { key: 'winter', garland: false, accent: null, chopper: false, fireworks: false, snowman: true };
       }
@@ -185,13 +185,11 @@
     }
   }
   function occDecor(o) {
-    var old = document.querySelectorAll('.occ-garland,.occ-accent,.occ-fw,.occ-hat,.occ-greet'), i;
+    var old = document.querySelectorAll('.occ-garland,.occ-accent,.occ-fw,.occ-bat,.occ-web,.occ-hat,.occ-greet'), i;
     for (i = 0; i < old.length; i++) { if (old[i].parentNode) old[i].parentNode.removeChild(old[i]); }
     if (window.__occFwTimer) { clearInterval(window.__occFwTimer); window.__occFwTimer = null; }
     var wcs = document.getElementById('occWinterCss');
     if (wcs && wcs.parentNode) wcs.parentNode.removeChild(wcs);
-    var nws = document.getElementById('occHwNoWeb');
-    if (nws && nws.parentNode) nws.parentNode.removeChild(nws);
     var ocs = document.querySelectorAll('.occ-chop'), oi = document.getElementById('chopImg');
     for (i = 0; i < ocs.length; i++) { if (ocs[i].parentNode) ocs[i].parentNode.removeChild(ocs[i]); }
     if (oi) oi.style.visibility = '';
@@ -231,14 +229,6 @@
         host.appendChild(im);
       }
     }
-    /* هالوين: شبكة العنكبوت اللي كانت بتظهر جوه عنوان «اشحن» مرفوعة كصورة في الثيم،
-       وطلب محمد يشيلها. مش بنلمس الثيم نفسه — بنخفيها من العرض في هالوين بس. */
-    if (o.key === 'halloween') {
-      var nw = document.createElement('style');
-      nw.id = 'occHwNoWeb';
-      nw.textContent = '.hero h1 .tfWord::before{content:none!important;background:none!important}';
-      document.head.appendChild(nw);
-    }
     if (o.snowman) {
       var sn = packImg('winter-snowman'), ht = packImg('winter-hat'), wcss = '';
       if (sn) wcss += '.hero h1 .grad::after{background:url("' + sn + '") center/contain no-repeat !important;width:2.05em !important;height:2.05em !important}';
@@ -250,6 +240,31 @@
         if (getComputedStyle(hh1).position === 'static') hh1.style.position = 'relative';
         him.style.cssText = 'position:absolute;top:-.31em;right:.2em;width:1.375em;height:auto;transform:rotate(-8deg);pointer-events:none;z-index:2;opacity:.97;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))';
         hh1.appendChild(him);
+      }
+    }
+    if (o.web || o.bats) {
+      var hd2 = document.querySelector('header') || document.querySelector('.top');
+      var hh2 = hd2 ? Math.round(hd2.getBoundingClientRect().height) : 0;
+      var put = function (k, css, cls) {
+        var u = packImg(k); if (!u) return;
+        var im2 = document.createElement('img');
+        im2.className = cls; im2.src = u; im2.alt = ''; im2.setAttribute('aria-hidden', 'true');
+        im2.style.cssText = css; document.body.appendChild(im2);
+      };
+      if (o.web) {
+        var wu = packImg('hw-web-a'), wh = occWord();
+        if (wu && wh) {
+          var wim = document.createElement('img');
+          wim.className = 'occ-web'; wim.src = wu; wim.alt = ''; wim.setAttribute('aria-hidden', 'true');
+          if (getComputedStyle(wh).position === 'static') wh.style.position = 'relative';
+          wim.style.cssText = 'position:absolute;top:-.42em;right:-.1em;width:2.7em;height:auto;opacity:.92;pointer-events:none;z-index:0';
+          wh.appendChild(wim);
+        }
+      }
+      if (o.bats) {
+        put('hw-bat-0', 'position:fixed;top:' + (hh2 + 2) + 'px;left:4px;width:74px;height:auto;opacity:.95;pointer-events:none;z-index:35;transform:rotate(-8deg)', 'occ-bat');
+        put('hw-bat-1', 'position:fixed;top:' + (hh2 + 150) + 'px;right:6px;width:52px;height:auto;opacity:.9;pointer-events:none;z-index:35;transform:rotate(12deg)', 'occ-bat');
+        put('hw-bat-3', 'position:fixed;top:' + (hh2 + 232) + 'px;left:2px;width:40px;height:auto;opacity:.85;pointer-events:none;z-index:35;transform:rotate(-16deg)', 'occ-bat');
       }
     }
     if (o.fireworks) fireworks();
