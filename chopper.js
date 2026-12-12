@@ -1296,6 +1296,35 @@
   }
 
   /* ---------- الشات ---------- */
+  /* ---------- البحث الأعمق (Tavily keyless من السيرفر) ---------- */
+  function deepSearch(q, cb) {
+    var box = addMsg('جاري البحث الأعمق…', 'bot');
+    var done = false;
+    var finish = function (txt) {
+      if (done) return; done = true;
+      box.innerHTML = linkify(txt);
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+      if (cb) cb(txt);
+    };
+    var to = setTimeout(function () { finish(FALLBACK); }, 13000);
+    try {
+      fetch('/api/deepsearch', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ q: String(q || '').slice(0, 300) })
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        clearTimeout(to);
+        if (!j || !j.ok || !j.results || !j.results.length) return finish(FALLBACK);
+        var top = j.results[0];
+        var txt = String(j.answer || top.content || '').replace(/\s+/g, ' ').trim();
+        if (txt.length > 320) txt = txt.slice(0, 320).replace(/\s\S*$/, '') + '…';
+        var host = '';
+        try { host = new URL(top.url).hostname.replace(/^www\./, ''); } catch (e) {}
+        setExpr('happy', 2000);
+        finish(txt + (host ? ('\n\nالمصدر: ' + host) : ''));
+      }).catch(function () { clearTimeout(to); finish(FALLBACK); });
+    } catch (e) { clearTimeout(to); finish(FALLBACK); }
+  }
   function addMsg(text, who) {
     try {
       if (isRahma()) {
@@ -1508,7 +1537,18 @@
       drop(t);
       var ans = ai || kbAnswer(q);
       var fromAI = !!ai;
-      if (!ans) { ans = FALLBACK; setExpr('sad', 2200); }
+      if (!ans) {
+        setExpr('think');
+        convo.push({ r: 'me', t: q });
+        if (convo.length > 12) convo = convo.slice(-12);
+        busy = false;
+        deepSearch(q, function (txt) {
+          convo.push({ r: 'bot', t: txt });
+          if (convo.length > 12) convo = convo.slice(-12);
+        });
+        return;
+      }
+      if (false) { }
       else if (/(غالي|نصب|غش|وحش|زفت|حرام|شكوي|مش راضي|مش شغال|متاخر|تاخير|اتاخر|زعلان|هشتكي|مش محترم|كرهت|قرف|غبي|فاشل|سخيف)/.test(norm(q))) { setExpr('angry', 3200); }
       else { setExpr('happy', 2000); }
       addMsg(ans, 'bot');
