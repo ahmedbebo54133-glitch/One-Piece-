@@ -67,8 +67,49 @@
     var d = new Date(), p = function (n) { return ('0' + n).slice(-2); };
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   }
+  function themeOccKey(t) {
+    if (!t) return '';
+    if (t.occ) return String(t.occ);
+    var n = String(t.name || '');
+    if (/رمضان/.test(n)) return 'ramadan';
+    if (/عيد/.test(n)) return 'eid';
+    if (/هالوين|هالووين/.test(n)) return 'halloween';
+    if (/شتا|شتاء/.test(n)) return 'winter';
+    return '';
+  }
+  function occFromKey(k) {
+    if (k === 'ramadan') return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: true, fireworks: false };
+    if (k === 'eid') return { key: 'eid', garland: false, accent: 'occ-gift', chopper: true, fireworks: true };
+    if (k === 'halloween') return { key: 'halloween', garland: false, accent: 'hw-pumpkin', chopper: true, fireworks: false, bats: true, web: true };
+    if (k === 'winter') return { key: 'winter', garland: false, accent: null, chopper: false, fireworks: false, snowman: true };
+    return null;
+  }
+  function pickTheme() {
+    var list = (THEME_CFG && Object.prototype.toString.call(THEME_CFG.themes) === '[object Array]') ? THEME_CFG.themes : null;
+    if (!list || !list.length) return undefined;   /* مفيش مستند ثيم → السلوك القديم */
+    var i, td = todayStr();
+    if (THEME_CFG.mode === 'manual') {
+      var nm = String(THEME_CFG.activeName || '').trim();
+      if (!nm) return null;
+      for (i = 0; i < list.length; i++) { if (String(list[i].name || '').trim() === nm) return list[i]; }
+      return null;
+    }
+    for (i = 0; i < list.length; i++) {
+      var fa = String(list[i].from || ''), fb = String(list[i].to || '');
+      if (!fa || !fb) continue;
+      var hit = (fa <= fb) ? (td >= fa && td <= fb) : (td >= fa || td <= fb);
+      if (hit) return list[i];
+    }
+    return null;
+  }
   function occNow() {
     var t = todayStr(), i;
+    var tp = pickTheme();
+    if (tp !== undefined) {
+      THEME_ACTIVE = tp;
+      THEME_EL = (tp && tp.elements && typeof tp.elements === 'object') ? tp.elements : {};
+      return tp ? occFromKey(themeOccKey(tp)) : null;
+    }
 
     if (ramadanWin && ramadanWin.from && t >= ramadanWin.from && t <= ramadanWin.to) {
       return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: true, fireworks: false };
@@ -90,6 +131,8 @@
   }
   /* عناصر المناسبة القادمة من لوحة الأدمن (settings/theme -> elements) */
   var THEME_EL = {};
+  var THEME_CFG = null;      /* settings/theme كامل */
+  var THEME_ACTIVE = null;   /* الثيم الشغال دلوقتي (يدوي أو حسب التاريخ) */
   var EL_KEY = { 'hw-bat-0': 'bat0', 'hw-bat-1': 'bat1', 'hw-bat-2': 'bat2', 'hw-bat-3': 'bat3', 'hw-bat-4': 'bat4', 'hw-bat-5': 'bat5', 'hw-web-a': 'webA', 'hw-web-b': 'webB', 'hw-pumpkin': 'pumpkin', 'winter-snowman': 'snowman', 'winter-hat': 'hat', 'occ-fanoos': 'fanoos', 'occ-garland': 'garland', 'occ-gift': 'gift' };
   function packImg(k) {
     var e = THEME_EL[EL_KEY[k] || ''];
@@ -132,6 +175,7 @@
       }
       firebase.firestore().collection('settings').doc('theme').get().then(function (d) {
         var cfg = (d && d.exists) ? (d.data() || {}) : {};
+        THEME_CFG = cfg;
         var list = Array.isArray(cfg.themes) ? cfg.themes : [];
         for (var i = 0; i < list.length; i++) {
           if (String(list[i].name || '').trim() === RAMADAN_THEME_NAME && list[i].from && list[i].to) {
@@ -179,7 +223,8 @@
     for (var i = 0; i < olds.length; i++) { if (olds[i].parentNode) olds[i].parentNode.removeChild(olds[i]); }
     if (!o) return;
     var txt = '';
-    if (o.key === 'winter') txt = 'الجو بارد… البس تقيل ❄️';
+    if (THEME_ACTIVE && String(THEME_ACTIVE.greet || '').trim()) txt = String(THEME_ACTIVE.greet).trim();
+    else if (o.key === 'winter') txt = 'الجو بارد… البس تقيل ❄️';
     else if (o.key === 'halloween') txt = 'بو! هل أخفتك 👻';
     else if (o.key === 'ramadan') txt = 'رمضان كريم 🌙';
     else if (o.key === 'adha' || o.key === 'fitr') txt = 'عيد مبارك 🎉';
