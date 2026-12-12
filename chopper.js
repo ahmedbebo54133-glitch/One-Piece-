@@ -201,7 +201,7 @@
     }
     if (o.fireworks) fireworks();
   }
-  /* فيرووركس خفيفة: دفعة كل ~9 ثانية، 12 شرارة لكل دفعة، بتقف
+  /* فيرووركس خفيفة بتبدأ من جنب «اشحن» في العنوان: دفعة كل ~11 ثانية، 9 شرارات، بتقف
      لما التاب يتخفي وبتتحترم prefers-reduced-motion */
   function fireworks() {
     try {
@@ -218,14 +218,24 @@
           '.occ-fw i{position:absolute;width:5px;height:5px;border-radius:50%;background:#FFD873;box-shadow:0 0 8px #FFB347;animation:occSpark 1.5s ease-out forwards}';
         document.head.appendChild(st);
       }
+      var origin = function () {
+        var h = document.querySelector('.hero h1 .grad') || document.querySelector('.hero h1');
+        var r = h ? h.getBoundingClientRect() : null;
+        if (r && r.width) {
+          var x = r.right + 12;
+          if (x > window.innerWidth - 36) x = Math.max(24, r.left - 12);
+          return { x: x, y: r.top + r.height * 0.4 };
+        }
+        return { x: window.innerWidth * 0.5, y: window.innerHeight * 0.3 };
+      };
       var burst = function () {
         if (document.hidden || !box.parentNode) return;
-        var cx = 20 + Math.random() * 60, cy = 18 + Math.random() * 26;
-        for (var k = 0; k < 12; k++) {
+        var o0 = origin(), cx = o0.x, cy = o0.y;
+        for (var k = 0; k < 9; k++) {
           var s = document.createElement('i');
-          var ang = (Math.PI * 2 * k) / 12 + Math.random() * 0.4;
-          var r = 40 + Math.random() * 55;
-          s.style.left = cx + '%'; s.style.top = cy + '%';
+          var ang = (Math.PI * 2 * k) / 9 + Math.random() * 0.4;
+          var r = 26 + Math.random() * 40;
+          s.style.left = Math.round(cx) + 'px'; s.style.top = Math.round(cy) + 'px';
           s.style.setProperty('--dx', Math.cos(ang) * r + 'px');
           s.style.setProperty('--dy', Math.sin(ang) * r + 'px');
           s.style.background = k % 3 === 0 ? '#FF9BC1' : (k % 3 === 1 ? '#8FE3FF' : '#FFD873');
@@ -234,7 +244,7 @@
         }
       };
       burst();
-      window.__occFwTimer = setInterval(burst, 9000);
+      window.__occFwTimer = setInterval(burst, 11000);
       document.addEventListener('visibilitychange', function () {
         if (!document.hidden) burst();
       });
