@@ -128,6 +128,13 @@
   }
   /* ديكور المناسبة: الزينة أعلى الصفحة (رمضان)، والفانوس/الهدية
      في نفس مكان ديكور الثيم جنب «في ثواني». */
+  /* مكان الزينة: كلمة «اشحن» في الرئيسية، أو عنوان الصفحة في باقي الصفحات */
+  function occWord() {
+    return document.querySelector('.hero h1 .grad') || document.querySelector('.hero h1') || document.querySelector('.occ-anchor');
+  }
+  function occHead() {
+    return document.querySelector('.hero h1') || document.querySelector('.occ-anchor');
+  }
   function occDecor(o) {
     var old = document.querySelectorAll('.occ-garland,.occ-accent,.occ-fw,.occ-bat,.occ-web,.occ-hat'), i;
     for (i = 0; i < old.length; i++) { if (old[i].parentNode) old[i].parentNode.removeChild(old[i]); }
@@ -152,7 +159,7 @@
     }
     if (o.accent) {
       var as = packImg(o.accent);
-      var host = document.querySelector('.hero h1 .grad') || document.querySelector('.hero h1');
+      var host = occWord();
       if (as && host) {
         var im = document.createElement('img');
         im.className = 'occ-accent'; im.src = as;
@@ -165,7 +172,7 @@
       var sn = packImg('winter-snowman'), ht = packImg('winter-hat'), wcss = '';
       if (sn) wcss += '.hero h1 .grad::after{background:url("' + sn + '") center/contain no-repeat !important;width:2.05em !important;height:2.05em !important}';
       if (wcss) { var wst = document.createElement('style'); wst.id = 'occWinterCss'; wst.textContent = wcss; document.head.appendChild(wst); }
-      var hh1 = document.querySelector('.hero h1');
+      var hh1 = occHead();
       if (ht && hh1) {
         var him = document.createElement('img');
         him.className = 'occ-hat'; him.src = ht; him.alt = ''; him.setAttribute('aria-hidden', 'true');
@@ -184,7 +191,7 @@
         im2.style.cssText = css; document.body.appendChild(im2);
       };
       if (o.web) {
-        var wu = packImg('hw-web-a'), wh = document.querySelector('.hero h1');
+        var wu = packImg('hw-web-a'), wh = occHead();
         if (wu && wh) {
           var wim = document.createElement('img');
           wim.className = 'occ-web'; wim.src = wu; wim.alt = ''; wim.setAttribute('aria-hidden', 'true');
@@ -219,7 +226,7 @@
         document.head.appendChild(st);
       }
       var origin = function () {
-        var h = document.querySelector('.hero h1 .grad') || document.querySelector('.hero h1');
+        var h = occWord();
         var r = h ? h.getBoundingClientRect() : null;
         if (r && r.width) {
           var x = r.right + 12;
