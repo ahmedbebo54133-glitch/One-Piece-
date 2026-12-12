@@ -165,7 +165,7 @@
     if (o.key === 'winter') txt = 'الجو بارد… البس تقيل ❄️';
     else if (o.key === 'halloween') txt = 'بو! هل أخفتك 👻';
     else if (o.key === 'ramadan') txt = 'رمضان كريم 🌙';
-    else if (o.key === 'eid-adha' || o.key === 'eid-fitr') txt = 'عيد مبارك 🎉';
+    else if (o.key === 'adha' || o.key === 'fitr') txt = 'عيد مبارك 🎉';
     if (!txt) return;
     var tg = document.getElementById('tfGreet');
     if (tg && tg.parentNode) tg.parentNode.removeChild(tg);
@@ -1342,39 +1342,41 @@
     }
     return out || t;
   }
+  function publicQuestion(q) {
+    var n = norm(q);
+    if (/(متجر|با[قك]ه|جواهر|شحن|طلب|دفع|فودافون|انستاباي|استرجاع|كوبون|حسابي|الايدي|رقمي|باسورد|كلمه السر|البطاقه|بطاقتي|ملف معرف|كاونتر|ببجي|فري فاير|موبايل ليجند)/.test(n)) return false;
+    if (/\d{6,}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|https?:\/\//i.test(arNum(n))) return false;
+    if (/^(?:(?:يا )?تشوبر\s+)?(?:ازايك|ازيك|عامل ايه|اخبارك)(?:\s*[؟?!.])?$/.test(n)) return false;
+    return /[؟?]$/.test(n) || /(?:^|\s)(?:مين|ايه|كيف|ازاي|ليه|لماذا|ما|هل|فين|اين|امتي|متي|كم|كام|عاصمه|مؤلف|كاتب|مخترع|اول|اشرح|عرف|سعر|تاريخ|what|how|why|when|where|who|define)(?:\s|$)/.test(n);
+  }
   function deepSearch(q, cb, failText) {
-    var box = addMsg('جاري البحث الأعمق…', 'bot');
+    var box = addMsg('جاري البحث على الإنترنت…', 'bot');
     var done = false;
+    var unavailable = failText || 'دورت على الإنترنت، بس ملقيتش مصدر يؤكد الإجابة. مش هخمن.';
     var finish = function (txt) {
-      if (done) return; done = true;
+      if (done) return;
+      done = true;
       box.innerHTML = linkify(txt);
       msgsEl.scrollTop = msgsEl.scrollHeight;
       if (cb) cb(txt);
     };
-    var to = setTimeout(function () { finish(failText || FALLBACK); }, 13000);
-    try {
-      fetch('/api/deepsearch', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ q: String(q || '').slice(0, 300) })
-      }).then(function (r) { return r.json(); }).then(function (j) {
-        clearTimeout(to);
-        if (!j || !j.ok || !j.results || !j.results.length) return finish(failText || FALLBACK);
-        var top = j.results[0];
-        var raw = String(j.answer || top.content || '')
-          .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-          .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-          .replace(/[#*_>`|]+/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-        var txt = cleanSnippet(raw);
-        if (txt.length > 320) txt = txt.slice(0, 320).replace(/\s\S*$/, '') + '…';
-        var host = '';
-        try { host = new URL(top.url).hostname.replace(/^www\./, ''); } catch (e) {}
-        setExpr('happy', 2000);
-        finish(txt + (host ? ('\n\nالمصدر: ' + host) : ''));
-      }).catch(function () { clearTimeout(to); finish(failText || FALLBACK); });
-    } catch (e) { clearTimeout(to); finish(failText || FALLBACK); }
+    var to = setTimeout(function () { finish(unavailable); }, 11000);
+    fetch('/api/deepsearch', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ q: String(q || '').slice(0, 300) })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      clearTimeout(to);
+      if (!j || !j.ok || !j.answer) return finish(unavailable);
+      var txt = String(j.answer).replace(/https?:\/\/\S+/gi, '').replace(/[#*_>`|]+/g, '').trim();
+      if (!txt) return finish(unavailable);
+      if (j.from === 'knowledge') return finish(txt + '\n\nدي من معرفتي العامة، ملقيتش مصدر أقدر أتأكد منه.');
+      var url, host;
+      try { url = new URL(j.results[0].url); host = url.hostname.replace(/^www\./, ''); } catch (e) { return finish(unavailable); }
+      if (url.protocol !== 'https:') return finish(unavailable);
+      var sourceText = /[()]/.test(url.href) ? host : '[' + host + '](' + url.href + ')';
+      setExpr('happy', 2000);
+      finish(txt + '\n\nبحث على الإنترنت. المصدر: ' + sourceText);
+    }).catch(function () { clearTimeout(to); finish(unavailable); });
   }
   function addMsg(text, who) {
     try {
@@ -1582,43 +1584,26 @@
       }, 450);
       return;
     }
+    if (publicQuestion(q)) {
+      setExpr('think');
+      deepSearch(q, function (txt) {
+        convo.push({ r: 'me', t: q }, { r: 'bot', t: txt });
+        if (convo.length > 12) convo = convo.slice(-12);
+        busy = false;
+      });
+      return;
+    }
     var t = addTyping();
     setExpr('think');
-    askAI(q, function (ai, aiUnknown) {
+    askAI(q, function (ai) {
       drop(t);
-      var ans = ai || kbAnswer(q);
-      var fromAI = !!ai;
-      var kbHit = kbAnswer(q);
-      if (!ans) {
-        setExpr('think');
-        convo.push({ r: 'me', t: q });
-        if (convo.length > 12) convo = convo.slice(-12);
-        busy = false;
-        deepSearch(q, function (txt) {
-          convo.push({ r: 'bot', t: txt });
-          if (convo.length > 12) convo = convo.slice(-12);
-        });
-        return;
-      }
-      if (false) { }
-      else if (/(غالي|نصب|غش|وحش|زفت|حرام|شكوي|مش راضي|مش شغال|متاخر|تاخير|اتاخر|زعلان|هشتكي|مش محترم|كرهت|قرف|غبي|فاشل|سخيف)/.test(norm(q))) { setExpr('angry', 3200); }
-      else { setExpr('happy', 2000); }
-      var refusal = /(معنديش|مش عندي|معلومة مؤكدة|مش متأكد|معرفش|مش عارف)/.test(ans || '');
-      if (fromAI && (aiUnknown || refusal) && !kbHit) {
-        convo.push({ r: 'me', t: q });
-        if (convo.length > 12) convo = convo.slice(-12);
-        busy = false;
-        deepSearch(q, function (txt) {
-          convo.push({ r: 'bot', t: txt });
-          if (convo.length > 12) convo = convo.slice(-12);
-        }, ans);
-        return;
-      }
+      var ans = ai || kbAnswer(q) || FALLBACK;
+      if (/(غالي|نصب|غش|وحش|زفت|حرام|شكوي|مش راضي|مش شغال|متاخر|تاخير|اتاخر|زعلان|هشتكي|مش محترم|كرهت|قرف|غبي|فاشل|سخيف)/.test(norm(q))) setExpr('angry', 3200);
+      else setExpr('happy', 2000);
       addMsg(ans, 'bot');
       convo.push({ r: 'me', t: q }, { r: 'bot', t: ans });
       if (convo.length > 12) convo = convo.slice(-12);
       busy = false;
-      if (fromAI) { /* الرد جه من Gemini */ }
     });
   }
 
