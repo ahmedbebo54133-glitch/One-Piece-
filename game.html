@@ -1734,15 +1734,25 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
   function tgNotify(text) {
     if (!text) return;
     try {
-      fetch("/api/notify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: text })
-      }).then(function (r) {
-        if (!r.ok) { try { console.warn("[tg] " + r.status); } catch (e) {} }
-      }).catch(function (e) {
-        try { console.warn("[tg] " + e); } catch (x) {}
-      });
+      var payload = JSON.stringify({ text: text });
+      function fire(n) {
+        return fetch("/api/notify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload,
+          keepalive: true
+        }).then(function (r) {
+          if (!r.ok) {
+            try { console.warn("[tg] " + r.status); } catch (e) {}
+            if (n < 1) return new Promise(function (ok) { setTimeout(ok, 1200); }).then(function () { return fire(n + 1); });
+          }
+          return r;
+        }).catch(function (e) {
+          try { console.warn("[tg] " + e); } catch (x) {}
+          if (n < 1) return new Promise(function (ok) { setTimeout(ok, 1200); }).then(function () { return fire(n + 1); });
+        });
+      }
+      fire(0);
     } catch (e) {}
   }
 
