@@ -69,6 +69,14 @@
   }
   function occNow() {
     var t = todayStr(), i;
+    /* TEMP PREVIEW */
+    try {
+      var q = (location.search.match(/[?&]occ=([a-z]+)/) || [])[1];
+      if (q === 'eid') return { key: 'eid-adha', garland: false, accent: 'occ-gift', chopper: true, fireworks: true };
+      if (q === 'halloween') return { key: 'halloween', garland: false, accent: 'hw-pumpkin', chopper: true, fireworks: false, bats: true, web: true };
+      if (q === 'ramadan') return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: true, fireworks: false };
+      if (q === 'winter') return { key: 'winter', garland: false, accent: null, chopper: false, fireworks: false, snowman: true };
+    } catch (e) {}
 
     if (ramadanWin && ramadanWin.from && t >= ramadanWin.from && t <= ramadanWin.to) {
       return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: true, fireworks: false };
@@ -337,7 +345,7 @@
       var inn2 = o.querySelector('img');
       if (inn2 && inn2.getAttribute('src') !== u) inn2.setAttribute('src', u);
       o.style.cssText = 'position:absolute;left:50%;top:50%;display:block;transform:translate(-50%,-50%);width:100%;height:100%;border-radius:50%;overflow:hidden;pointer-events:none;z-index:2;box-shadow:0 8px 14px rgba(0,0,0,.45)';
-      var sc2 = 112;
+      var sc2 = 120;
       var off2 = -(sc2 - 100) / 2;
       if (inn2) inn2.style.cssText = 'position:absolute;left:' + off2 + '%;bottom:' + off2 + '%;top:auto;width:' + sc2 + '%;height:' + sc2 + '%;max-width:none;object-fit:contain';
       var im = document.getElementById('chopImg');
