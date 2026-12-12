@@ -1427,7 +1427,7 @@
     }).then(function (d) {
       if (done) return;
       done = true; clearTimeout(t);
-      cb(d && d.answer ? String(d.answer) : null);
+      cb(d && d.answer ? String(d.answer) : null, !!(d && d.unknown));
     }).catch(function () {
       if (done) return;
       done = true; clearTimeout(t);
@@ -1533,7 +1533,7 @@
     }
     var t = addTyping();
     setExpr('think');
-    askAI(q, function (ai) {
+    askAI(q, function (ai, aiUnknown) {
       drop(t);
       var ans = ai || kbAnswer(q);
       var fromAI = !!ai;
@@ -1552,7 +1552,7 @@
       if (false) { }
       else if (/(غالي|نصب|غش|وحش|زفت|حرام|شكوي|مش راضي|مش شغال|متاخر|تاخير|اتاخر|زعلان|هشتكي|مش محترم|كرهت|قرف|غبي|فاشل|سخيف)/.test(norm(q))) { setExpr('angry', 3200); }
       else { setExpr('happy', 2000); }
-      if (fromAI && !kbHit && /(مش من اختصاصي|مش عندي|مش متأكد|معرفش|مش عارف|مش موجود|معلومة دي|مقدرش|مش تخصصي)/.test(ans)) {
+      if (fromAI && aiUnknown && !kbHit) {
         convo.push({ r: 'me', t: q });
         if (convo.length > 12) convo = convo.slice(-12);
         busy = false;
