@@ -42,6 +42,15 @@
   var packState = 0;                     /* 0 = لسه، 1 = بيتحمّل، 2 = جاهز */
   var packWaiters = [];
   var EID_IMG = { idle: 'idle', happy: 'happy', wave: 'happy', think: 'think', sleep: 'sleep', surprised: 'surprised', sad: 'sad', angry: 'angry', eat: 'eat' };
+  var HW_IMG = { idle: 'smile', happy: 'smile', wave: 'wave', eat: 'eat', think: 'think', laugh: 'laugh', sleep: 'sleep', surprised: 'surprised', sad: 'sad', angry: 'angry' };
+  function chopPre(o) { return (o && o.key === 'halloween') ? 'hw-chop-' : 'eid-'; }
+  function chopKey(o, name) { return (o && o.key === 'halloween') ? (HW_IMG[name] || 'smile') : (EID_IMG[name] || 'idle'); }
+  function killThemeChop() {
+    var s = document.getElementById('occChopKill');
+    if (!s) { s = document.createElement('style'); s.id = 'occChopKill'; (document.head || document.documentElement).appendChild(s); }
+    var css = '#chopImg{content:normal!important}';
+    if (s.textContent !== css) s.textContent = css;
+  }
 
   function todayStr() {
     var d = new Date(), p = function (n) { return ('0' + n).slice(-2); };
@@ -61,7 +70,7 @@
     for (i = 0; i < SEASON_WINDOWS.length; i++) {
       if (t >= SEASON_WINDOWS[i].from && t <= SEASON_WINDOWS[i].to) {
         if (SEASON_WINDOWS[i].key === 'halloween') {
-          return { key: 'halloween', garland: false, accent: 'hw-pumpkin', chopper: false, fireworks: false, bats: true, web: true };
+          return { key: 'halloween', garland: false, accent: 'hw-pumpkin', chopper: true, fireworks: false, bats: true, web: true };
         }
         return { key: 'winter', garland: false, accent: null, chopper: false, fireworks: false, snowman: true };
       }
@@ -116,15 +125,15 @@
   }
   function exprSrc(name) {
     var o = occNow();
-    if (o && o.chopper && EID_IMG[name]) {
-      var u = packImg('eid-' + EID_IMG[name]);
+    if (o && o.chopper) {
+      var u = packImg(chopPre(o) + chopKey(o, name));
       if (u) return u;
     }
     return BASE + 'chopper-' + name + '.png';
   }
   function greetSrc() {
     var o = occNow();
-    if (o && o.chopper) { var u = packImg('eid-eat'); if (u) return u; }
+    if (o && o.chopper) { var u = packImg(chopPre(o) + chopKey(o, 'wave')); if (u) return u; }
     return BASE + 'chopper-wave.png';
   }
   /* ديكور المناسبة: الزينة أعلى الصفحة (رمضان)، والفانوس/الهدية
@@ -275,6 +284,7 @@
   function occBindChopper() {
     var mine = function (v) {
       for (var k in EID_IMG) { if (packImg('eid-' + EID_IMG[k]) === v) return true; }
+      for (var k2 in HW_IMG) { if (packImg('hw-chop-' + HW_IMG[k2]) === v) return true; }
       return false;
     };
     var put = function (u) {
@@ -297,6 +307,7 @@
       if (inn2) inn2.style.cssText = 'position:absolute;left:-9%;bottom:-9%;top:auto;width:118%;height:118%;max-width:none;object-fit:contain';
       var im = document.getElementById('chopImg');
       if (im && im.style.visibility !== 'hidden') im.style.visibility = 'hidden';
+      killThemeChop();
       return true;
     };
     var fix = function () {
@@ -306,7 +317,7 @@
       var s = im ? (im.getAttribute('src') || '') : '';
       if (mine(s)) return true;
       var m = /chopper-([a-z0-9]+)\.png/i.exec(s);
-      return put(packImg('eid-' + (EID_IMG[m ? m[1] : 'idle'] || 'idle')));
+      return put(packImg(chopPre(o) + chopKey(o, m ? m[1] : 'idle')));
     };
     fix();
     var host2 = document.getElementById('chopChar') || document.body;
