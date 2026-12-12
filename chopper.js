@@ -252,7 +252,6 @@
         hh1.appendChild(him);
       }
     }
-  }
     if (o.fireworks) fireworks();
     occGreet(o);
   }
