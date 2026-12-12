@@ -234,27 +234,34 @@
   /* تشغيل طبقة المناسبة */
   /* الصورة الموسمية لتشوبر: لو النافذة مفتوحة والحزمة جاهزة، أي صورة أساسية بتتبدل بع87ها */
   function occBindChopper() {
-    var im = document.getElementById('chopImg');
-    if (!im) return;
     var mine = function (v) {
       for (var k in EID_IMG) { if (packImg('eid-' + EID_IMG[k]) === v) return true; }
       return false;
     };
     var fix = function () {
       var o = occNow();
-      if (!o || !o.chopper) return;
+      if (!o || !o.chopper) return false;
+      var im = document.getElementById('chopImg');
+      if (!im) return false;
       var s = im.getAttribute('src') || '';
-      if (mine(s)) return;
+      if (mine(s)) return true;
       var m = /chopper-([a-z0-9]+)\.png/i.exec(s);
       var u = packImg('eid-' + (EID_IMG[m ? m[1] : 'idle'] || 'idle'));
-      if (u && s !== u) im.setAttribute('src', u);
+      if (u) im.setAttribute('src', u);
+      return true;
     };
-    if (!im.__occB) {
-      im.__occB = 1;
-      try { new MutationObserver(fix).observe(im, { attributes: true, attributeFilter: ['src'] }); } catch (e) {}
-    }
     fix();
-    setTimeout(fix, 1200); setTimeout(fix, 4000);
+    var host = document.getElementById('chopChar') || document.body;
+    try {
+      if (!host.__occB) {
+        host.__occB = 1;
+        new MutationObserver(function () { fix(); }).observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+      }
+    } catch (e) {}
+    var n = 0;
+    var t = setInterval(function () {
+      if (!fix() || ++n > 14) clearInterval(t);
+    }, 1000);
   }
   function occBoot() {
     loadRamadanWin(function () {
