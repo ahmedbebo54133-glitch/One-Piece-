@@ -1358,34 +1358,111 @@
     if (/^(?:(?:يا )?تشوبر\s+)?(?:ازايك|ازيك|عامل ايه|اخبارك)(?:\s*[؟?!.])?$/.test(n)) return false;
     return /[؟?]$/.test(n) || /(?:^|\s)(?:مين|ايه|كيف|ازاي|ليه|لماذا|ما|هل|فين|اين|امتي|متي|كم|كام|عاصمه|مؤلف|كاتب|مخترع|اول|اشرح|عرف|سعر|تاريخ|what|how|why|when|where|who|define)(?:\s|$)/.test(n);
   }
+  /* ---------- سياق البحث: اللعبة من الشات، مش من كلمة لوحدها ---------- */
+  var GAME_EN = {
+    'mobile legends': 'Mobile Legends: Bang Bang',
+    'free fire': 'Free Fire',
+    'pubg': 'PUBG Mobile',
+    'honor of kings': 'Honor of Kings',
+    'fc': 'FC Mobile'
+  };
+  /* كلمات ليها معنى تاني بره اللعبة — بنترجمها للإنجليزي قبل البحث */
+  var GAME_TERMS = [
+    [/معدات|أدوات|ادوات|عتاد|ايتمز|items?/i, 'items'],
+    [/أبطال|ابطال|هيرو|هيروز|heroes?/i, 'heroes'],
+    [/بيلد|build/i, 'build'],
+    [/كاونتر|counter/i, 'counter'],
+    [/سكن|سكنات|skins?/i, 'skins'],
+    [/رانك|rank/i, 'rank'],
+    [/أشهر|اشهر|أفضل|افضل|best|popular/i, 'best'],
+    [/حالي|حالية|دلوقتي|الحالية|current/i, 'current']
+  ];
+  function gameFromText(txt) {
+    var n = norm(txt), i, a;
+    for (var g = 0; g < gameLinks.length; g++) {
+      var al = gameAliases(gameLinks[g].name);
+      for (i = 0; i < al.length; i++) { a = norm(al[i]); if (a && n.indexOf(a) > -1) return gameLinks[g].name; }
+    }
+    for (var k in GAME_EN) { if (n.indexOf(norm(k)) > -1) return k; }
+    return null;
+  }
+  /* اللعبة الحالية: من السؤال نفسه، وإلا من آخر ٦ رسائل في الشات */
+  function chatGame(q) {
+    var g = gameFromText(q);
+    if (g) return g;
+    for (var i = convo.length - 1; i >= 0 && i >= convo.length - 6; i--) {
+      g = gameFromText((convo[i] && convo[i].t) || '');
+      if (g) return g;
+    }
+    return null;
+  }
+  function buildQuery(q, game) {
+    var s = String(q || ''), en = [], i;
+    for (i = 0; i < GAME_TERMS.length; i++) { if (GAME_TERMS[i][0].test(s)) en.push(GAME_TERMS[i][1]); }
+    if (!game) return s.slice(0, 300);
+    var gname = GAME_EN[norm(game)] || game;
+    var tail = en.length ? en.join(' ') : s.replace(/[؟?]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    return (gname + ' ' + tail).trim().slice(0, 300);
+  }
+  var OTHER_GAMES = /(clash of clans|clash royale|pubg|free fire|call of duty|league of legends|dota|genshin|fortnite|honor of kings|brawl stars|minecraft|arena of valor|wild rift|روبلوكس|كلاش)/i;
+  var NOT_GAME = /(حفار|بوكلين|لوادر|جرافات|مقاولات|معدات ثقيلة|حفر|مقاولة|excavator|bulldozer|construction|crane|heavy equipment)/i;
+  /* النتيجة تبقى مقبولة بس لو بتتكلم عن نفس اللعبة */
+  function hitOk(txt, url, game) {
+    var hay = String(txt || '') + ' ' + String(url || '');
+    if (!game) return true;
+    if (OTHER_GAMES.test(hay) || NOT_GAME.test(hay)) return false;
+    var g = String(game);
+    var key = /legend/i.test(g) ? /(mobile legends|mlbb|موبايل ليجند)/i
+            : /pubg/i.test(g) ? /(pubg|ببجي)/i
+            : /free fire/i.test(g) ? /(free fire|فري فاير)/i
+            : /honor/i.test(g) ? /(honor of kings|hok)/i
+            : new RegExp(g.split(/\s+/)[0], 'i');
+    return key.test(hay);
+  }
+  var NO_SOURCE = 'مش لاقي معلومة موثوقة عن ده.\nلو تحب أساعدك في حاجة تانية من المتجر قولي.';
   function deepSearch(q, cb, failText) {
-    var box = addMsg('جاري البحث على الإنترنت…', 'bot');
+    var game = chatGame(q);
+    var sq = buildQuery(q, game);
+    var box = addMsg('جاري البحث الأعمق…', 'bot');
     var done = false;
-    var unavailable = failText || 'دورت على الإنترنت، بس ملقيتش مصدر يؤكد الإجابة. مش هخمن.';
     var finish = function (txt) {
-      if (done) return;
-      done = true;
+      if (done) return; done = true;
       box.innerHTML = linkify(txt);
       msgsEl.scrollTop = msgsEl.scrollHeight;
       if (cb) cb(txt);
     };
-    var to = setTimeout(function () { finish(unavailable); }, 11000);
-    fetch('/api/deepsearch', {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ q: String(q || '').slice(0, 300) })
-    }).then(function (r) { return r.json(); }).then(function (j) {
-      clearTimeout(to);
-      if (!j || !j.ok || !j.answer) return finish(unavailable);
-      var txt = String(j.answer).replace(/https?:\/\/\S+/gi, '').replace(/[#*_>`|]+/g, '').trim();
-      if (!txt) return finish(unavailable);
-      if (j.from === 'knowledge') return finish(txt + '\n\nدي من معرفتي العامة، ملقيتش مصدر أقدر أتأكد منه.');
-      var url, host;
-      try { url = new URL(j.results[0].url); host = url.hostname.replace(/^www\./, ''); } catch (e) { return finish(unavailable); }
-      if (url.protocol !== 'https:') return finish(unavailable);
-      var sourceText = /[()]/.test(url.href) ? host : '[' + host + '](' + url.href + ')';
-      setExpr('happy', 2000);
-      finish(txt + '\n\nالمصدر: ' + sourceText);
-    }).catch(function () { clearTimeout(to); finish(unavailable); });
+    var fail = failText || (game ? NO_SOURCE : FALLBACK);
+    var to = setTimeout(function () { finish(fail); }, 13000);
+    try {
+      fetch('/api/deepsearch', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ q: sq, game: game || '' })
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        clearTimeout(to);
+        if (!j || !j.ok || !j.results || !j.results.length) return finish(fail);
+        var hit = null, i;
+        for (i = 0; i < j.results.length; i++) {
+          var r0 = j.results[i];
+          if (hitOk(String(r0.title || '') + ' ' + String(r0.content || ''), r0.url, game)) { hit = r0; break; }
+        }
+        if (!hit) return finish(fail);
+        var ans = String(j.answer || '');
+        if (ans && !hitOk(ans, hit.url, game)) ans = '';
+        var raw = String(ans || hit.content || '')
+          .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+          .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+          .replace(/[#*_>`|]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        var txt = cleanSnippet(raw);
+        if (txt.length > 320) txt = txt.slice(0, 320).replace(/\s\S*$/, '') + '…';
+        var host = '';
+        try { host = new URL(hit.url).hostname.replace(/^www\./, ''); } catch (e) {}
+        setExpr('happy', 2000);
+        finish(txt + (host ? ('\n\nالمصدر: ' + host) : ''));
+      }).catch(function () { clearTimeout(to); finish(fail); });
+    } catch (e) { clearTimeout(to); finish(fail); }
   }
   function addMsg(text, who) {
     try {
@@ -1899,7 +1976,52 @@
   function clearAll() { for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]); timers = []; }
   function isOpen() { return !!(root && root.classList.contains('is-open')); }
   function ok() { return started && CHOP_LIFE.enabled && !busy && !isOpen() && !document.hidden && !reduce; }
-  function rnd(a) { return a[0] + Math.random() * (a[1] - a[0]); }
+  function rnd(a) { return a[0] + Math.random() * (a[1] - a[0]);  /* ملفات معرفة أساسية عن موبايل ليجند (أبطال + أدوات) — بتتعدل من هنا */
+  BUILTIN_DOCS = BUILTIN_DOCS.concat([
+  {
+    "name": "موبايل ليجند — الأبطال (Heroes)",
+    "sort": 22,
+    "keywords": [
+      "أبطال",
+      "ابطال",
+      "هيرو",
+      "هيروز",
+      "hero",
+      "heroes",
+      "أبطال موبايل ليجند",
+      "احسن بطل",
+      "أقوى بطل",
+      "اقوي بطل",
+      "role",
+      "roles",
+      "لين"
+    ],
+    "text": "موبايل ليجند — الأبطال (Heroes)\n============================\nده ملف أساسي عن أدوار الأبطال وأمثلة معروفة في كل دور. القايمة مش كاملة: اللعبة بتنزل أبطال جداد، فلو سأل عن بطل مش مكتوب هنا قول «مش لاقي معلومة موثوقة عن ده» ومتخترعش اسم ولا دور.\n- تانك (Tank): بيعيش قدام ويحمي فريقه ويفتح المعارك. أمثلة: تيجريل (Tigreal)، فرانكو (Franco)، خفرة (Khufra)، أطلس (Atlas)، هايلوس (Hylos)، جاتوتكاكا (Gatotkaca).\n- فايتر (Fighter): قريب من العدو وبيستحمل. أمثلة: تشو (Chou)، يو زونج (Yu Zhong)، باكيتو (Paquito)، ألفا (Alpha)، بالموند (Balmond)، روبي (Ruby)، تيريزلا (Terizla)، دايروث (Dyrroth).\n- أساسين (Assassin): ضرر عالي وسريع على الأهداف الضعيفة. أمثلة: جوسيون (Gusion)، لانسلوت (Lancelot)، هايابوسا (Hayabusa)، لينج (Ling)، فاني (Fanny)، كارينا (Karina)، سابر (Saber)، ناتاليا (Natalia).\n- ميج (Mage): ضرر سحري وضرب من بعيد. أمثلة: كاجورا (Kagura)، لونوكس (Lunox)، هاريت (Harith)، فالير (Valir)، يوفي (Yve)، سيسيليون (Cecilion)، فارسا (Pharsa)، يودورا (Eudora)، فيلانتينا (Valentina).\n- ماركسمان (Marksman): ضرر من بعيد وسريع في آخر اللعبة. أمثلة: لايلا (Layla)، ميا (Miya)، برونو (Bruno)، وان وان (Wanwan)، بياتريكس (Beatrix)، ميليسا (Melissa)، كلود (Claude)، كارّي (Karrie)، موسكوف (Moskov).\n- سوبورت (Support): شفاء وحماية وتسهيل للفريق. أمثلة: أنجيلا (Angela)، إستس (Estes)، رافاييلا (Rafaela)، ماثيلدا (Mathilda)، فلورين (Floryn)، ديجي (Diggie)، كارميلا (Carmilla).\n- تفاصيل بطل واحد بس (مهارات، سكنات، أفضل بيلد ليه) مش في الملف ده: قول إنك مش متأكد ومتخترعش.\n- ممنوع تذكر أبطال من لعبة تانية (كلاش أوف كلانس، ببجي، فري فاير...) في نفس الرد."
+  },
+  {
+    "name": "موبايل ليجند — الأدوات والمعدات (Items)",
+    "sort": 23,
+    "keywords": [
+      "معدات",
+      "أدوات",
+      "ادوات",
+      "عتاد",
+      "items",
+      "item",
+      "أشهر المعدات",
+      "اشهر المعدات",
+      "أقوى معدات",
+      "افضل معدات",
+      "بيلد",
+      "build",
+      "builds",
+      "أدوات الهجوم",
+      "ادوات الهجوم"
+    ],
+    "text": "موبايل ليجند — الأدوات (Items)\n=============================\n«معدات» أو «أدوات» في كلام العميل عن اللعبة معناها الأدوات اللي بتتشتري جوه اللعبة (Items) — مش معدات حفر ولا بناء ولا معدات ثقيلة. الأسماء الرسمية بالإنجليزي، واللي مكتوب هنا أمثلة مش قايمة كاملة.\n- أدوات ضرر فيزيائي (Physical): Blade of Despair، Berserker's Fury، Scarlet Phantom، Haas' Claws، Endless Battle، Malefic Roar، Blade of the Heptaseas، Hunter Strike، Bloodlust Axe، War Axe، Windtalker، Demon Hunter Sword، Corrosion Scythe، Golden Staff، Sea Halberd، Great Dragon Spear.\n- أدوات سحرية (Magic): Holy Crystal، Lightning Truncheon، Glowing Wand، Ice Queen Wand، Concentrated Energy، Enchanted Talisman، Genius Wand، Feather of Heaven، Divine Glaive، Blood Wings، Clock of Destiny، Fleeting Time.\n- أدوات دفاع (Defense): Athena's Shield، Antique Cuirass، Dominance Ice، Oracle، Immortality، Cursed Helmet، Radiant Armor، Blade Armor، Twilight Armor، Brute Force Breastplate، Thunder Belt، Guardian Helmet.\n- جزمة (Boots): Warrior Boots، Tough Boots، Magic Shoes، Rapid Boots، Arcane Boots، Swift Boots، Demon Shoes.\n- أدوات روام (Roam): Conceal، Encourage، Favor، Avarice، Pull Yourself Together، Dire Hit.\n- مهارات المعركة (Battle Spells): Flicker، Sprint، Retribution، Execute، Inspire، Petrify، Purify، Aegis، Arrival، Flameshot، Vengeance.\n- كل بطل ليه بيلد مختلف حسب دوره، وأي رقم (سعر/قوة) مش هنا: متخمنش. لو سأل عن أداة مش مكتوبة قول «مش لاقي معلومة موثوقة عن ده».\n- ممنوع تجيب معدات من لعبة تانية أو معدات بناء/حفر، وممنوع تستشهد بمصدر بيتكلم عن لعبة تانية."
+  }
+  ]);
+ }
 
   function setSay(html, on) {
     if (!sayEl) return;
