@@ -177,7 +177,7 @@
         var him = document.createElement('img');
         him.className = 'occ-hat'; him.src = ht; him.alt = ''; him.setAttribute('aria-hidden', 'true');
         if (getComputedStyle(hh1).position === 'static') hh1.style.position = 'relative';
-        him.style.cssText = 'position:absolute;top:-.14em;right:.02em;width:.95em;height:auto;transform:rotate(-10deg);pointer-events:none;z-index:2';
+        him.style.cssText = 'position:absolute;top:-.03em;right:.06em;width:1.02em;height:auto;transform:rotate(-14deg);pointer-events:none;z-index:2';
         hh1.appendChild(him);
       }
     }
