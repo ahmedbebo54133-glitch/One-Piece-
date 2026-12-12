@@ -69,14 +69,6 @@
   }
   function occNow() {
     var t = todayStr(), i;
-    /* TEMP PREVIEW */
-    try {
-      var q = (location.search.match(/[?&]occ=([a-z]+)/) || [])[1];
-      if (q === 'eid') return { key: 'eid-adha', garland: false, accent: 'occ-gift', chopper: true, fireworks: true };
-      if (q === 'halloween') return { key: 'halloween', garland: false, accent: 'hw-pumpkin', chopper: true, fireworks: false, bats: true, web: true };
-      if (q === 'ramadan') return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: true, fireworks: false };
-      if (q === 'winter') return { key: 'winter', garland: false, accent: null, chopper: false, fireworks: false, snowman: true };
-    } catch (e) {}
 
     if (ramadanWin && ramadanWin.from && t >= ramadanWin.from && t <= ramadanWin.to) {
       return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: true, fireworks: false };
