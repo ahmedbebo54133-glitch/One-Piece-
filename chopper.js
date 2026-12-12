@@ -170,8 +170,8 @@
     }
     if (o.snowman) {
       var sn = packImg('winter-snowman'), ht = packImg('winter-hat'), wcss = '';
-      if (sn) wcss += '.hero h1 .grad::after{background:url("' + sn + '") center/contain no-repeat !important;width:2.05em !important;height:2.05em !important}';
-      if (ht) wcss += '.hero h1 .grad::before{content:"";display:inline-block;width:.95em;height:.95em;margin-inline-end:-.66em;vertical-align:.66em;background:url("' + ht + '") center/contain no-repeat;transform:rotate(-12deg);pointer-events:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}';
+      if (sn && ht) wcss += '.hero h1 .grad::after{background:url("' + ht + '") 58% 2%/52% auto no-repeat,url("' + sn + '") center/contain no-repeat !important;width:2.05em !important;height:2.05em !important}';
+      else if (sn) wcss += '.hero h1 .grad::after{background:url("' + sn + '") center/contain no-repeat !important;width:2.05em !important;height:2.05em !important}';
       if (wcss) { var wst = document.createElement('style'); wst.id = 'occWinterCss'; wst.textContent = wcss; document.head.appendChild(wst); }
     }
     if (o.web || o.bats) {
