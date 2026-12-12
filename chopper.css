@@ -219,3 +219,6 @@
   line-height:1.75;
 }
 .chop-msg{font-feature-settings:normal;font-variant-ligatures:normal}
+
+/* Keep the floating season greeting off the open chat controls. */
+body:has(#chopRoot.is-open) .occ-greet { display:none !important; }
