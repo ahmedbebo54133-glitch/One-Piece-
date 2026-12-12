@@ -85,6 +85,7 @@
     return null;
   }
   function pickTheme() {
+    if (THEME_CFG && THEME_CFG.enabled === false) return null;   /* ميزة الثيمات متعطلة من الإعدادات */
     var list = (THEME_CFG && Object.prototype.toString.call(THEME_CFG.themes) === '[object Array]') ? THEME_CFG.themes : null;
     if (!list || !list.length) return undefined;   /* مفيش مستند ثيم → السلوك القديم */
     var i, td = todayStr();
@@ -102,7 +103,10 @@
     }
     return null;
   }
+  /* ميزة الثيمات/المناسبات اتشالت نهائيًا بطلب من صاحب المتجر (ديسمبر ٢٠٢٦) */
+  var THEMES_ENABLED = false;
   function occNow() {
+    if (!THEMES_ENABLED) return null;
     var t = todayStr(), i;
     var tp = pickTheme();
     if (tp !== undefined) {
