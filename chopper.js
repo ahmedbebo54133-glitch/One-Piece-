@@ -155,8 +155,28 @@
   function occHead() {
     return document.querySelector('.hero h1') || document.querySelector('.occ-anchor');
   }
+  /* جملة الموسم جنب تشوبر الواقف */
+  function occGreet(o) {
+    var olds = document.querySelectorAll('.occ-greet');
+    for (var i = 0; i < olds.length; i++) { if (olds[i].parentNode) olds[i].parentNode.removeChild(olds[i]); }
+    if (!o) return;
+    var txt = '';
+    if (o.key === 'winter') txt = 'الجو بارد… البس تقيل ❄️';
+    else if (o.key === 'halloween') txt = 'بو! هل أخفتك 👻';
+    else if (o.key === 'ramadan') txt = 'رمضان كريم 🌙';
+    else if (o.key === 'eid-adha' || o.key === 'eid-fitr') txt = 'عيد مبارك 🎉';
+    if (!txt) return;
+    var tg = document.getElementById('tfGreet');
+    if (tg && tg.parentNode) tg.parentNode.removeChild(tg);
+    var d = document.createElement('div');
+    d.className = 'occ-greet';
+    d.setAttribute('dir', 'rtl');
+    d.textContent = txt;
+    d.style.cssText = 'position:fixed;left:10px;bottom:200px;z-index:9998;background:#121a2b;color:#FFD873;border:1px solid rgba(255,216,115,.5);border-radius:14px;padding:8px 12px;font-size:13px;line-height:1.5;max-width:190px;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:none;font-family:inherit';
+    document.body.appendChild(d);
+  }
   function occDecor(o) {
-    var old = document.querySelectorAll('.occ-garland,.occ-accent,.occ-fw,.occ-bat,.occ-web,.occ-hat'), i;
+    var old = document.querySelectorAll('.occ-garland,.occ-accent,.occ-fw,.occ-bat,.occ-web,.occ-hat,.occ-greet'), i;
     for (i = 0; i < old.length; i++) { if (old[i].parentNode) old[i].parentNode.removeChild(old[i]); }
     if (window.__occFwTimer) { clearInterval(window.__occFwTimer); window.__occFwTimer = null; }
     var wcs = document.getElementById('occWinterCss');
@@ -239,6 +259,7 @@
       }
     }
     if (o.fireworks) fireworks();
+    occGreet(o);
   }
   /* فيرووركس خفيفة بتبدأ من جنب «اشحن» في العنوان: دفعة كل ~11 ثانية، 9 شرارات، بتقف
      لما التاب يتخفي وبتتحترم prefers-reduced-motion */
@@ -314,7 +335,7 @@
       var inn2 = o.querySelector('img');
       if (inn2 && inn2.getAttribute('src') !== u) inn2.setAttribute('src', u);
       o.style.cssText = 'position:absolute;left:50%;top:50%;display:block;transform:translate(-50%,-50%);width:100%;height:100%;border-radius:50%;overflow:hidden;pointer-events:none;z-index:2;box-shadow:0 8px 14px rgba(0,0,0,.45)';
-      var sc2 = (occNow() && occNow().key === 'halloween') ? 118 : 100;
+      var sc2 = 112;
       var off2 = -(sc2 - 100) / 2;
       if (inn2) inn2.style.cssText = 'position:absolute;left:' + off2 + '%;bottom:' + off2 + '%;top:auto;width:' + sc2 + '%;height:' + sc2 + '%;max-width:none;object-fit:contain';
       var im = document.getElementById('chopImg');
