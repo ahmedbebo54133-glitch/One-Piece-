@@ -1147,14 +1147,6 @@ ul,ol{list-style:none}
     var src = (t && (t.chopper || t.mascot)) ? String(t.chopper || t.mascot) : "";
     tfStyle("themeChopperCss", src ? ('#chopImg{content:url("' + src + '")!important;scale:1.19;transform-origin:50% 100%}') : "");
   }
-  var TF_WEB = '<svg viewBox="0 0 100 100" width="100%" height="100%" fill="none" stroke="rgba(226,232,244,.5)" stroke-width="1.4" stroke-linecap="round">' +
-    '<path d="M2 2 L96 2 M2 2 L2 96 M2 2 L78 78 M2 2 L96 42 M2 2 L42 96"/>' +
-    '<path d="M2 2 Q24 20 20 44 M2 2 Q20 24 44 20 M2 2 Q40 34 34 62 M2 2 Q34 40 62 34 M2 2 Q56 52 50 80 M2 2 Q52 56 80 50"/></svg>';
-  var TF_BAT = '<svg viewBox="0 0 100 40" width="100%" height="100%"><g fill="#6f7a96" stroke="rgba(8,12,22,.65)" stroke-width="1" stroke-linejoin="round">' +
-    '<path d="M45 10 C30 4 15 2 3 4 C8 12 10 16 13 20 C17 15 20 14 23 15 C26 18 28 20 31 23 C35 19 39 18 43 20 L45 26 Z"/>' +
-    '<path d="M55 10 C70 4 85 2 97 4 C92 12 90 16 87 20 C83 15 80 14 77 15 C74 18 72 20 69 23 C65 19 61 18 57 20 L55 26 Z"/>' +
-    '<ellipse cx="50" cy="15" rx="4.6" ry="8"/>' +
-    '<path d="M46.5 8 L44 1.5 L49.5 5 Z"/><path d="M53.5 8 L56 1.5 L50.5 5 Z"/></g></svg>';
   var TF_SNOWMAN = '<svg viewBox="0 0 64 92" width="100%" height="100%">' +
     '<ellipse cx="32" cy="72" rx="22" ry="18" fill="rgba(236,244,255,.92)"/>' +
     '<circle cx="32" cy="42" r="15" fill="rgba(240,246,255,.95)"/>' +
@@ -1177,14 +1169,12 @@ ul,ol{list-style:none}
     var fx = tfFxName(t);
     var old = document.getElementById("themeFx");
     if (old && old.parentNode) old.parentNode.removeChild(old);
-    if (!fx) { tfStyle("themeFxCss", ""); tfHeroDecor(false); return; }
+    if (!fx) { tfStyle("themeFxCss", ""); return; }
     var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     var css = "#themeFx{position:fixed;inset:0;pointer-events:none;z-index:34;overflow:hidden}" +
-      "#themeFx .tf-web{position:absolute;width:150px;height:150px;opacity:.7}" +
-      "#themeFx .tf-bat{position:absolute;width:88px;height:39px;opacity:.95}#themeFx .tf-bat svg{animation:tfFlap 1.9s ease-in-out infinite;transform-origin:50% 45%}@keyframes tfFlap{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.82)}}" +
       "#themeFx .tf-flake{position:absolute;top:-14px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 0 7px rgba(190,220,255,.55)}" +
       "#themeFx .tf-snowman{position:absolute;left:10px;bottom:8px;width:62px;height:90px;opacity:.9}#themeFx .tf-candle{position:absolute;left:auto;right:12px;bottom:10px;width:56px;height:96px;opacity:.95}" +
-      "@keyframes tfBatMove{0%,100%{transform:translateY(0) translateX(0)}50%{transform:translateY(-14px) translateX(7px)}}@media (max-width:720px){#themeFx .tf-bat:nth-of-type(n+6){display:none}}@keyframes tfSwing{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}@keyframes tfFlicker{0%,100%{opacity:.82}50%{opacity:1}}" +
+      "@keyframes tfSwing{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}@keyframes tfFlicker{0%,100%{opacity:.82}50%{opacity:1}}" +
       "@keyframes tfFall{0%{transform:translate3d(0,-24px,0)}100%{transform:translate3d(0,104vh,0)}}" +
       "@keyframes tfBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}";
     tfStyle("themeFxCss", css);
@@ -1193,12 +1183,7 @@ ul,ol{list-style:none}
     wrap.setAttribute("aria-hidden", "true");
     var html = "";
     if (fx === "halloween") {
-      html += '<div class="tf-web" style="left:-26px;top:62px">' + TF_WEB + "</div>";
-      html += '<div class="tf-web" style="right:-26px;bottom:96px;transform:scale(-1,-1)">' + TF_WEB + "</div>";
-      var bats = ["left:20%;top:84px", "left:35%;top:152px", "left:47%;top:68px", "left:52%;top:268px", "left:40%;top:352px", "left:58%;top:528px"];
-      for (var b = 0; b < bats.length; b++) {
-        html += '<div class="tf-bat" style="' + bats[b] + (reduce ? "" : (";animation:tfBatMove " + (12 + b) + "s ease-in-out " + (b * 0.9) + "s infinite")) + '">' + TF_BAT + "</div>";
-      }
+      /* هالوين: مفيش أي ديكور مرسوم في الكود — بس الصور اللي اترفعت من لوحة الأدمن والجملة الموسمية */
     } else if (fx === "winter" && tfIsWinter(t)) {
       /* كثافة التلج: غيّر الرقم ده بس (عدد الندفات على الشاشة) */
       var SNOW_DENSITY = 20;
@@ -1214,19 +1199,7 @@ ul,ol{list-style:none}
     }
     wrap.innerHTML = html;
     document.body.appendChild(wrap);
-    tfHeroDecor(fx === "halloween" && !hasWeb);
   }
-  var TF_WORDWEB = '<svg viewBox="0 0 100 60" preserveAspectRatio="none" width="100%"' +
-    ' height="100%" fill="none" stroke="rgba(240,244,252,.62)" stroke-width="1.4">' +
-    '<path d="M50 30 L0 0 M50 30 L0 30 M50 30 L0 60 M50 30 L100 0 M50 30 L100 30 M50 30 L100 60"/>' +
-    '<ellipse cx="50" cy="30" rx="26" ry="16"/><ellipse cx="50" cy="30" rx="46" ry="29"/></svg>';
-  var TF_SPIDER = '<svg viewBox="0 0 40 56" width="100%" height="100%">' +
-    '<line x1="20" y1="0" x2="20" y2="22" stroke="rgba(240,244,252,.55)"/>' +
-    '<path d="M13 30 L4 24 M13 34 L3 34 M13 38 L4 44" stroke="#E8C15A" fill="none" stroke-width="1.6"/>' +
-    '<path d="M27 30 L36 24 M27 34 L37 34 M27 38 L36 44" stroke="#E8C15A" fill="none" stroke-width="1.6"/>' +
-    '<circle cx="20" cy="33" r="8" fill="#151a26" stroke="#E8C15A" stroke-width="1.4"/>' +
-    '<circle cx="20" cy="25" r="4.5" fill="#151a26" stroke="#E8C15A" stroke-width="1.2"/>' +
-    '<circle cx="18.5" cy="24" r="1.2" fill="#E8C15A"/><circle cx="21.5" cy="24" r="1.2" fill="#E8C15A"/></svg>';
   var TF_CANDLE = '<svg viewBox="0 0 40 78" width="100%" height="100%">' +
     '<ellipse cx="20" cy="73" rx="13" ry="4" fill="rgba(232,193,90,.2)"/>' +
     '<rect x="9" y="27" width="22" height="45" rx="4" fill="#f3e8d1"/>' +
@@ -1235,51 +1208,6 @@ ul,ol{list-style:none}
     '<line x1="20" y1="27" x2="20" y2="20" stroke="#2a2230" stroke-width="2"/>' +
     '<path d="M20 4 q8 9 4.5 14 q-2 4 -4.5 4 q-3 0 -4.5 -4 q-3.5 -5 4.5 -14z" fill="rgba(255,150,60,.95)"/>' +
     '<path d="M20 10 q4 6 2 9 q-1 2.5 -2 2.5 q-1.5 0 -2.5 -2.5 q-2 -3.5 2.5 -9z" fill="rgba(255,240,170,.98)"/></svg>';
-  function tfHeroDecor(on) {
-    var old = document.querySelectorAll(".tfHeroWeb,.tfHeroSpider");
-    for (var i = 0; i < old.length; i++) { if (old[i].parentNode) old[i].parentNode.removeChild(old[i]); }
-    if (!on) return;
-    var sp = document.querySelector(".tfWord");
-    if (!sp) {
-      var cands = document.querySelectorAll("h1,h2");
-      for (var k = 0; k < cands.length && !sp; k++) {
-        var el = cands[k];
-        for (var j = 0; j < el.childNodes.length; j++) {
-          var n = el.childNodes[j];
-          if (n.nodeType === 3 && n.nodeValue.indexOf("\u0627\u0634\u062d\u0646") >= 0) {
-            var parts = n.nodeValue.split("\u0627\u0634\u062d\u0646");
-            var f = document.createDocumentFragment();
-            f.appendChild(document.createTextNode(parts[0]));
-            sp = document.createElement("span");
-            sp.className = "tfWord";
-            sp.textContent = "\u0627\u0634\u062d\u0646";
-            f.appendChild(sp);
-            f.appendChild(document.createTextNode(parts.slice(1).join("\u0627\u0634\u062d\u0646")));
-            el.replaceChild(f, n);
-            break;
-          }
-        }
-      }
-    }
-    if (!sp) return;
-    sp.style.position = "relative";
-    sp.style.display = "inline-block";
-    sp.style.zIndex = "1";
-    var w = document.createElement("span");
-    w.className = "tfHeroWeb";
-    w.setAttribute("aria-hidden", "true");
-    w.style.cssText = "position:absolute;left:-18px;top:-14px;right:-18px;bottom:-12px;z-index:-1;pointer-events:none;opacity:.95";
-    w.innerHTML = TF_WORDWEB;
-    sp.appendChild(w);
-    var sd = document.createElement("span");
-    sd.className = "tfHeroSpider";
-    sd.setAttribute("aria-hidden", "true");
-    sd.style.cssText = "position:absolute;left:100%;top:84%;width:44px;height:62px;z-index:3;pointer-events:none;margin-left:2px;transform-origin:50% 0";
-    sd.innerHTML = TF_SPIDER;
-    var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    if (!reduce) sd.style.animation = "tfSwing 7s ease-in-out infinite";
-    sp.appendChild(sd);
-  }
   function tfSeasonImg(t) {
     var src = (t && t.season) ? String(t.season) : "";
     var web = (t && t.wordWeb) ? String(t.wordWeb) : "";
