@@ -2285,6 +2285,28 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     });
   }
   var TH_MOODS = [["idle","عادي"],["happy","مبسوط"],["sad","زعلان"],["cry","عياط"],["angry","غضبان"],["sleep","نايم"],["surprised","مستغرب"],["think","بيفكر"],["wave","بيسلم"]];
+  /* عناصر كل مناسبة: المفتاح / الاسم اللي بيظهر في الأدمن */
+  var TH_OCC = {
+    winter: [["snowman","رجل التلج"],["hat","طاقية الشتا"]],
+    ramadan: [["fanoos","فانوس"],["garland","زينة"],["gift","هدية"]],
+    eid: [["garland","زينة"],["fanoos","فانوس"],["gift","هدية"]],
+    halloween: [["pumpkin","قرعة"],["webA","شبكة كبيرة"],["webB","شبكة تانية"],["wordWeb","شبكة «اشحن»"],["bat0","خفاش ١"],["bat1","خفاش ٢"],["bat2","خفاش ٣"],["bat3","خفافيش ٤"],["bat4","خفاش ٥"],["bat5","خفاش ٦"]]
+  };
+  function thOcc(t) {
+    if (!t) return "";
+    if (t.occ) return t.occ;
+    var n = String(t.name || "");
+    if (/رمضان/.test(n)) return "ramadan";
+    if (/عيد/.test(n)) return "eid";
+    if (/هالوين|هالووين/.test(n)) return "halloween";
+    if (/شتا|شتاء/.test(n)) return "winter";
+    return "";
+  }
+  function thElems(t) {
+    if (!t) return {};
+    if (!t.elements || typeof t.elements !== "object") t.elements = {};
+    return t.elements;
+  }
   function thMoods(t) {
     if (!t) return {};
     if (!t.chopperMoods || typeof t.chopperMoods !== "object") t.chopperMoods = {};
@@ -2319,6 +2341,15 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         + '</select></label>'
         + '</div>'
         + '<div class="fld-row">'
+        + '<label class="fld">نوع المناسبة<select data-th="occ" data-i="' + i + '">'
+        + '<option value=""' + (!thOcc(t) ? " selected" : "") + '>بدون</option>'
+        + '<option value="winter"' + (thOcc(t) === "winter" ? " selected" : "") + '>شتا</option>'
+        + '<option value="ramadan"' + (thOcc(t) === "ramadan" ? " selected" : "") + '>رمضان</option>'
+        + '<option value="eid"' + (thOcc(t) === "eid" ? " selected" : "") + '>عيد</option>'
+        + '<option value="halloween"' + (thOcc(t) === "halloween" ? " selected" : "") + '>هالوين</option>'
+        + '</select></label>'
+        + '</div>'
+        + '<div class="fld-row">'
         + '<label class="fld">تحية الدخول (فاضية = مفيش تحية)<input type="text" data-th="greet" data-i="' + i + '" value="' + esc(t.greet || "") + '" maxlength="60" placeholder="مثال: رمضان كريم 🌙"></label>'
         + '</div>'
         + '<div class="fld-row">'
@@ -2344,6 +2375,19 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         + (t.season2 ? '<img src="' + esc(t.season2) + '" style="height:44px;object-fit:contain;border-radius:8px;border:1px solid rgba(0,0,0,.12)">' : "")
         + (t.wordWeb ? '<img src="' + esc(t.wordWeb) + '" style="height:44px;object-fit:contain;border-radius:8px;border:1px solid rgba(0,0,0,.12);background:#0b1220">' : "")
         + '</div>'
+        + (TH_OCC[thOcc(t)] ? '<div class="block-head" style="margin-top:14px"><h2 style="font-size:14px">عناصر المناسبة</h2></div>'
+            + '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">'
+            + TH_OCC[thOcc(t)].map(function (el) {
+                var esrc = thElems(t)[el[0]] || "";
+                return '<label style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:1px solid rgba(0,0,0,.12);border-radius:10px;font-size:11px;font-weight:800">'
+                  + '<span style="height:54px;display:flex;align-items:center;justify-content:center;width:100%">'
+                  + (esrc ? '<img src="' + esc(esrc) + '" style="max-height:54px;max-width:100%;object-fit:contain">' : '<span style="color:#9aa7b6">فاضي</span>')
+                  + '</span><span>' + el[1] + '</span>'
+                  + '<input type="file" accept="image/*" data-elemf="' + el[0] + '" data-i="' + i + '" style="width:100%;font-size:9px">'
+                  + (esrc ? '<button type="button" class="btn btn-ghost btn-xs" data-elemclr="' + el[0] + '" data-i="' + i + '">امسح</button>' : '')
+                  + '</label>';
+              }).join("")
+            + '</div>' : "")
         + '<div class="block-head" style="margin-top:14px"><h2 style="font-size:14px">صور تشوبر (' + nUp + '/9)</h2></div>'
         + '<label class="fld">رفع ٩ صور مرة واحدة (بالترتيب: عادي، مبسوط، زعلان، عياط، غضبان، نايم، مستغرب، بيفكر، بيسلم)<input type="file" accept="image/*" multiple data-thf="chopbulk" data-i="' + i + '"></label>'
         + '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px">'
@@ -2422,11 +2466,19 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         thRows[i][k] = t.value;
       }
       if (k === "name") thPaintActive();
+      if (k === "occ") { thRender(); return; }
     });
     thList.addEventListener("change", function (e) {
       var t = e.target;
       var kind = t.getAttribute("data-thf");
       var i = Number(t.getAttribute("data-i"));
+      var elemKind = t.getAttribute("data-elemf");
+      if (elemKind) {
+        if (!thRows[i] || !t.files || !t.files.length) return;
+        msg(thMsg, "بنقص الخلفية الخضرا وبنضغط صورة العنصر...", true);
+        thGreen(t.files[0], 420).then(function (u) { if (u) { thElems(thRows[i])[elemKind] = u; } msg(thMsg, "", true); thRender(); });
+        return;
+      }
       if (!kind || !thRows[i] || !t.files || !t.files.length) return;
       var row = thRows[i];
       if (kind === "logo") {
@@ -2487,6 +2539,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       }
       var save = e.target.closest("[data-thsave]");
       if (save) { thSave(); return; }
+      var eclr = e.target.closest("[data-elemclr]");
+      if (eclr) {
+        var ei = Number(eclr.getAttribute("data-i")), ek = eclr.getAttribute("data-elemclr");
+        if (thRows[ei]) { var em = thElems(thRows[ei]); delete em[ek]; thRender(); }
+        return;
+      }
       var dec = e.target.closest("[data-thdec]");
       if (dec) {
         var pr = String(dec.getAttribute("data-thdec")).split(":");
