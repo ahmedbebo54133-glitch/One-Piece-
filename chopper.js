@@ -156,6 +156,21 @@
     for (i = 0; i < ocs.length; i++) { if (ocs[i].parentNode) ocs[i].parentNode.removeChild(ocs[i]); }
     if (oi) oi.style.visibility = '';
     if (!o || !document.body) return;
+    /* TEMP PREVIEW: امسح ثيم الموقع بالكامل عشان المعاينة تبقى نضيفة */
+    try {
+      if (/[?&]notheme=1/.test(location.search)) {
+        ['themeFx', 'themeBanner', 'themeChopperCss', 'themeFxCss', 'themeDecor', 'tfGreet', 'themeSnowmanFix'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el && el.parentNode) el.parentNode.removeChild(el);
+        });
+        var tw = document.querySelectorAll('.tfHeroWeb,.tfHeroSpider,.tf-flake,.tf-snowman,.tf-web,.tf-bat');
+        for (var k = 0; k < tw.length; k++) { if (tw[k].parentNode) tw[k].parentNode.removeChild(tw[k]); }
+        var ci = document.getElementById('chopImg');
+        if (ci) { ci.style.visibility = ''; ci.style.content = 'none'; ci.setAttribute('src', 'chopper-idle.png'); }
+        var mb = document.querySelector('meta[name="theme-active"]');
+        if (mb && mb.parentNode) mb.parentNode.removeChild(mb);
+      }
+    } catch (e) {}
     /* ديكور الثيم (صورة الموسم جنب الكلمة) للشتا بس - المناسبات التانية عندها ديكورها */
     if (o.key !== 'winter') {
       var ns = document.getElementById('occNoSeason');
@@ -182,7 +197,7 @@
     }
     if (o.accent) {
       var as = packImg(o.accent);
-      var host = occWord();
+      var host = document.querySelector('.hero h1 .grad') || document.querySelector('.occ-anchor') || occWord();
       if (as && host) {
         var im = document.createElement('img');
         im.className = 'occ-accent'; im.src = as;
