@@ -1236,15 +1236,31 @@
     paintBadge();
   }
 
+  /* رحمه: أول مرة في الجلسة، أربع رسائل بالترتيب، من غير أي زيادة */
+  var RAHMA_UID = 'PFuHs41X12Zx0joZ7LZeuS25B6E2';
+  function isRahma() {
+    try { var u = firebase.auth && firebase.auth().currentUser; return !!(u && u.uid === RAHMA_UID); } catch (e) { return false; }
+  }
+  function greetRahma() {
+    try { if (sessionStorage.getItem('chopRahma') === '1') return false; sessionStorage.setItem('chopRahma', '1'); } catch (e) {}
+    var lines = [
+      'رحمه! أخيراً نورتي المتجر.',
+      'صاحب المتجر بيحكي عنك كتير، ودايماً بيقول لي إنه بيحبك.',
+      'انت قمر.',
+      'بقى اسمك وصلني قبلك 😄 لو محتاجة أي حاجة أنا هنا.'
+    ];
+    lines.forEach(function (ln, i) { setTimeout(function () { addMsg(ln, 'bot'); }, i * 900); });
+    return true;
+  }
   function toggle(v) {
     opened = (typeof v === 'boolean') ? v : !opened;
     root.classList.toggle('is-open', opened);
     if (opened) {
       if (!greeted) {
         greeted = true;
-        addMsg('أهلاً بيك! أنا تشوبر 🦌 مساعدك في المتجر.\nاسألني عن الدفع، التوصيل، أو إزاي تطلب.', 'bot');
+        if (isRahma()) greetRahma(); else addMsg('أهلاً بيك! أنا تشوبر 🦌 مساعدك في المتجر.\nاسألني عن الدفع، التوصيل، أو إزاي تطلب.', 'bot');
       }
-      askGender();
+      if (!isRahma()) askGender();
       setExpr('happy', 1800);
       setTimeout(function () { keepFocus(); }, 220);
     } else {
