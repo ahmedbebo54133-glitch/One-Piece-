@@ -669,8 +669,14 @@
     }
     try { localStorage.setItem(LS_GENDER, v); } catch (e) {}
   }
+  var watchTries = 0;
   function watchFriend() {
     try {
+      if (typeof firebase === 'undefined' || !firebase.auth) {
+        if (watchTries++ < 25) { setTimeout(watchFriend, 400); }
+        else { fgAuthDone = true; }
+        return;
+      }
       firebase.auth().onAuthStateChanged(function (u) {
         fgUser = u || null; fgProf = ''; fgProfLoaded = false; fgAuthDone = true;
         if (!u) return;
@@ -739,7 +745,7 @@
     greetWave();
     greetAttn();
     if (greetHideT) clearTimeout(greetHideT);
-    greetHideT = setTimeout(greetHide, 7000);
+    greetHideT = setTimeout(greetHide, 11000);
   }
   /* بتظهر لوحدها أول ما الصفحة تحمّل (بعد ما نوع المستخدم يبان) */
   function greetBoot() {
@@ -873,6 +879,8 @@
 
     /* أول زيارة: موجة ترحيب */
     setExpr('wave', 2600);
+    /* الجنس بيتحمّل في كل الصفحات — مش بس اللي فيها فقاعة الترحيب */
+    watchFriend();
     if (!GREET_ON) {
       var tip = document.createElement('div');
       tip.className = 'chop-tip';
@@ -880,7 +888,6 @@
       charBtn.appendChild(tip);
       setTimeout(function () { if (tip.parentNode) tip.parentNode.removeChild(tip); }, 4200);
     } else {
-      watchFriend();
       greetBoot();
     }
 
