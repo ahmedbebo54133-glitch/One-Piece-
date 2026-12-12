@@ -181,7 +181,7 @@
     d.className = 'occ-greet';
     d.setAttribute('dir', 'rtl');
     d.textContent = txt;
-    d.style.cssText = 'position:fixed;left:10px;bottom:200px;z-index:9998;background:#121a2b;color:#FFD873;border:1px solid rgba(255,216,115,.5);border-radius:14px;padding:8px 12px;font-size:13px;line-height:1.5;max-width:190px;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:none;font-family:inherit';
+    d.style.cssText = 'position:fixed;left:10px;bottom:224px;z-index:9998;background:#121a2b;color:#FFD873;border:1px solid rgba(255,216,115,.5);border-radius:14px;padding:8px 12px;font-size:13px;line-height:1.5;max-width:190px;box-shadow:0 6px 18px rgba(0,0,0,.45);pointer-events:none;font-family:inherit';
     document.body.appendChild(d);
     /* كارت الثيم بيرسم جملته هو كمان، فبنشيل نسخته أول ما تظهر عشان تفضل جملة واحدة */
     if (!window.__occGreetKill) {
@@ -352,7 +352,7 @@
       }
       var inn2 = o.querySelector('img');
       if (inn2 && inn2.getAttribute('src') !== u) inn2.setAttribute('src', u);
-      o.style.cssText = 'position:absolute;left:50%;top:50%;display:block;transform:translate(-50%,-50%);width:100%;height:100%;pointer-events:none;z-index:2';
+      o.style.cssText = 'position:absolute;left:calc(50% + 8px);top:50%;display:block;transform:translate(-50%,-50%);width:100%;height:100%;pointer-events:none;z-index:2';
       var sc2 = 128;
       var off2 = -(sc2 - 100) / 2;
       if (inn2) inn2.style.cssText = 'position:absolute;left:' + off2 + '%;bottom:0;top:auto;width:' + sc2 + '%;height:' + sc2 + '%;max-width:none;object-fit:contain';
