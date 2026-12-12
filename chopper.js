@@ -141,7 +141,7 @@
      في نفس مكان ديكور الثيم جنب «في ثواني». */
   /* مكان الزينة: كلمة «اشحن» في الرئيسية، أو عنوان الصفحة في باقي الصفحات */
   function occWord() {
-    return document.querySelector('.hero h1 .grad') || document.querySelector('.hero h1') || document.querySelector('.occ-anchor');
+    return document.querySelector('.hero h1 .tfWord') || document.querySelector('.hero h1 .grad') || document.querySelector('.hero h1') || document.querySelector('.occ-anchor');
   }
   function occHead() {
     return document.querySelector('.hero h1') || document.querySelector('.occ-anchor');
@@ -188,7 +188,7 @@
         var him = document.createElement('img');
         him.className = 'occ-hat'; him.src = ht; him.alt = ''; him.setAttribute('aria-hidden', 'true');
         if (getComputedStyle(hh1).position === 'static') hh1.style.position = 'relative';
-        him.style.cssText = 'position:absolute;top:.09em;right:1.94em;width:1.31em;height:auto;transform:rotate(-8deg);pointer-events:none;z-index:2;opacity:.97;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))';
+        him.style.cssText = 'position:absolute;top:-.31em;right:.2em;width:1.375em;height:auto;transform:rotate(-8deg);pointer-events:none;z-index:2;opacity:.97;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))';
         hh1.appendChild(him);
       }
     }
@@ -207,7 +207,7 @@
           var wim = document.createElement('img');
           wim.className = 'occ-web'; wim.src = wu; wim.alt = ''; wim.setAttribute('aria-hidden', 'true');
           if (getComputedStyle(wh).position === 'static') wh.style.position = 'relative';
-          wim.style.cssText = 'position:absolute;top:.02em;right:1.35em;width:1.6em;height:auto;opacity:.8;pointer-events:none;z-index:0';
+          wim.style.cssText = 'position:absolute;top:-.18em;right:.1em;width:1.5em;height:auto;opacity:.78;pointer-events:none;z-index:0';
           wh.appendChild(wim);
         }
       }
