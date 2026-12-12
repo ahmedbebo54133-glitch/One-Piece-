@@ -1316,7 +1316,13 @@
         clearTimeout(to);
         if (!j || !j.ok || !j.results || !j.results.length) return finish(failText || FALLBACK);
         var top = j.results[0];
-        var txt = String(j.answer || top.content || '').replace(/\s+/g, ' ').trim();
+        var raw = String(j.answer || top.content || '')
+          .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+          .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+          .replace(/[#*_>`|]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        var txt = raw;
         if (txt.length > 320) txt = txt.slice(0, 320).replace(/\s\S*$/, '') + '…';
         var host = '';
         try { host = new URL(top.url).hostname.replace(/^www\./, ''); } catch (e) {}
