@@ -1420,7 +1420,11 @@
     return key.test(hay);
   }
   var NO_SOURCE = 'مش لاقي معلومة موثوقة عن ده.\nلو تحب أساعدك في حاجة تانية من المتجر قولي.';
+  /* أسئلة المتجر وهويته وشخصياته: ممنوع البحث فيها — الرد من ملفات المتجر بس */
+  var STORE_Q = /(ستور|المتجر|متجرنا|مؤسس|مؤلف|صنعك|عملك|طورك|مطورك|مؤسسك|تشوبر|ون\s*بيس)/;
+  var STORE_NS = "مش لاقي معلومة موثوقة عن ده.\nلو تحب أساعدك في حاجة تانية من المتجر قولي.";
   function deepSearch(q, cb, failText) {
+    if (STORE_Q.test(String(q || ''))) { addMsg(STORE_NS, 'bot'); if (cb) cb(STORE_NS); return; }
     var game = chatGame(q);
     var sq = buildQuery(q, game);
     var box = addMsg('جاري البحث الأعمق…', 'bot');
@@ -2021,6 +2025,15 @@
     "text": "موبايل ليجند — الأدوات (Items)\n=============================\n«معدات» أو «أدوات» في كلام العميل عن اللعبة معناها الأدوات اللي بتتشتري جوه اللعبة (Items) — مش معدات حفر ولا بناء ولا معدات ثقيلة. الأسماء الرسمية بالإنجليزي، واللي مكتوب هنا أمثلة مش قايمة كاملة.\n- أدوات ضرر فيزيائي (Physical): Blade of Despair، Berserker's Fury، Scarlet Phantom، Haas' Claws، Endless Battle، Malefic Roar، Blade of the Heptaseas، Hunter Strike، Bloodlust Axe، War Axe، Windtalker، Demon Hunter Sword، Corrosion Scythe، Golden Staff، Sea Halberd، Great Dragon Spear.\n- أدوات سحرية (Magic): Holy Crystal، Lightning Truncheon، Glowing Wand، Ice Queen Wand، Concentrated Energy، Enchanted Talisman، Genius Wand، Feather of Heaven، Divine Glaive، Blood Wings، Clock of Destiny، Fleeting Time.\n- أدوات دفاع (Defense): Athena's Shield، Antique Cuirass، Dominance Ice، Oracle، Immortality، Cursed Helmet، Radiant Armor، Blade Armor، Twilight Armor، Brute Force Breastplate، Thunder Belt، Guardian Helmet.\n- جزمة (Boots): Warrior Boots، Tough Boots، Magic Shoes، Rapid Boots، Arcane Boots، Swift Boots، Demon Shoes.\n- أدوات روام (Roam): Conceal، Encourage، Favor، Avarice، Pull Yourself Together، Dire Hit.\n- مهارات المعركة (Battle Spells): Flicker، Sprint، Retribution، Execute، Inspire، Petrify، Purify، Aegis، Arrival، Flameshot، Vengeance.\n- كل بطل ليه بيلد مختلف حسب دوره، وأي رقم (سعر/قوة) مش هنا: متخمنش. لو سأل عن أداة مش مكتوبة قول «مش لاقي معلومة موثوقة عن ده».\n- ممنوع تجيب معدات من لعبة تانية أو معدات بناء/حفر، وممنوع تستشهد بمصدر بيتكلم عن لعبة تانية."
   }
   ]);
+  BUILTIN_DOCS = BUILTIN_DOCS.concat([
+  {
+    "name": "هوية المتجر — ستور وان بيس",
+    "sort": 1,
+    "keywords": ["ستور", "ستور وان بيس", "ون بيس استور", "صاحب المتجر", "مؤسس", "مؤلف", "تشوبر", "لوفي", "one piece store"],
+    "text": "هوية المتجر — ستور وان بيس\n=====================\n- اسم المتجر «ONE PIECE STORE» (ستور وان بيس / ون بيس استور)، متجر مصري مستقل لشحن جواهر الألعاب، ومش تابع لـ Moonton ولا لشركة ون بيس ولا لأي شركة ألعاب.\n- صاحبه ومؤسسه محمد (لوفي)، وهو اللي عمله وأسسه.\n- «مين مؤلف/مؤسس/صاحب ستور وان بيس» أو «مين عملك/صنعك/طورك» = محمد صاحب المتجر، مش إيتشيرو أودا ولا أي شركة.\n- «مين مؤلف ون بيس» من غير كلمة «ستور» = إيتشيرو أودا مؤلف المانجا.\n- تشوبر = تميمة المتجر ومساعده الآلي، وشخصية من شخصيات ون بيس (الرنة/الدكتور).\n- الأسئلة دي تتجاوب من الملف ده بس، وممنوع البحث على الإنترنت فيها."
+  }
+  ]);
+
  }
 
   function setSay(html, on) {
