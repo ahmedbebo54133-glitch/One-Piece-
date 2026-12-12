@@ -272,8 +272,9 @@
     } catch (e) {}
     var n = 0;
     var t = setInterval(function () {
-      if (!fix() || ++n > 14) clearInterval(t);
-    }, 1000);
+      fix();
+      if (++n > 30) clearInterval(t);
+    }, 800);
   }
   function occBoot() {
     loadRamadanWin(function () {
