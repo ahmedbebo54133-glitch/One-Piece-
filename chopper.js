@@ -190,6 +190,8 @@
     if (window.__occFwTimer) { clearInterval(window.__occFwTimer); window.__occFwTimer = null; }
     var wcs = document.getElementById('occWinterCss');
     if (wcs && wcs.parentNode) wcs.parentNode.removeChild(wcs);
+    var rws = document.getElementById('occHwRoundWeb');
+    if (rws && rws.parentNode) rws.parentNode.removeChild(rws);
     var ocs = document.querySelectorAll('.occ-chop'), oi = document.getElementById('chopImg');
     for (i = 0; i < ocs.length; i++) { if (ocs[i].parentNode) ocs[i].parentNode.removeChild(ocs[i]); }
     if (oi) oi.style.visibility = '';
@@ -228,6 +230,13 @@
         im.style.cssText = 'display:inline-block;width:2.45em;height:2.45em;margin-inline-start:.16em;vertical-align:-.5em;object-fit:contain;pointer-events:none;filter:drop-shadow(0 6px 12px rgba(0,0,0,.5))';
         host.appendChild(im);
       }
+    }
+    /* halloween round web from owner sheet on the word */
+    if (o.key === 'halloween') {
+      var rw = document.createElement('style');
+      rw.id = 'occHwRoundWeb';
+      rw.textContent = '.hero h1 .tfWord::before{content:""!important;background-image:url("data:image/webp;base64,' + b64 + '")!important;background-position:center!important;background-size:contain!important;background-repeat:no-repeat!important;opacity:.92!important}';
+      document.head.appendChild(rw);
     }
     if (o.snowman) {
       var sn = packImg('winter-snowman'), ht = packImg('winter-hat'), wcss = '';
