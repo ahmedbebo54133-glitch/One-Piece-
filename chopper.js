@@ -1375,7 +1375,7 @@
       if (url.protocol !== 'https:') return finish(unavailable);
       var sourceText = /[()]/.test(url.href) ? host : '[' + host + '](' + url.href + ')';
       setExpr('happy', 2000);
-      finish(txt + '\n\nبحث على الإنترنت. المصدر: ' + sourceText);
+      finish(txt + '\n\nالمصدر: ' + sourceText);
     }).catch(function () { clearTimeout(to); finish(unavailable); });
   }
   function addMsg(text, who) {
