@@ -1603,7 +1603,8 @@
       if (false) { }
       else if (/(غالي|نصب|غش|وحش|زفت|حرام|شكوي|مش راضي|مش شغال|متاخر|تاخير|اتاخر|زعلان|هشتكي|مش محترم|كرهت|قرف|غبي|فاشل|سخيف)/.test(norm(q))) { setExpr('angry', 3200); }
       else { setExpr('happy', 2000); }
-      if (fromAI && aiUnknown && !kbHit) {
+      var refusal = /(معنديش|مش عندي|معلومة مؤكدة|مش متأكد|معرفش|مش عارف)/.test(ans || '');
+      if (fromAI && (aiUnknown || refusal) && !kbHit) {
         convo.push({ r: 'me', t: q });
         if (convo.length > 12) convo = convo.slice(-12);
         busy = false;
