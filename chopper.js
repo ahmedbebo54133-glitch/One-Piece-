@@ -48,16 +48,6 @@
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   }
   function occNow() {
-    /* TEMP-PREVIEW-START */
-    var fm = /[?&]occ=(halloween|winter|ramadan|eid)/.exec(location.search);
-    if (fm) {
-      var fk = fm[1];
-      if (fk === 'ramadan') { window.__occForceRam = 1; return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: false, fireworks: false }; }
-      if (fk === 'eid') return { key: 'fitr', garland: false, accent: 'occ-gift', chopper: true, fireworks: true };
-      if (fk === 'halloween') return { key: 'halloween', garland: false, accent: 'hw-pumpkin', chopper: false, fireworks: false, bats: true, web: true };
-      if (fk === 'winter') return { key: 'winter', garland: false, accent: null, chopper: false, snowman: true };
-    }
-    /* TEMP-PREVIEW-END */
     var t = todayStr(), i;
     if (ramadanWin && ramadanWin.from && t >= ramadanWin.from && t <= ramadanWin.to) {
       return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: false, fireworks: false };
@@ -288,21 +278,6 @@
         occDecor(occNow());
         if (imgEl) setExpr(cur || 'idle');
         occBindChopper();
-        /* TEMP-PREVIEW-START */
-        if (/[?&]occ=(halloween|ramadan|eid)/.test(location.search)) {
-          var st2 = document.createElement('style');
-          st2.textContent = '.hero h1 .grad::after,.hero h1 .grad::before{background:none!important}';
-          document.head.appendChild(st2);
-        }
-        if (window.__occForceRam) {
-          var rs = document.createElement('script'); rs.src = 'theme-ramadan-1.js';
-          rs.onload = function () {
-            var ri = document.getElementById('chopImg');
-            if (ri && window.TF_IMG && TF_IMG['rm-idle']) ri.src = TF_IMG['rm-idle'];
-          };
-          document.head.appendChild(rs);
-        }
-        /* TEMP-PREVIEW-END */
       });
     });
   }
