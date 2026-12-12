@@ -16,6 +16,182 @@
   var LS_READ = 'chop_nf_read';
   var LS_GENDER = 'chop_friend_gender';   /* نوع صاحب المتجر للمسجل-خارج */
   var GREET_ON = (typeof window !== 'undefined' && window.CHOPPER_GREET === true);
+
+  /* ================== المناسبات الموسمية ==================
+     - نافذة رمضان بتتقرا من settings/theme نفسه (ثيم «رمضان»)
+       فمفيش نافذة رمضان تانية هنا — مصدر واحد للحقيقة.
+     - العيدين بس هما النوافذ الجديدة، وعدّل تواريخهم من السطرين
+       اللي تحت وبس (سنة-شهر-يوم).
+     المصدر: حسابات معهد البحوث الفلكية والجيوفيزيقية بمصر لسنة 1448هـ
+     — عيد الفطر 9 مارس 2027، عيد الأضحى 16 مايو 2027، وممكن يتأخروا
+     يوم لو الشهر كمل 30 يوم، عشان كده النافذة واسعة يوم زيادة.
+     - الصور بتتحمّل من occ-pack.js جوه نافذة المناسبة بس.
+  ========================================================== */
+  var EID_WINDOWS = [
+    { key: 'fitr', from: '2027-03-09', to: '2027-03-12' },
+    { key: 'adha', from: '2027-05-16', to: '2027-05-19' }
+  ];
+  var RAMADAN_THEME_NAME = 'رمضان';      /* اسم الثيم في settings/theme */
+  var PACK_URL = 'occ-pack.js';
+  var ramadanWin = null;                 /* {from,to} من settings/theme */
+  var packState = 0;                     /* 0 = لسه، 1 = بيتحمّل، 2 = جاهز */
+  var packWaiters = [];
+  var EID_IMG = { idle: 'idle', happy: 'happy', wave: 'happy', think: 'think', sleep: 'sleep', surprised: 'surprised', sad: 'sad', angry: 'angry', eat: 'eat' };
+
+  function todayStr() {
+    var d = new Date(), p = function (n) { return ('0' + n).slice(-2); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  function occNow() {
+    var t = todayStr(), i;
+    if (ramadanWin && ramadanWin.from && t >= ramadanWin.from && t <= ramadanWin.to) {
+      return { key: 'ramadan', garland: true, accent: 'occ-fanoos', chopper: false, fireworks: false };
+    }
+    for (i = 0; i < EID_WINDOWS.length; i++) {
+      if (t >= EID_WINDOWS[i].from && t <= EID_WINDOWS[i].to) {
+        return { key: EID_WINDOWS[i].key, garland: false, accent: 'occ-gift', chopper: true, fireworks: true };
+      }
+    }
+    return null;
+  }
+  function packImg(k) {
+    try { return (window.TF_IMG && window.TF_IMG[k]) || ''; } catch (e) { return ''; }
+  }
+  /* تحميل الحزمة بعد ما الصفحة تبقى تفاعلية — مش بتوقف الرسم */
+  function loadPack(cb) {
+    if (packState === 2) { cb(); return; }
+    if (cb) packWaiters.push(cb);
+    if (packState === 1) return;
+    packState = 1;
+    var go = function () {
+      var sc = document.createElement('script');
+      sc.src = PACK_URL;
+      sc.async = true;
+      sc.onload = function () {
+        packState = 2;
+        var w = packWaiters; packWaiters = [];
+        for (var i = 0; i < w.length; i++) { try { w[i](); } catch (e) {} }
+      };
+      sc.onerror = function () { packState = 0; };
+      document.head.appendChild(sc);
+    };
+    if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 2500 });
+    else setTimeout(go, 800);
+  }
+  /* نافذة رمضان من مستند الثيم */
+  function loadRamadanWin(cb) {
+    var done = false, fin = function () { if (!done) { done = true; cb(); } };
+    setTimeout(fin, 2500);
+    try {
+      if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) {
+        setTimeout(function () { loadRamadanWin(cb); }, 400);
+        return;
+      }
+      firebase.firestore().collection('settings').doc('theme').get().then(function (d) {
+        var cfg = (d && d.exists) ? (d.data() || {}) : {};
+        var list = Array.isArray(cfg.themes) ? cfg.themes : [];
+        for (var i = 0; i < list.length; i++) {
+          if (String(list[i].name || '').trim() === RAMADAN_THEME_NAME && list[i].from && list[i].to) {
+            ramadanWin = { from: String(list[i].from), to: String(list[i].to) };
+            break;
+          }
+        }
+        fin();
+      }).catch(fin);
+    } catch (e) { fin(); }
+  }
+  function exprSrc(name) {
+    var o = occNow();
+    if (o && o.chopper && EID_IMG[name]) {
+      var u = packImg('eid-' + EID_IMG[name]);
+      if (u) return u;
+    }
+    return BASE + 'chopper-' + name + '.png';
+  }
+  function greetSrc() {
+    var o = occNow();
+    if (o && o.chopper) { var u = packImg('eid-eat'); if (u) return u; }
+    return BASE + 'chopper-wave.png';
+  }
+  /* ديكور المناسبة: الزينة أعلى الصفحة (رمضان)، والفانوس/الهدية
+     في نفس مكان ديكور الثيم جنب «في ثواني». */
+  function occDecor(o) {
+    var old = document.querySelectorAll('.occ-garland,.occ-accent,.occ-fw'), i;
+    for (i = 0; i < old.length; i++) { if (old[i].parentNode) old[i].parentNode.removeChild(old[i]); }
+    if (window.__occFwTimer) { clearInterval(window.__occFwTimer); window.__occFwTimer = null; }
+    if (!o || !document.body) return;
+    if (o.garland) {
+      var gs = packImg('occ-garland');
+      if (gs) {
+        var g = document.createElement('img');
+        g.className = 'occ-garland'; g.src = gs;
+        g.alt = ''; g.setAttribute('aria-hidden', 'true');
+        g.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:auto;max-height:74px;object-fit:cover;object-position:top center;pointer-events:none;z-index:35;opacity:.95';
+        document.body.appendChild(g);
+      }
+    }
+    if (o.accent) {
+      var as = packImg(o.accent);
+      var host = document.querySelector('.hero h1 .grad') || document.querySelector('.hero h1');
+      if (as && host) {
+        var im = document.createElement('img');
+        im.className = 'occ-accent'; im.src = as;
+        im.alt = ''; im.setAttribute('aria-hidden', 'true');
+        im.style.cssText = 'display:inline-block;width:1.6em;height:1.6em;margin-inline-start:.2em;vertical-align:-.22em;object-fit:contain;pointer-events:none;filter:drop-shadow(0 6px 12px rgba(0,0,0,.5))';
+        host.appendChild(im);
+      }
+    }
+    if (o.fireworks) fireworks();
+  }
+  /* فيرووركس خفيفة: دفعة كل ~9 ثانية، 12 شرارة لكل دفعة، بتقف
+     لما التاب يتخفي وبتتحترم prefers-reduced-motion */
+  function fireworks() {
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var box = document.createElement('div');
+      box.className = 'occ-fw';
+      box.setAttribute('aria-hidden', 'true');
+      box.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:34;overflow:hidden';
+      document.body.appendChild(box);
+      var st = document.getElementById('occFwCss');
+      if (!st) {
+        st = document.createElement('style'); st.id = 'occFwCss';
+        st.textContent = '@keyframes occSpark{0%{opacity:0;transform:translate(0,0) scale(.6)}12%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}' +
+          '.occ-fw i{position:absolute;width:5px;height:5px;border-radius:50%;background:#FFD873;box-shadow:0 0 8px #FFB347;animation:occSpark 1.5s ease-out forwards}';
+        document.head.appendChild(st);
+      }
+      var burst = function () {
+        if (document.hidden || !box.parentNode) return;
+        var cx = 20 + Math.random() * 60, cy = 18 + Math.random() * 26;
+        for (var k = 0; k < 12; k++) {
+          var s = document.createElement('i');
+          var ang = (Math.PI * 2 * k) / 12 + Math.random() * 0.4;
+          var r = 40 + Math.random() * 55;
+          s.style.left = cx + '%'; s.style.top = cy + '%';
+          s.style.setProperty('--dx', Math.cos(ang) * r + 'px');
+          s.style.setProperty('--dy', Math.sin(ang) * r + 'px');
+          s.style.background = k % 3 === 0 ? '#FF9BC1' : (k % 3 === 1 ? '#8FE3FF' : '#FFD873');
+          box.appendChild(s);
+          (function (el) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1600); })(s);
+        }
+      };
+      burst();
+      window.__occFwTimer = setInterval(burst, 9000);
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) burst();
+      });
+    } catch (e) {}
+  }
+  /* تشغيل طبقة المناسبة */
+  function occBoot() {
+    loadRamadanWin(function () {
+      if (!occNow()) return;
+      loadPack(function () {
+        occDecor(occNow());
+        if (imgEl) setExpr(cur || 'idle');
+      });
+    });
+  }
   /* ============================================ */
 
   /* ---------- قاعدة معرفة المتجر ----------
@@ -590,7 +766,7 @@
     if (exprTimer) { clearTimeout(exprTimer); exprTimer = null; }
     if (cur !== name || holdMs) {
       cur = name;
-      imgEl.src = BASE + 'chopper-' + name + '.png';
+      imgEl.src = exprSrc(name);
     }
     if (holdMs) {
       exprTimer = setTimeout(function () { exprTimer = null; setExpr('idle'); }, holdMs);
@@ -706,11 +882,12 @@
   function greetWave() {
     if (!imgEl) return;
     var cur2 = imgEl.getAttribute('src') || '';
-    if (cur2.indexOf('chopper-wave') < 0) imgEl.setAttribute('data-cg-prev', cur2);
-    imgEl.src = BASE + 'chopper-wave.png';
+    var gs = greetSrc();
+    if (cur2.indexOf(gs) < 0) imgEl.setAttribute('data-cg-prev', cur2);
+    imgEl.src = gs;
     setTimeout(function () {
-      if (imgEl && (imgEl.getAttribute('src') || '').indexOf('chopper-wave') >= 0) {
-        imgEl.src = imgEl.getAttribute('data-cg-prev') || (BASE + 'chopper-idle.png');
+      if (imgEl && (imgEl.getAttribute('src') || '') === gs) {
+        imgEl.src = imgEl.getAttribute('data-cg-prev') || exprSrc('idle');
       }
     }, 2600);
   }
@@ -797,7 +974,7 @@
     root.innerHTML =
       '<div class="chop-panel" id="chopPanel">' +
         '<div class="chop-head">' +
-          '<img src="' + BASE + 'chopper-happy.png" alt="">' +
+          '<img src="' + exprSrc('happy') + '" alt="">' +
           '<div><b>تشوبر</b><span>مساعد المتجر</span></div>' +
           '<button class="chop-x" type="button" id="chopX" aria-label="إغلاق">&times;</button>' +
         '</div>' +
@@ -891,6 +1068,7 @@
       greetBoot();
     }
 
+    occBoot();
     paintBadge();
   }
 
