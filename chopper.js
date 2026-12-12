@@ -1438,10 +1438,10 @@
     var n = norm(q);
     var isStore = /(ستور|المتجر|متجرنا|متجرك)/.test(n);
     var isOP = /(ون\s*بيس|ونبيس|one piece)/.test(n);
-    if (/(مؤسسك|صنعك|عملك|مطورك|مبرمجك|صانعك|اللي عاملك|اللي عملك|مين انت|مين إنت)/.test(n)) return STORE_ME_ANS;
+    if (/(مءسسك|مؤسسك|صنعك|عملك|مطورك|مبرمجك|صانعك|اللي عاملك|اللي عملك|مين انت|مين إنت)/.test(n)) return STORE_ME_ANS;
     if (/(مين|ايه|إيه|حكايه|حكاية)/.test(n) && /تشوبر/.test(n)) return STORE_CHOPPER_ANS;
     if (isStore && /(مؤسس|مؤلف|صاحب|مالك|مطور|صانع|مين)/.test(n)) return STORE_OWNER_ANS;
-    if (!isStore && isOP && /(مؤلف|كاتب|مين عمل|مين كتب)/.test(n)) return STORE_AUTHOR_ANS;
+    if (!isStore && isOP && /(مءلف|مؤلف|كاتب|مين عمل|مين كتب)/.test(n)) return STORE_AUTHOR_ANS;
     if (/(اشتريت|شريت|مشترياتي|مشتريات|طلباتي|اوردراتي|أوردراتي|فواتيري)/.test(n) && /(قبل|سابق|قبلي|هنا|عندكم|منكم)/.test(n)) return STORE_ORDERS_ANS + '\n' + WA;
     if (/(كلاش|clash)/i.test(n) && /(ابطال|أبطال|معدات|ادوات|أدوات)/.test(n)) return STORE_COC_ANS;
     if (/(معدات|ادوات|أدوات|items)/i.test(n) && !/(حفر|مقاولات|ثقيله|ثقيلة)/.test(n)) return STORE_ITEMS_ANS;
