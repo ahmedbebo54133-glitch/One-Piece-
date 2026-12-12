@@ -1297,6 +1297,29 @@
 
   /* ---------- الشات ---------- */
   /* ---------- البحث الأعمق (Tavily keyless من السيرفر) ---------- */
+  /* نص البحث: نشيل عنوان الصفحة والليبلات زي «العاصمة:» ونبدأ من أول جملة مفيدة */
+  function cleanSnippet(s) {
+    var t = String(s || '').trim();
+    if (!t) return '';
+    var parts = [], buf = '', i, ch, nx;
+    for (i = 0; i < t.length; i++) {
+      ch = t.charAt(i); buf += ch; nx = t.charAt(i + 1);
+      if ((ch === '.' || ch === '!' || ch === '?' || ch === '؟') && (nx === ' ' || nx === '')) { parts.push(buf.trim()); buf = ''; }
+    }
+    if (buf.trim()) parts.push(buf.trim());
+    var bad = function (p) {
+      if (!p || p.length < 20) return true;
+      if (/[؟?]$/.test(p)) return true;
+      if (/[:\uFF1A]/.test(p.slice(0, 90))) return true;
+      if (/[-\u2013\u2014|]$/.test(p)) return true;
+      if (/^(\u0645\u0639\u0644\u0648\u0645\u0627\u062a|\u0623\u064a\u0646|\u0627\u064a\u0646|\u0645\u0627 \u0647\u0648|\u0645\u0627 \u0647\u064a|\u062a\u0639\u0631\u0641 \u0639\u0644\u0649|\u0643\u0644 \u0645\u0627|\u062f\u0644\u064a\u0644|\u0645\u0648\u0633\u0648\u0639\u0629|\u0628\u062d\u062b \u0639\u0646|\u0635\u0648\u0631|\u0645\u0642\u0627\u0644)/.test(p)) return true;
+      return false;
+    };
+    var k = 0;
+    while (k < parts.length - 1 && bad(parts[k])) k++;
+    var out = parts.slice(k).join(' ').trim();
+    return out || t;
+  }
   function deepSearch(q, cb, failText) {
     var box = addMsg('جاري البحث الأعمق…', 'bot');
     var done = false;
@@ -1322,7 +1345,7 @@
           .replace(/[#*_>`|]+/g, ' ')
           .replace(/\s+/g, ' ')
           .trim();
-        var txt = raw;
+        var txt = cleanSnippet(raw);
         if (txt.length > 320) txt = txt.slice(0, 320).replace(/\s\S*$/, '') + '…';
         var host = '';
         try { host = new URL(top.url).hostname.replace(/^www\./, ''); } catch (e) {}
