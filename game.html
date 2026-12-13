@@ -1230,17 +1230,17 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     }).then(function (res) {
       if (token !== idCheckToken) return;
       var d = (res && res.data) || {};
-      if (!res.ok) { idCheckPaint("مش قادرين نتحقق دلوقتي، كمّل عادي", "warn"); return; }
+      if (!res.ok) { idCheckPaint("مش قادرين نتأكد من الـID ده، راجع الرقم أو كمّل عادي", "warn"); return; }
       if (d.valid === true) {
         idCheckPaint(d.nickname ? "✓ " + d.nickname : "✓ الـID موجود", "ok");
       } else if (d.valid === false) {
         idCheckPaint("الـID مش موجود — راجع الرقم والسيرفر", "bad");
       } else {
-        idCheckPaint("مش قادرين نتحقق دلوقتي، كمّل عادي", "warn");
+        idCheckPaint("مش قادرين نتأكد من الـID ده، راجع الرقم أو كمّل عادي", "warn");
       }
     }).catch(function () {
       if (token !== idCheckToken) return;
-      idCheckPaint("مش قادرين نتحقق دلوقتي، كمّل عادي", "warn");
+      idCheckPaint("مش قادرين نتأكد من الـID ده، راجع الرقم أو كمّل عادي", "warn");
     }).then(function () {
       if (token !== idCheckToken) return;
       idCheckBusy = false;
