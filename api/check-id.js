@@ -103,7 +103,7 @@ function askProvider(playerId, zoneId, key, game) {
       : { game: game || 'mlbb', player_id: playerId }),
     signal: ctrl ? ctrl.signal : undefined
   }).then(function (r) {
-    if (!r.ok) return { ok: false };
+    if (!r.ok) return { ok: false, pstatus: r.status };
     return r.json().then(function (d) {
       if (!d || d.success !== true || !d.data) return { ok: false };
       var valid = d.data.valid === true;
@@ -177,7 +177,7 @@ module.exports = async function handler(req, res) {
 
   var out = await askProvider(playerId, zoneId, apiKey, gameId);
   if (!out.ok) {
-    send(res, 502, { error: 'provider' });
+    send(res, 502, { error: 'provider', pstatus: out.pstatus || 0 });
     return;
   }
 
