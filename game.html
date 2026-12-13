@@ -9,22 +9,22 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ONE PIECE STORE">
-<title>شراء باقة | ONE PIECE STORE</title>
-<meta name="description" content="شراء باقة شحن من ONE PIECE STORE: اختار الباقة، اكتب ID اللعبة والسيرفر، حوّل المبلغ، وارفع صورة التحويل — والتسليم على حسابك بعد المراجعة.">
+<title>شحن جواهر وشدات الألعاب في مصر — أسعار بالجنيه | ون بيس استور</title>
+<meta name="description" content="شحن جواهر وشدات وتوكنز ألعابك في مصر بأسعار بالجنيه المصري. اختار الباقة، اكتب ID حسابك، حوّل على فودافون كاش، وارفع صورة التحويل — والتسليم بعد المراجعة.">
 <meta property="og:site_name" content="ONE PIECE STORE">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ar_EG">
-<meta property="og:url" content="https://onepiece-mu-ashen.vercel.app/game.html">
-<meta property="og:title" content="شراء باقة | ONE PIECE STORE">
-<meta property="og:description" content="اختار الباقة، اكتب ID اللعبة، وارفع صورة التحويل — والباقي علينا.">
-<meta property="og:image" content="https://onepiece-mu-ashen.vercel.app/logo.jpg">
+<meta property="og:url" content="https://onepiece-store-eg.vercel.app/game.html">
+<meta property="og:title" content="شحن جواهر وشدات الألعاب في مصر — أسعار بالجنيه | ون بيس استور">
+<meta property="og:description" content="شحن جواهر وشدات وتوكنز ألعابك في مصر بأسعار بالجنيه المصري. اختار الباقة، اكتب ID حسابك، حوّل على فودافون كاش، وارفع صورة التحويل — والتسليم بعد المراجعة.">
+<meta property="og:image" content="https://onepiece-store-eg.vercel.app/logo.jpg">
 <meta property="og:image:width" content="400">
 <meta property="og:image:height" content="400">
 <meta property="og:image:alt" content="ONE PIECE STORE">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="شراء باقة | ONE PIECE STORE">
-<meta name="twitter:description" content="اختار الباقة، اكتب ID اللعبة، وارفع صورة التحويل — والباقي علينا.">
-<meta name="twitter:image" content="https://onepiece-mu-ashen.vercel.app/logo.jpg">
+<meta name="twitter:title" content="شحن جواهر وشدات الألعاب في مصر — أسعار بالجنيه | ون بيس استور">
+<meta name="twitter:description" content="شحن جواهر وشدات وتوكنز ألعابك في مصر بأسعار بالجنيه المصري. اختار الباقة، اكتب ID حسابك، حوّل على فودافون كاش، وارفع صورة التحويل — والتسليم بعد المراجعة.">
+<meta name="twitter:image" content="https://onepiece-store-eg.vercel.app/logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -1038,11 +1038,103 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
           });
         });
         packages.sort(function (a, b) { return (a.sort - b.sort) || (a.priceEGP - b.priceEGP); });
+        seoApplyGame();
         applyEvents().then(function () { restoreCart(); renderPackages(); }).catch(function () { restoreCart(); renderPackages(); });
       });
     }).catch(function (err) {
       gHero.innerHTML = '<div class="g-hero-txt"><h1>مشكلة</h1><p>' + esc(err.message) + '</p></div>';
     });
+  }
+
+  /* ---------- SEO: عنوان ووصف وبيانات منظمة لكل لعبة ---------- */
+  var SEO_GAMES = [
+    { re: /mobile\s*legends|mlbb|موبايل\s*ليجند/i, t: "شحن جواهر موبايل ليجند (MLBB) في مصر — أسعار بالجنيه | ون بيس استور", k: "جواهر موبايل ليجند" },
+    { re: /pubg|ببجي/i, t: "شحن شدات ببجي موبايل (UC) في مصر — أسعار بالجنيه | ون بيس استور", k: "شدات ببجي موبايل" },
+    { re: /free\s*fire|فري\s*فاير/i, t: "شحن جواهر فري فاير في مصر — أسعار بالجنيه | ون بيس استور", k: "جواهر فري فاير" },
+    { re: /honor\s*of\s*kings|hok|هونر/i, t: "شحن توكنز هونر أوف كينجز في مصر — أسعار بالجنيه | ون بيس استور", k: "توكنز هونر أوف كينجز" },
+    { re: /fc\s*mobil/i, t: "شحن نقاط FC Mobile في مصر — أسعار بالجنيه | ون بيس استور", k: "نقاط FC Mobile" }
+  ];
+
+  function seoSetMeta(attr, key, content) {
+    var sel = "meta[" + attr + '="' + key + '"]';
+    var m = document.querySelector(sel);
+    if (!m) {
+      m = document.createElement("meta");
+      m.setAttribute(attr, key);
+      document.head.appendChild(m);
+    }
+    m.setAttribute("content", content);
+  }
+
+  function seoApplyGame() {
+    if (!game) return;
+    var name = String(game.name || "").trim();
+    var hit = null, i;
+    for (i = 0; i < SEO_GAMES.length; i++) {
+      if (SEO_GAMES[i].re.test(name)) { hit = SEO_GAMES[i]; break; }
+    }
+    var label = hit ? hit.k : name;
+    var title = hit ? hit.t : ("شحن " + name + " في مصر — أسعار بالجنيه | ون بيس استور");
+    var prices = [];
+    for (i = 0; i < packages.length; i++) {
+      var v = Number(packages[i].priceEGP) || 0;
+      if (v > 0) prices.push(v);
+    }
+    var min = prices.length ? Math.min.apply(null, prices) : 0;
+    var max = prices.length ? Math.max.apply(null, prices) : 0;
+    var desc = "شحن " + label + " في مصر بأسعار بالجنيه المصري" + (min ? " تبدأ من " + min + " ج.م" : "") +
+      ". اختار الباقة، اكتب ID حسابك، حوّل على فودافون كاش أو أي طريقة دفع متاحة، وارفع صورة التحويل — والتسليم بعد المراجعة.";
+    var pageUrl = location.origin + location.pathname + location.search;
+
+    document.title = title;
+    seoSetMeta("name", "description", desc);
+    seoSetMeta("property", "og:title", title);
+    seoSetMeta("property", "og:description", desc);
+    seoSetMeta("property", "og:url", pageUrl);
+    seoSetMeta("name", "twitter:title", title);
+    seoSetMeta("name", "twitter:description", desc);
+
+    var can = document.querySelector('link[rel="canonical"]');
+    if (!can) {
+      can = document.createElement("link");
+      can.setAttribute("rel", "canonical");
+      document.head.appendChild(can);
+    }
+    can.setAttribute("href", pageUrl);
+
+    var ld = document.getElementById("gameSeoLd");
+    if (!ld) {
+      ld = document.createElement("script");
+      ld.type = "application/ld+json";
+      ld.id = "gameSeoLd";
+      document.head.appendChild(ld);
+    }
+    var graph = [{
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "ون بيس استور", "item": location.origin + "/" },
+        { "@type": "ListItem", "position": 2, "name": name, "item": pageUrl }
+      ]
+    }];
+    if (prices.length) {
+      graph.unshift({
+        "@type": "Product",
+        "name": "شحن " + label,
+        "description": desc,
+        "url": pageUrl,
+        "brand": { "@type": "Brand", "name": "ون بيس استور" },
+        "offers": {
+          "@type": "AggregateOffer",
+          "priceCurrency": "EGP",
+          "lowPrice": min,
+          "highPrice": max,
+          "offerCount": prices.length,
+          "availability": "https://schema.org/InStock",
+          "seller": { "@type": "Organization", "name": "ون بيس استور", "url": location.origin + "/" }
+        }
+      });
+    }
+    ld.textContent = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");
   }
 
   function applyPlayerMode() {
