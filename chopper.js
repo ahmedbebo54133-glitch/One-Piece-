@@ -1431,9 +1431,8 @@
   }
   /* ---------- نوع السؤال: متجر/لعبة/دفع = ملفات المتجر، وأي سؤال تاني = بحث أعمق ---------- */
   var STORE_WORDS = /(متجر|باقه|باقات|جوهره|جواهر|شدات|شده|يوسي|توكنز|ايتونز|جوجل بلاي|فودافون|اتصالات|اورنج|فوري|انستاباي|فاليو|ميزه|فيسا|فيزا|ماستر|محفظه|شحن|توصيل|طلب|طلبي|اوردر|كوبون|خصم|بروموكود|استرجاع|استرجع|ريفاند|فلوسي|رانك|رتبه|سكن|سكنات|بطل|ابطال|معدات|ادوات|ستور|ون بيس|تشوبر|الايدي|الاي دي|باسورد|كلمه السر|حسابي|ستارلايت|starlight|bundle|price|diamond|pay|payment|store|owner|founder|buy|top ?up|mobile legends|pubg|free ?fire|honor of kings|wild ?rift|ببجي|فري فاير|موبايل ليجند|هونر|كلاش|\bid\b|\bucs?\b)/i;
-  var CHIT_Q = /^(?:يا )?(?:تشوبر\s+)?(?:شكرا|تسلم|ميرسي|تمام|اوك|ماشي|حبيبي|باي|سلام|صباح الخير|مساء الخير|تصبح علي خير|ازيك|اخبارك|عامل ايه|hello|hi|hey|هاي|السلام عليكم|اهلا|thanks|thank you|ok|okay)(?:\s.*)?$/i;
+  var CHIT_Q = /^(?:يا )?(?:تشوبر\s+)?(?:شكرا|تسلم|ميرسي|تمام|اوك|ماشي|حبيبي|باي|سلام|صباح الخير|مساء الخير|تصبح علي خير|ازيك|اخبارك|عامل ايه|hello|hi|hey|هاي|السلام عليكم|اهلا|thanks|thank you|ok|okay|ساعدني|تساعدني|مساعده)(?:\s.*)?$/i;
   var SELF_Q = /(مين انت|اسمك ايه|انت مين|بتعرف تعمل ايه|بتعمل ايه|بتشتغل ازاي|انت ايه|who are you|what can you do)/i;
-  var HELP_Q = /(ساعدني|تساعدني|مساعده|ممكن تساعد)/;
   var VAGUE_Q = /^(?:ايه|يعني ايه|مين|ليه|ازاي|بكام)\s*(?:ده|دا|كده|كدا)?\s*[؟?!.]*$/;
   var ASK_SIG = /[؟?]|(?:^|\s)ال?(?:مين|ايه|ايش|كيف|ازاي|ليه|لماذا|ما|ماذا|هل|فين|اين|امتي|متي|كم|كام|عاصمه|مؤلف|كاتب|مخترع|اشرح|اشرحلي|عرفني|قولي|معلومه|اخبار|سعر|اسعار|تاريخ|سبب|اعرف|اطلعني|what|how|why|when|where|who|which|tell me|explain|define|price|news|weather|capital|meaning|طقس|الجو|حراره|مباراه|فيلم|اغنيه|اسهم|بورصه|انتخابات|رئيس|دولار|يورو|ريال|دينار|ذهب|عمله)(?:\s|$)/i;
   function isStoreQuestion(q) { return STORE_WORDS.test(norm(q)); }
@@ -1442,7 +1441,7 @@
     var n = norm(q);
     if (!n) return false;
     if (isStoreQuestion(n)) return false;
-    if (SELF_Q.test(n) || HELP_Q.test(n) || CHIT_Q.test(n) || VAGUE_Q.test(n)) return false;
+    if (SELF_Q.test(n) || CHIT_Q.test(n) || VAGUE_Q.test(n)) return false;
     if (/\d{6,}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|https?:\/\//i.test(arNum(n))) return false;
     return ASK_SIG.test(n);
   }
@@ -1632,6 +1631,12 @@
     var done = false;
     var finish = function (txt) {
       if (done) return; done = true;
+      try {
+        if (isRahma()) {
+          var rst = sessionStorage.getItem('chopRahmaStage');
+          if (rst !== null) { var rn = parseInt(rst, 10); if (rn >= 0 && rn <= 3) { txt = txt + '\n' + RAHMA_LINES[rn]; sessionStorage.setItem('chopRahmaStage', String(rn + 1)); } }
+        }
+      } catch (e) {}
       box.innerHTML = linkify(txt);
       msgsEl.scrollTop = msgsEl.scrollHeight;
       if (cb) cb(txt);
@@ -1682,7 +1687,7 @@
       if (isRahma()) {
         var st = sessionStorage.getItem('chopRahmaStage');
         if (who === 'me' && st === null) { sessionStorage.setItem('chopRahmaStage', '0'); }
-        else if (who === 'bot' && st !== null) {
+        else if (who === 'bot' && st !== null && !/^جاري البحث/.test(text)) {
           var n = parseInt(st, 10);
           if (n >= 0 && n <= 3) { text = text + '\n' + RAHMA_LINES[n]; sessionStorage.setItem('chopRahmaStage', String(n + 1)); }
         }
