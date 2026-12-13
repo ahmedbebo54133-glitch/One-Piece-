@@ -1525,6 +1525,7 @@
     if (/(مين|ايه|إيه|حكايه|حكاية)/.test(n) && /تشوبر/.test(n)) return STORE_CHOPPER_ANS;
     if (isStore && /(مؤسس|مؤلف|صاحب|مالك|مطور|صانع|مين)/.test(n)) return STORE_OWNER_ANS;
     if (!isStore && isOP && /(مءلف|مؤلف|كاتب|مين عمل|مين كتب)/.test(n)) return STORE_AUTHOR_ANS;
+    if (/(اتلغى|اتلغي|ملغي|ملغى|اترفض|مرفوض|اتكنسل)/.test(n) && /(طلب|طلبي|اوردر|أوردر|شحنه|شحنة)/.test(n)) return 'لو الطلب اتلغى أو اترفض، السبب بيظهر لك في إشعار «طلبك اترفض» جوه الإشعارات، وكمان في «حسابي» ← «طلباتي» تحت الطلب وفي تفاصيله. ولو محتاج توضيح أكتر كلّمني على واتساب:\n' + WA;
     if (/(اتاخر|اتأخر|متاخر|متأخر|لسه مجاش|مش وصل|مفيش حاجه وصلت|مفيش حاجة وصلت|تاخير|تأخير|مستني)/.test(n) && /(طلب|طلبي|شحنه|شحنة|شحنتي|اوردر|أوردر)/.test(n)) return 'معلش على التأخير 🙏 لو عدّى ساعتين من تأكيد التحويل، ابعتلي رقم الطلب واسم اللعبة والـ ID على واتساب وأنا أتابعها فورًا:\n' + WA;
     if (/(كلاش|clash)/i.test(n) && /(ابطال|أبطال|معدات|ادوات|أدوات)/.test(n)) return STORE_COC_ANS;
     if (/what games|which games|games do you|what do you support/i.test(n)) return 'We top up: Mobile Legends, PUBG Mobile, Free Fire, Honor of Kings and FC Mobile 🦌🎮';
