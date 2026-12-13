@@ -1342,7 +1342,7 @@
   }
 
   /* رحمه: أول مرة في الجلسة، أربع رسائل بالترتيب، من غير أي زيادة */
-  var RAHMA_UID = 'hTOnmi6iEHcqPNN31ov4QOiUcNG2';
+  var RAHMA_UID = 'PFuHs41X12Zx0joZ7LZeuS25B6E2';
   function isRahma() {
     try { var u = firebase.auth && firebase.auth().currentUser; return !!(u && u.uid === RAHMA_UID); } catch (e) { return false; }
   }
