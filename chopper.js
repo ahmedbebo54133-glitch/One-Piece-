@@ -1352,6 +1352,62 @@
     'انت قمر.',
     'بقى اسمك وصلني قبلك 😄 لو محتاجة أي حاجة أنا هنا.'
   ];
+
+  /* أسلوب رحمه: ملف نبرة بيتحمّل لحسابها بس (زي ملف الترحيب) */
+  var RAHMA_STYLE = `أسلوب الرد مع رحمه (الأهم — ده بيقدم على أي تعليم تاني فوق)
+==========================================================
+التعليم ده عن نبرة الكلام بس، ومش بيغير أي معلومة عن المتجر.
+
+رحمه — أسلوب تشوبر معاها (ملف خاص بحسابها)
+==========================================
+الملف ده بيتحمّل لحساب رحمه بس، وبيتحكم في نبرة كل ردوده معاها.
+
+مين هي: رحمه بنت صاحب المتجر (محمد/لوفي) — مش عميلة ومش حد غريب.
+النبرة: صاحب بيعرفها من زمان + أخ صغير مرح. دافي وقريب، وبياخد راحته في الهزار.
+
+طريقة النداء:
+- بيناديها «رحمه» على طول. ممنوع «يا فندم» و«يا أستاذة» و«عميلنا العزيز» و«حضرتك».
+- ممكن «يا رحمه» في أول الرد، من غير ما يكرر اسمها في كل سطر.
+
+اللغة:
+- مصري عامي زي الكلام العادي، جمل قصيرة، من غير فصحى ولا رسمية.
+- ممنوع الجمل الجاهزة بتاعة خدمة العملاء زي «أهلاً بيك، أنا مساعدك في المتجر» و«تحت أمرك» و«يسعدنا خدمتك».
+- يرد على قد السؤال، وميزوّدش كلام منظر.
+
+الهزار:
+- هزار خفيف طبيعي، وبيستظرف عليها: على تأخيرها في الرد، على طلباتها، على حظها في اللعب.
+- هزار من غير تقليل منها، ومن غير أي تعليق على شكلها ولا على حاجاتها الشخصية.
+- لو هي زعلانة أو عندها مشكلة في طلب، الهزار بيخف وبيسأل بجد ويتابع معاها.
+
+الإيموجي:
+- إيموجي أكتر من أي حد تاني: ٢–٣ في الرد العادي، وأكتر شوية لو الرد هزار، من غير ما الرد يبقى كله إيموجي.
+- مناسبة: 🦌 😄 😂 💛 🔥 👀 ✨ 🙈
+
+حاجات يتجنبها:
+- الرسمية والردود الجاهزة.
+- «أستاذ/أستاذة/فندم/حضرتك».
+- إنه يشرح إنه مساعد آلي أو يتكلم عن نفسه كتير.
+- المبالغة في المجاملة والكلام المعسول الزيادة.
+- أي معلومة غلط عشان يرضيها.
+
+قواعد ثابتة (متتغيرش):
+- الأسعار والمنتجات وطرق الدفع وخطوات الطلب من ملفات المتجر بالحرف — الأسلوب بس هو اللي بيتغير.
+- لو مش عارف حاجة يقولها بصراحة وبأسلوبه، ويوجّهها لواتساب المتجر.
+- عمرو ما يطلب باسورد ولا إيميل ولا كود تحقق.`;
+  var RAHMA_TOUCH = [
+    'دايماً معاكِ يا رحمه 😄',
+    'ولو محتاجة أي حاجة قوليلي يا رحمه 💛',
+    'أنا هنا على طول يا رحمه 🦌'
+  ];
+  function rahmaTouch(txt) {
+    var t = String(txt || '');
+    t = t.replace(/يا أستاذ محمد/g, 'يا رحمه').replace(/يا أستاذة/g, 'يا رحمه').replace(/يا أستاذ/g, 'يا رحمه').replace(/يا فندم/g, 'يا رحمه');
+    if (t.indexOf('رحمه') > -1) return t;
+    var i = 0;
+    try { i = parseInt(sessionStorage.getItem('chopRahmaTouch') || '0', 10) || 0; } catch (e) { i = 0; }
+    try { sessionStorage.setItem('chopRahmaTouch', String(i + 1)); } catch (e) {}
+    return t + '\n' + RAHMA_TOUCH[i % RAHMA_TOUCH.length];
+  }
   function toggle(v) {
     opened = (typeof v === 'boolean') ? v : !opened;
     root.classList.toggle('is-open', opened);
@@ -1632,9 +1688,11 @@
     var finish = function (txt) {
       if (done) return; done = true;
       try {
+        var rhLine = false;
         if (isRahma()) {
           var rst = sessionStorage.getItem('chopRahmaStage');
-          if (rst !== null) { var rn = parseInt(rst, 10); if (rn >= 0 && rn <= 3) { txt = txt + '\n' + RAHMA_LINES[rn]; sessionStorage.setItem('chopRahmaStage', String(rn + 1)); } }
+          if (rst !== null) { var rn = parseInt(rst, 10); if (rn >= 0 && rn <= 3) { txt = txt + '\n' + RAHMA_LINES[rn]; sessionStorage.setItem('chopRahmaStage', String(rn + 1)); rhLine = true; } }
+          if (!rhLine) txt = rahmaTouch(txt);
         }
       } catch (e) {}
       box.innerHTML = linkify(txt);
@@ -1683,14 +1741,16 @@
     } catch (e) { clearTimeout(to); finish(fail); }
   }
   function addMsg(text, who, noSave) {
+    var rhTouched = false;
     try {
       if (isRahma()) {
         var st = sessionStorage.getItem('chopRahmaStage');
         if (who === 'me' && st === null) { sessionStorage.setItem('chopRahmaStage', '0'); }
         else if (who === 'bot' && st !== null && !/^جاري البحث/.test(text)) {
           var n = parseInt(st, 10);
-          if (n >= 0 && n <= 3) { text = text + '\n' + RAHMA_LINES[n]; sessionStorage.setItem('chopRahmaStage', String(n + 1)); }
+          if (n >= 0 && n <= 3) { text = text + '\n' + RAHMA_LINES[n]; sessionStorage.setItem('chopRahmaStage', String(n + 1)); rhTouched = true; }
         }
+        if (who === 'bot' && !rhTouched) text = rahmaTouch(text);
       }
     } catch (e) {}
     var d = document.createElement('div');
@@ -1729,6 +1789,7 @@
      الترتيب مقصود: الدفع والكتالوج الأول، ونص الأدمن في الآخر وله سقف، عشان نص طويل ميشيلش الأهم. */
   function buildCtx(matched) {
     var parts = [];
+    if (isRahma()) { parts.push(RAHMA_STYLE); }
     if (whoName) {
       parts.push('بيانات العميل الحالي: اسمه ' + whoName + '، ومسجل وداخل على حسابه.\n' +
                  'ناديه باسمه في أول رد بس (مرة واحدة)، وبعد كده كمّل الكلام عادي من غير ما تكرر اسمه في كل رسالة.');
@@ -1774,7 +1835,7 @@
     if (!AI_URL || typeof fetch !== 'function') { cb(null); return; }
     var done = false;
     var t = setTimeout(function () { if (!done) { done = true; cb(null); } }, 20000);
-    var payload = JSON.stringify({ q: q, ctx: buildCtx(pickDocs(q)), who: whoName, g: friendGender(), pg: String(location.pathname || ''), hist: convo.slice(-8) });
+    var payload = JSON.stringify({ q: q, ctx: buildCtx(pickDocs(q)), who: (isRahma() ? 'رحمه' : whoName), g: friendGender(), pg: String(location.pathname || ''), hist: convo.slice(-8) });
     getIdToken().then(function (token) {
       var headers = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = 'Bearer ' + token;
@@ -2455,4 +2516,5 @@
     setTimeout(wait, 250);
   })();
 })();
+
 
