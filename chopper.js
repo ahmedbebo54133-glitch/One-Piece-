@@ -1625,7 +1625,7 @@
 
   function deepSearch(q, cb, failText) {
     if (isStoreQuestion(q)) { addMsg(STORE_NS, 'bot'); if (cb) cb(STORE_NS); return; }
-    var game = chatGame(q);
+    var game = null; /* البحث بقى للأسئلة اللي بره المتجر بس، فمبنحطش اسم لعبة من الشات في السؤال */
     var sq = buildQuery(q, game);
     var box = addMsg('جاري البحث الأعمق…', 'bot');
     var done = false;
