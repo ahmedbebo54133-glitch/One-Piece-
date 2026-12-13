@@ -1429,16 +1429,22 @@
     }
     return out || t;
   }
+  /* ---------- نوع السؤال: متجر/لعبة/دفع = ملفات المتجر، وأي سؤال تاني = بحث أعمق ---------- */
+  var STORE_WORDS = /(متجر|باقه|باقات|جوهره|جواهر|شدات|شده|يوسي|توكنز|ايتونز|جوجل بلاي|فودافون|اتصالات|اورنج|فوري|انستاباي|فاليو|ميزه|فيسا|فيزا|ماستر|محفظه|شحن|توصيل|طلب|طلبي|اوردر|كوبون|خصم|بروموكود|استرجاع|استرجع|ريفاند|فلوسي|رانك|رتبه|سكن|سكنات|بطل|ابطال|معدات|ادوات|ستور|ون بيس|تشوبر|الايدي|الاي دي|باسورد|كلمه السر|حسابي|ستارلايت|starlight|bundle|price|diamond|pay|payment|store|owner|founder|buy|top ?up|mobile legends|pubg|free ?fire|honor of kings|wild ?rift|ببجي|فري فاير|موبايل ليجند|هونر|كلاش|\bid\b|\bucs?\b)/i;
+  var CHIT_Q = /^(?:يا )?(?:تشوبر\s+)?(?:شكرا|تسلم|ميرسي|تمام|اوك|ماشي|حبيبي|باي|سلام|صباح الخير|مساء الخير|تصبح علي خير|ازيك|اخبارك|عامل ايه|hello|hi|hey|هاي|السلام عليكم|اهلا|thanks|thank you|ok|okay)(?:\s.*)?$/i;
+  var SELF_Q = /(مين انت|اسمك ايه|انت مين|بتعرف تعمل ايه|بتعمل ايه|بتشتغل ازاي|انت ايه|who are you|what can you do)/i;
+  var HELP_Q = /(ساعدني|تساعدني|مساعده|ممكن تساعد)/;
+  var VAGUE_Q = /^(?:ايه|يعني ايه|مين|ليه|ازاي|بكام)\s*(?:ده|دا|كده|كدا)?\s*[؟?!.]*$/;
+  var ASK_SIG = /[؟?]|(?:^|\s)ال?(?:مين|ايه|ايش|كيف|ازاي|ليه|لماذا|ما|ماذا|هل|فين|اين|امتي|متي|كم|كام|عاصمه|مؤلف|كاتب|مخترع|اشرح|اشرحلي|عرفني|قولي|معلومه|اخبار|سعر|اسعار|تاريخ|سبب|اعرف|اطلعني|what|how|why|when|where|who|which|tell me|explain|define|price|news|weather|capital|meaning|طقس|الجو|حراره|مباراه|فيلم|اغنيه|اسهم|بورصه|انتخابات|رئيس|دولار|يورو|ريال|دينار|ذهب|عمله)(?:\s|$)/i;
+  function isStoreQuestion(q) { return STORE_WORDS.test(norm(q)); }
+  /* سؤال بره المتجر = يروح البحث الأعمق، مش للموديل ومش رفض */
   function publicQuestion(q) {
     var n = norm(q);
-    /* أي سؤال فيه سياق متجر/لعبة/دفع = يروح للموديل، ممنوع بحث إنترنت */
-    if (!/[\u0600-\u06FF]/.test(n)) return false;
-    if (!/(موبايل ليجند|ببجي|فري فاير|هونر|كلاش|fortnite|pubg|free fire|mobile legends|honor of kings)/i.test(n)) return false;
-    if (/(متجر|باقه|باقة|باقات|جوهره|جوهرة|جواهر|شدات|شده|شدة|يوسي|توكنز|ايتونز|جوجل بلاي|فودافون|اتصالات|اورنج|اورانج|أورانج|فوري|انستاباي|فاليو|ميزه|ميزة|فيسا|فيزا|ماستر|محفظه|محفظة|شحن|توصيل|الشحن|طلب|اوردر|أوردر|كوبون|خصم|بروموكود|استرجاع|ريفاند|رانك|رتبه|رتبة|سكن|سكنات|بطل|ابطال|أبطال|معدات|ادوات|أدوات|ستور|ون بيس|تشوبر|موبايل ليجند|ببجي|فري فاير|هونر|كلاش|price|diamond|pay|payment|store|owner|founder|buy|top ?up|pubg|free ?fire|mobile legends)/i.test(n)) return false;
-    if (/(متجر|با[قك]ه|جواهر|شحن|طلب|دفع|فودافون|انستاباي|استرجاع|كوبون|حسابي|الايدي|رقمي|باسورد|كلمه السر|البطاقه|بطاقتي|ملف معرف|كاونتر|ببجي|فري فاير|موبايل ليجند)/.test(n)) return false;
+    if (!n) return false;
+    if (isStoreQuestion(n)) return false;
+    if (SELF_Q.test(n) || HELP_Q.test(n) || CHIT_Q.test(n) || VAGUE_Q.test(n)) return false;
     if (/\d{6,}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|https?:\/\//i.test(arNum(n))) return false;
-    if (/^(?:(?:يا )?تشوبر\s+)?(?:ازايك|ازيك|عامل ايه|اخبارك)(?:\s*[؟?!.])?$/.test(n)) return false;
-    return /[؟?]$/.test(n) || /(?:^|\s)(?:مين|ايه|كيف|ازاي|ليه|لماذا|ما|هل|فين|اين|امتي|متي|كم|كام|عاصمه|مؤلف|كاتب|مخترع|اول|اشرح|عرف|سعر|تاريخ|what|how|why|when|where|who|define)(?:\s|$)/.test(n);
+    return ASK_SIG.test(n);
   }
   /* ---------- سياق البحث: اللعبة من الشات، مش من كلمة لوحدها ---------- */
   var GAME_EN = {
@@ -1505,6 +1511,29 @@
   /* أسئلة المتجر وهويته وشخصياته: ممنوع البحث فيها — الرد من ملفات المتجر بس */
   var STORE_Q = /(ستور|المتجر|متجرنا|مؤسس|مؤلف|صنعك|عملك|طورك|مطورك|مؤسسك|تشوبر|ون\s*بيس)/;
   var STORE_NS = "مش لاقي معلومة موثوقة عن ده.\nلو تحب أساعدك في حاجة تانية من المتجر قولي.";
+  var NO_SEARCH = 'دورت على النت وملقتش مصدر موثوق يجاوب السؤال ده 🙈\nلو تحب أساعدك في حاجة من المتجر قولي.';
+  var REFUSAL = /(مش عندي معلومة|مش عندي المعلومة|مش عندي معلومات|مش متأكد من دي|شغلي كله هنا جو المتجر|مش هقدر أفيدك|مش لاقي معلومة|مش من اختصاصي|مش تخصصي|مش من شغلي|I (?:do not|don\'t) have (?:that )?information)/i;
+  var AR_MON = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  var MON_IDX = {'يناير':0,'فبراير':1,'مارس':2,'ابريل':3,'أبريل':3,'مايو':4,'يونيو':5,'يوليو':6,'اغسطس':7,'أغسطس':7,'سبتمبر':8,'اكتوبر':9,'أكتوبر':9,'نوفمبر':10,'ديسمبر':11,
+    'january':0,'february':1,'march':2,'april':3,'may':4,'june':5,'july':6,'august':7,'september':8,'october':9,'november':10,'december':11,
+    'jan':0,'feb':1,'mar':2,'apr':3,'jun':5,'jul':6,'aug':7,'sep':8,'sept':8,'oct':9,'nov':10,'dec':11};
+  /* بنطلع تاريخ منشور المصدر لو موجود، عشان الرد يبقى معاه تاريخه */
+  function findDate(s) {
+    var t = String(s || ''), m, k;
+    m = t.match(/(20\d{2})[-\/](\d{1,2})[-\/](\d{1,2})/);
+    if (m && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= 31) return new Date(+m[1], +m[2] - 1, +m[3]);
+    m = t.match(/(\d{1,2})[-\/](\d{1,2})[-\/](20\d{2})/);
+    if (m && +m[2] >= 1 && +m[2] <= 12) return new Date(+m[3], +m[2] - 1, +m[1]);
+    m = t.match(/(\d{1,2})\s+([\u0600-\u06FFa-zA-Z]{3,10})\s+(20\d{2})/);
+    if (m) { k = m[2].toLowerCase(); if (MON_IDX[k] !== undefined) return new Date(+m[3], MON_IDX[k], +m[1]); }
+    m = t.match(/([\u0600-\u06FFa-zA-Z]{3,10})\s+(\d{1,2}),?\s+(20\d{2})/);
+    if (m) { k = m[1].toLowerCase(); if (MON_IDX[k] !== undefined) return new Date(+m[3], MON_IDX[k], +m[2]); }
+    return null;
+  }
+  function fmtDate(dt) {
+    if (!dt || !(dt instanceof Date) || isNaN(dt.getTime())) return '';
+    return dt.getDate() + ' ' + AR_MON[dt.getMonth()] + ' ' + dt.getFullYear();
+  }
 
   /* ---------- إجابات ثابتة لأسئلة المتجر والهوية (من غير موديل ومن غير بحث) ---------- */
   var STORE_OWNER_ANS = 'صاحب ومؤسس ستور وان بيس هو محمد (لوفي) — هو اللي عامل المتجر بنفسه 🦌💛';
@@ -1540,7 +1569,7 @@
     if (/(ابطال|أبطال|بطل|هيرو|heroes|hero)/i.test(n)) return STORE_HEROES_ANS;
     if (/(who owns|who is the owner|owner of (this|the) store|who founded|founder of (this|the) store)/i.test(n)) return STORE_OWNER_ANS;
     if (/(who made you|who built you|who created you|who are you)/i.test(n)) return STORE_ME_ANS;
-    if (/(طقس|الطقس|weather|رءيس|رئيس|سياسه|سياسة|انتخابات|مباراه|مباراة|فيلم|اغنيه|أغنية|اسهم|أسهم|بورصه|بورصة)/.test(n) && !/(ستور|المتجر|لعبه|لعبة|شحن|باقه|باقة)/.test(n)) return 'أنا مساعد ستور وان بيس، فمش هقدر أفيدك في ده 🙏 لو محتاج حاجة في الشحن أو الباقات أنا معاك.';
+
     return '';
   }
 
@@ -1596,7 +1625,7 @@
   }
 
   function deepSearch(q, cb, failText) {
-    if (STORE_Q.test(String(q || ''))) { addMsg(STORE_NS, 'bot'); if (cb) cb(STORE_NS); return; }
+    if (isStoreQuestion(q)) { addMsg(STORE_NS, 'bot'); if (cb) cb(STORE_NS); return; }
     var game = chatGame(q);
     var sq = buildQuery(q, game);
     var box = addMsg('جاري البحث الأعمق…', 'bot');
@@ -1607,7 +1636,7 @@
       msgsEl.scrollTop = msgsEl.scrollHeight;
       if (cb) cb(txt);
     };
-    var fail = failText || (game ? NO_SOURCE : FALLBACK);
+    var fail = failText || (game ? NO_SOURCE : NO_SEARCH);
     var to = setTimeout(function () { finish(fail); }, 13000);
     try {
       fetch('/api/deepsearch', {
@@ -1617,10 +1646,17 @@
       }).then(function (r) { return r.json(); }).then(function (j) {
         clearTimeout(to);
         if (!j || !j.ok || !j.results || !j.results.length) return finish(fail);
-        var hit = null, i;
+        var hit = null, i, ok = [];
         for (i = 0; i < j.results.length; i++) {
           var r0 = j.results[i];
-          if (hitOk(String(r0.title || '') + ' ' + String(r0.content || ''), r0.url, game)) { hit = r0; break; }
+          if (hitOk(String(r0.title || '') + ' ' + String(r0.content || ''), r0.url, game)) ok.push(r0);
+        }
+        for (i = 0; i < ok.length; i++) {
+          ok[i]._d = findDate(String(ok[i].title || '') + ' ' + String(ok[i].content || ''));
+        }
+        hit = ok.length ? ok[0] : null;
+        for (i = 1; i < ok.length; i++) {
+          if (ok[i]._d && (!hit._d || ok[i]._d > hit._d)) hit = ok[i];
         }
         if (!hit) return finish(fail);
         var ans = String(j.answer || '');
@@ -1636,7 +1672,8 @@
         var host = '';
         try { host = new URL(hit.url).hostname.replace(/^www\./, ''); } catch (e) {}
         setExpr('happy', 2000);
-        finish(txt + (host ? ('\n\nالمصدر: ' + host) : ''));
+        var dline = fmtDate(hit._d || new Date());
+        finish(txt + (host ? ('\n\nالمصدر: ' + host) : '') + (dline ? ('\nالتاريخ: ' + dline) : ''));
       }).catch(function () { clearTimeout(to); finish(fail); });
     } catch (e) { clearTimeout(to); finish(fail); }
   }
@@ -1883,6 +1920,15 @@
     setExpr('think');
     askAI(q, function (ai) {
       drop(t);
+      if (ai && !isStoreQuestion(q) && REFUSAL.test(ai)) {
+        setExpr('think');
+        deepSearch(q, function (txt) {
+          convo.push({ r: 'me', t: q }, { r: 'bot', t: txt });
+          if (convo.length > 12) convo = convo.slice(-12);
+          busy = false;
+        });
+        return;
+      }
       var ans = ai || kbAnswer(q) || FALLBACK;
       if (!ai) {
         var tries = 0;
@@ -2404,3 +2450,4 @@
     setTimeout(wait, 250);
   })();
 })();
+
