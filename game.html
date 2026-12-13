@@ -1149,7 +1149,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
      مش بيمنع إرسال الطلب في أي حالة.
      لو ID لعبة موبايل ليجند في Firestore مختلف، ضيفه في القايمة دي.
   -------------------------------------------------------- */
-  var ID_CHECK_KEYS = ["mlbb", "mobilelegend", "mobile-legends", "mobile_legends", "موبايل ليجند", "ليجند"];
+  var ID_CHECK_KEYS = ["mlbb", "mobilelegend", "mobile-legends", "mobile_legends", "موبايل ليجند", "ليجند", "pubg", "pubgm", "ببجي", "battlegrounds"];
   var idCheckBusy = false, idCheckToken = 0, idCheckWired = false;
 
   function idCheckGame() {
@@ -1159,6 +1159,14 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
       if (hay.indexOf(String(ID_CHECK_KEYS[i]).replace(/[\s\-_]+/g, "")) > -1) return true;
     }
     return false;
+  }
+
+  /* كود اللعبة اللي بيتبعت للسيرفر: pubgm لببجي (من غير سيرفر)، وmlbb لموبايل ليجند */
+  function idCheckCode() {
+    if (!game) return "mlbb";
+    var hay = ((game.id || "") + " " + (game.name || "")).toLowerCase().replace(/[\s\-_]+/g, "");
+    if (hay.indexOf("pubg") > -1 || hay.indexOf("ببجي") > -1) return "pubgm";
+    return "mlbb";
   }
 
   function idCheckPaint(text, kind) {
@@ -1199,8 +1207,9 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     if (idCheckBusy) return;
     var pid = ($("playerId").value || "").replace(/[^0-9]/g, "");
     var zone = ($("playerServer").value || "").replace(/[^0-9]/g, "");
-    if (!/^\d{4,15}$/.test(pid)) { idCheckPaint("اكتب الـID بالأرقام الأول", "bad"); return; }
-    if (!/^\d{1,6}$/.test(zone)) { idCheckPaint("اكتب رقم السيرفر الأول", "bad"); return; }
+    var code = idCheckCode();
+    if (!/^\d{4,32}$/.test(pid)) { idCheckPaint("اكتب الـID بالأرقام الأول", "bad"); return; }
+    if (code !== "pubgm" && !/^\d{1,6}$/.test(zone)) { idCheckPaint("اكتب رقم السيرفر الأول", "bad"); return; }
 
     var token = ++idCheckToken;
     idCheckBusy = true;
@@ -1211,7 +1220,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     fetch("/api/check-id", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ playerId: pid, zoneId: zone })
+      body: JSON.stringify(code === "pubgm" ? { game: code, playerId: pid } : { game: code, playerId: pid, zoneId: zone })
     }).then(function (r) {
       return r.text().then(function (t) {
         var d = {};
