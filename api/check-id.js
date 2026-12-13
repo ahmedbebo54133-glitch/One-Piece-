@@ -87,7 +87,7 @@ function readBody(req) {
 }
 
 /* نداء المزوّد. بيرجع { ok:true, valid, nickname } أو { ok:false } */
-function askProvider(playerId, zoneId, key) {
+function askProvider(playerId, zoneId, key, game) {
   var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
   var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, PROVIDER_TIMEOUT_MS);
 
@@ -98,7 +98,9 @@ function askProvider(playerId, zoneId, key) {
       'x-rapidapi-key': key,
       'x-rapidapi-host': PROVIDER_HOST
     },
-    body: JSON.stringify({ game: 'mlbb', player_id: playerId, zone_id: zoneId }),
+    body: JSON.stringify(zoneId
+      ? { game: game || 'mlbb', player_id: playerId, zone_id: zoneId }
+      : { game: game || 'mlbb', player_id: playerId }),
     signal: ctrl ? ctrl.signal : undefined
   }).then(function (r) {
     if (!r.ok) return { ok: false };
@@ -140,13 +142,26 @@ module.exports = async function handler(req, res) {
   var playerId = body && body.playerId != null ? String(body.playerId).trim() : '';
   var zoneId = body && body.zoneId != null ? String(body.zoneId).trim() : '';
 
+  /* اللعبة: mlbb (افتراضي، بيفضل زي ما هو) أو pubgm (ببجي، من غير سيرفر) */
+  var gameId = body && body.game != null ? String(body.game).trim().toLowerCase() : 'mlbb';
+  if (gameId !== 'mlbb' && gameId !== 'pubgm') {
+    send(res, 400, { error: 'game' });
+    return;
+  }
+
   /* المدخلات: أرقام بس، وطول معقول */
-  if (!/^\d{4,15}$/.test(playerId) || !/^\d{1,6}$/.test(zoneId)) {
+  if (gameId === 'pubgm') {
+    zoneId = '';
+    if (!/^\d{4,32}$/.test(playerId)) {
+      send(res, 400, { error: 'input' });
+      return;
+    }
+  } else if (!/^\d{4,15}$/.test(playerId) || !/^\d{1,6}$/.test(zoneId)) {
     send(res, 400, { error: 'input' });
     return;
   }
 
-  var key = playerId + ':' + zoneId;
+  var key = gameId + ':' + playerId + (zoneId ? ':' + zoneId : '');
   var cached = cacheGet(key, now);
   if (cached) {
     send(res, 200, cached);
@@ -160,7 +175,7 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  var out = await askProvider(playerId, zoneId, apiKey);
+  var out = await askProvider(playerId, zoneId, apiKey, gameId);
   if (!out.ok) {
     send(res, 502, { error: 'provider' });
     return;
