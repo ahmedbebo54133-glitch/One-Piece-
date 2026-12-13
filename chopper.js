@@ -1139,6 +1139,7 @@
             if (!fgUser || fgUser.uid !== uid) return;
             fgProf = fgFromProfile(d.exists ? (d.data() || {}).gender : '');
             fgProfLoaded = true;
+            if (isRahma()) { rahmaDone = !!(d.exists && d.data() && d.data().rahmaWelcomeDone); }
           }).catch(function () {
             if (fgUser && fgUser.uid === uid) fgProfLoaded = true;
           });
@@ -1389,6 +1390,8 @@
 - إنه يشرح إنه مساعد آلي أو يتكلم عن نفسه كتير.
 - المبالغة في المجاملة والكلام المعسول الزيادة.
 - أي معلومة غلط عشان يرضيها.
+- كلام مكسر أو غلط: ممنوع «سبيكي» (الصح «سيبك من…»)، وممنوع «يا ستي» و«يا سيتي» و«يا كبير» و«يا هانم» — ناديها «يا رحمه» أو من غير نداء.
+- جمل قصيرة طبيعية بالمصري، من غير كلام مبالغ فيه ولا فصحى.
 
 قواعد ثابتة (متتغيرش):
 - الأسعار والمنتجات وطرق الدفع وخطوات الطلب من ملفات المتجر بالحرف — الأسلوب بس هو اللي بيتغير.
@@ -1407,6 +1410,17 @@
     try { i = parseInt(sessionStorage.getItem('chopRahmaTouch') || '0', 10) || 0; } catch (e) { i = 0; }
     try { sessionStorage.setItem('chopRahmaTouch', String(i + 1)); } catch (e) {}
     return t + '\n' + RAHMA_TOUCH[i % RAHMA_TOUCH.length];
+  }
+
+  /* الترحيب مرة واحدة في العمر: الحقل بيتحفظ في حسابها نفسه */
+  var rahmaDone = false;
+  function rahmaMarkDone() {
+    rahmaDone = true;
+    try {
+      var u = firebase.auth && firebase.auth().currentUser;
+      if (!u) return;
+      firebase.firestore().collection('users').doc(u.uid).set({ rahmaWelcomeDone: true }, { merge: true });
+    } catch (e) {}
   }
   function toggle(v) {
     opened = (typeof v === 'boolean') ? v : !opened;
@@ -1691,7 +1705,7 @@
         var rhLine = false;
         if (isRahma()) {
           var rst = sessionStorage.getItem('chopRahmaStage');
-          if (rst !== null) { var rn = parseInt(rst, 10); if (rn >= 0 && rn <= 3) { txt = txt + '\n' + RAHMA_LINES[rn]; sessionStorage.setItem('chopRahmaStage', String(rn + 1)); rhLine = true; } }
+          if (!rahmaDone && rst !== null) { var rn = parseInt(rst, 10); if (rn >= 0 && rn <= 3) { txt = txt + '\n' + RAHMA_LINES[rn]; sessionStorage.setItem('chopRahmaStage', String(rn + 1)); rhLine = true; if (rn === 3) rahmaMarkDone(); } }
           if (!rhLine) txt = rahmaTouch(txt);
         }
       } catch (e) {}
@@ -1744,11 +1758,13 @@
     var rhTouched = false;
     try {
       if (isRahma()) {
-        var st = sessionStorage.getItem('chopRahmaStage');
-        if (who === 'me' && st === null) { sessionStorage.setItem('chopRahmaStage', '0'); }
-        else if (who === 'bot' && st !== null && !/^جاري البحث/.test(text)) {
-          var n = parseInt(st, 10);
-          if (n >= 0 && n <= 3) { text = text + '\n' + RAHMA_LINES[n]; sessionStorage.setItem('chopRahmaStage', String(n + 1)); rhTouched = true; }
+        if (!rahmaDone) {
+          var st = sessionStorage.getItem('chopRahmaStage');
+          if (who === 'me' && st === null) { sessionStorage.setItem('chopRahmaStage', '0'); }
+          else if (who === 'bot' && st !== null && !/^جاري البحث/.test(text)) {
+            var n = parseInt(st, 10);
+            if (n >= 0 && n <= 3) { text = text + '\n' + RAHMA_LINES[n]; sessionStorage.setItem('chopRahmaStage', String(n + 1)); rhTouched = true; if (n === 3) rahmaMarkDone(); }
+          }
         }
         if (who === 'bot' && !rhTouched) text = rahmaTouch(text);
       }
