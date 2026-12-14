@@ -506,6 +506,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         <div class="admin-block">
           <div class="block-head"><h2>أسئلة تشوبر مش عارف يجاوبها</h2></div>
           <p class="maint-state" style="margin:0 0 10px;line-height:1.8">دي الأسئلة اللي تشوبر رد عليها إنه مش عارف الإجابة. بتتجمع لوحدها من المحادثات، والأكثر تكرارًا بيطلع الأول. مفيش أي بيانات شخصية هنا، السؤال نفسه بس.</p>
+          <div id="unkFilter" style="display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap">
+            <button class="btn btn-sm btn-gold" data-unk="all" type="button">الكل</button>
+            <button class="btn btn-sm" data-unk="no_knowledge" type="button">مفيش ملف معرفة</button>
+            <button class="btn btn-sm" data-unk="unsure" type="button">مش عارف</button>
+          </div>
           <div id="unkList"><p class="empty">بنجيب الأسئلة...</p></div>
         </div>
 
@@ -1949,9 +1954,55 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       .filter(function (s, i, a) { return s && a.indexOf(s) === i; }).slice(0, 30);
   }
 
+  var unkRows = [], unkKind = "all";
+
+  function renderUnk() {
+    var box = $("unkList");
+    if (!box) return;
+    var rows = unkRows.filter(function (r) { return unkKind === "all" || r.type === unkKind; });
+    if (!rows.length) {
+      box.innerHTML = '<p class="empty">' + (unkRows.length ? "مفيش أسئلة في النوع ده." : "مفيش أسئلة مسجلة لسه.") + '</p>';
+      return;
+    }
+    var h = "";
+    rows.forEach(function (r) {
+      var day = "";
+      try {
+        if (r.last) day = new Date(r.last).toLocaleDateString("ar-EG", { year: "numeric", month: "2-digit", day: "2-digit" });
+      } catch (e) {}
+      var chip = r.type === "no_knowledge"
+        ? '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(232,193,90,.2);color:#8a6d1f;margin-bottom:4px">مفيش ملف معرفة</span>'
+        : '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(0,0,0,.07);color:#555;margin-bottom:4px">مش عارف</span>';
+      h += '<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid rgba(0,0,0,.08);border-radius:12px;margin-bottom:8px;background:rgba(0,0,0,.02)">'
+        + '<div style="flex:1;line-height:1.7;font-size:14px">' + esc(r.q) + '</div>'
+        + '<div style="white-space:nowrap;font-size:12px;opacity:.75;line-height:1.7;text-align:left">'
+        + '<div>' + chip + '</div>'
+        + '<div>اتسأل ' + r.count + ' مرة</div>'
+        + '<div>' + esc(day) + '</div>'
+        + '</div></div>';
+    });
+    box.innerHTML = h;
+  }
+
+  function wireUnkFilter() {
+    var bar = $("unkFilter");
+    if (!bar || bar.getAttribute("data-wired")) return;
+    bar.setAttribute("data-wired", "1");
+    Array.prototype.forEach.call(bar.querySelectorAll("[data-unk]"), function (b) {
+      b.addEventListener("click", function () {
+        unkKind = b.getAttribute("data-unk");
+        Array.prototype.forEach.call(bar.querySelectorAll("[data-unk]"), function (x) {
+          x.classList.toggle("btn-gold", x === b);
+        });
+        renderUnk();
+      });
+    });
+  }
+
   function watchUnknown() {
     var box = $("unkList");
     if (!box) return;
+    wireUnkFilter();
     db.collection("chopper_unknown").orderBy("count", "desc").limit(80).onSnapshot(function (snap) {
       var rows = [];
       snap.forEach(function (doc) {
@@ -1963,27 +2014,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         rows.push({
           q: String(x.q || x.n || ""),
           count: Number(x.count) || 1,
-          last: String(last)
+          last: String(last),
+          type: (x.type === "no_knowledge" ? "no_knowledge" : "unsure")
         });
       });
-      if (!rows.length) {
-        box.innerHTML = '<p class="empty">مفيش أسئلة مسجلة لسه.</p>';
-        return;
-      }
-      var h = "";
-      rows.forEach(function (r) {
-        var day = "";
-        try {
-          if (r.last) day = new Date(r.last).toLocaleDateString("ar-EG", { year: "numeric", month: "2-digit", day: "2-digit" });
-        } catch (e) {}
-        h += '<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid rgba(0,0,0,.08);border-radius:12px;margin-bottom:8px;background:rgba(0,0,0,.02)">'
-          + '<div style="flex:1;line-height:1.7;font-size:14px">' + esc(r.q) + '</div>'
-          + '<div style="white-space:nowrap;font-size:12px;opacity:.75;line-height:1.7;text-align:left">'
-          + '<div>اتسأل ' + r.count + ' مرة</div>'
-          + '<div>' + esc(day) + '</div>'
-          + '</div></div>';
-      });
-      box.innerHTML = h;
+      unkRows = rows;
+      renderUnk();
     }, function (err) {
       box.innerHTML = '<p class="empty">مشكلة في القراءة: ' + esc(err.code || err.message) + "</p>";
     });

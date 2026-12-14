@@ -1851,7 +1851,8 @@
     if (!AI_URL || typeof fetch !== 'function') { cb(null); return; }
     var done = false;
     var t = setTimeout(function () { if (!done) { done = true; cb(null); } }, 20000);
-    var payload = JSON.stringify({ q: q, ctx: buildCtx(pickDocs(q)), who: (isRahma() ? 'رحمه' : whoName), g: friendGender(), pg: String(location.pathname || ''), hist: convo.slice(-8) });
+    var docs = pickDocs(q);
+    var payload = JSON.stringify({ q: q, ctx: buildCtx(docs), nk: docs.length ? 0 : 1, who: (isRahma() ? 'رحمه' : whoName), g: friendGender(), pg: String(location.pathname || ''), hist: convo.slice(-8) });
     getIdToken().then(function (token) {
       var headers = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = 'Bearer ' + token;
