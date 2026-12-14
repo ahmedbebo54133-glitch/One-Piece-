@@ -9,22 +9,26 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ONE PIECE STORE">
+<link rel="canonical" href="https://onepiece.abrdns.com/game.html">
 <title>شحن جواهر وشدات الألعاب في مصر — أسعار بالجنيه | ون بيس استور</title>
+<script>if(location.hostname.indexOf("onepiece.abrdns.com")===-1){var m=document.createElement("meta");m.name="robots";m.content="noindex, follow";document.head.appendChild(m);}</script>
 <meta name="description" content="شحن جواهر وشدات وتوكنز ألعابك في مصر بأسعار بالجنيه المصري. اختار الباقة، اكتب ID حسابك، حوّل على فودافون كاش، وارفع صورة التحويل — والتسليم بعد المراجعة.">
 <meta property="og:site_name" content="ONE PIECE STORE">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ar_EG">
-<meta property="og:url" content="https://onepiece-store-eg.vercel.app/game.html">
+<meta property="og:url" content="https://onepiece.abrdns.com/game.html">
 <meta property="og:title" content="شحن جواهر وشدات الألعاب في مصر — أسعار بالجنيه | ون بيس استور">
 <meta property="og:description" content="شحن جواهر وشدات وتوكنز ألعابك في مصر بأسعار بالجنيه المصري. اختار الباقة، اكتب ID حسابك، حوّل على فودافون كاش، وارفع صورة التحويل — والتسليم بعد المراجعة.">
-<meta property="og:image" content="https://onepiece-store-eg.vercel.app/logo.jpg">
-<meta property="og:image:width" content="400">
-<meta property="og:image:height" content="400">
+<meta property="og:image" content="https://onepiece.abrdns.com/assets/og-image.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="ONE PIECE STORE">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="شحن جواهر وشدات الألعاب في مصر — أسعار بالجنيه | ون بيس استور">
 <meta name="twitter:description" content="شحن جواهر وشدات وتوكنز ألعابك في مصر بأسعار بالجنيه المصري. اختار الباقة، اكتب ID حسابك، حوّل على فودافون كاش، وارفع صورة التحويل — والتسليم بعد المراجعة.">
-<meta name="twitter:image" content="https://onepiece-store-eg.vercel.app/logo.jpg">
+<meta name="twitter:image" content="https://onepiece.abrdns.com/assets/og-image.jpg">
+<meta name="twitter:image:alt" content="ون بيس استور - شحن جواهر وباقات الألعاب في مصر">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800;900&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -1084,7 +1088,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     var max = prices.length ? Math.max.apply(null, prices) : 0;
     var desc = "شحن " + label + " في مصر بأسعار بالجنيه المصري" + (min ? " تبدأ من " + min + " ج.م" : "") +
       ". اختار الباقة، اكتب ID حسابك، حوّل على فودافون كاش أو أي طريقة دفع متاحة، وارفع صورة التحويل — والتسليم بعد المراجعة.";
-    var pageUrl = location.origin + location.pathname + location.search;
+    var pageUrl = "https://onepiece.abrdns.com" + location.pathname + location.search;
 
     document.title = title;
     seoSetMeta("name", "description", desc);
@@ -1112,7 +1116,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
     var graph = [{
       "@type": "BreadcrumbList",
       "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "ون بيس استور", "item": location.origin + "/" },
+        { "@type": "ListItem", "position": 1, "name": "ون بيس استور", "item": "https://onepiece.abrdns.com" + "/" },
         { "@type": "ListItem", "position": 2, "name": name, "item": pageUrl }
       ]
     }];
@@ -1130,7 +1134,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
           "highPrice": max,
           "offerCount": prices.length,
           "availability": "https://schema.org/InStock",
-          "seller": { "@type": "Organization", "name": "ون بيس استور", "url": location.origin + "/" }
+          "seller": { "@type": "Organization", "name": "ون بيس استور", "url": "https://onepiece.abrdns.com" + "/" }
         }
       });
     }
