@@ -1852,7 +1852,15 @@
     var done = false;
     var t = setTimeout(function () { if (!done) { done = true; cb(null); } }, 20000);
     var docs = pickDocs(q);
-    var payload = JSON.stringify({ q: q, ctx: buildCtx(docs), nk: docs.length ? 0 : 1, who: (isRahma() ? 'رحمه' : whoName), g: friendGender(), pg: String(location.pathname || ''), hist: convo.slice(-8) });
+    /* «مفيش ملف معرفة» = مفيش أي ملف اتطابق مع السؤال (الملفات اللي بتتحمّل دايمًا مش محسوبة) */
+    var nq = norm(q), anyDoc = false;
+    for (var di = 0; di < docFiles.length; di++) {
+      var dd = docFiles[di];
+      if (dd.hidden || dd.basics) continue;
+      if (!String(dd.text || '').trim()) continue;
+      if (docScore(dd, nq) > 0) { anyDoc = true; break; }
+    }
+    var payload = JSON.stringify({ q: q, ctx: buildCtx(docs), nk: anyDoc ? 0 : 1, who: (isRahma() ? 'رحمه' : whoName), g: friendGender(), pg: String(location.pathname || ''), hist: convo.slice(-8) });
     getIdToken().then(function (token) {
       var headers = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = 'Bearer ' + token;
