@@ -2230,15 +2230,18 @@
       if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) return false;
     } catch (e) { return false; }
 
+    var joinedAt = 0;
     firebase.auth().onAuthStateChanged(function (u) {
       unsubs.forEach(function (f) { try { f(); } catch (e) {} });
       unsubs = []; items = []; paintBadge(); paintNf();
+      joinedAt = 0;
+      if (u) { try { var ct = u.metadata && u.metadata.creationTime ? Date.parse(u.metadata.creationTime) : 0; if (ct && !isNaN(ct)) joinedAt = ct; } catch (e0) {} }
       if (!u) return;
       var col = firebase.firestore().collection('notifications');
       var mine = [], all = [];
       function merge() {
         var map = {};
-        mine.concat(all).forEach(function (x) { map[x.id] = x; });
+        mine.concat(all).forEach(function (x) { if (x.uid === 'all' && joinedAt > 0 && x.ts > 0 && x.ts < joinedAt) return; map[x.id] = x; });
         items = Object.keys(map).map(function (k) { return map[k]; })
           .sort(function (a, b) { return b.ts - a.ts; }).slice(0, 40);
         paintBadge(); paintNf();
