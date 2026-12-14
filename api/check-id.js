@@ -1,24 +1,32 @@
 /* ==========================================================
-   ONE PIECE STORE — التحقق من ID موبايل ليجند
-   Vercel Serverless Function (Node).  المسار: /api/check-id
-   ----------------------------------------------------------
-   المفتاح بيتقرأ من process.env.RAPIDAPI_KEY بس.
-   ممنوع يتحط في الفرونت أو في أي ملف في المشروع، وممنوع يتسجل في اللوجز.
-   ========================================================== */
+ ONE PIECE STORE — التحقق من ID (موبايل ليجند / ببجي)
+ Vercel Serverless Function (Node). المسار: /api/check-id
+ ----------------------------------------------------------
+ المفتاح بيتقرأ من process.env.RAPIDAPI_KEY بس.
+ ممنوع يتحط في الفرونت أو في أي ملف في المشروع، وممنوع يتسجل في اللوجز.
+ ========================================================== */
 'use strict';
 
 var PROVIDER_HOST = 'game-id-checker-api.p.rapidapi.com';
 var PROVIDER_URL = 'https://' + PROVIDER_HOST + '/check';
-var PROVIDER_TIMEOUT_MS = 8000;
 
-var CACHE_TTL_MS = 10 * 60 * 1000;   // 10 دقايق
-var CACHE_MAX = 500;                 // أقصى عدد مدخلات في الكاش (حماية للذاكرة)
-var RATE_WINDOW_MS = 60 * 1000;      // دقيقة
-var RATE_MAX = 20;                   // 20 طلب في الدقيقة لكل IP
+/* المزوّد بيرجع أخطاء مؤقتة كتير (502 API unreachable) ونداءات بطيئة.
+   بنحاول 3 مرات بسقف زمني إجمالي أقل من حد المنصة (10 ثواني)،
+   وبنحترم Retry-After لو المزوّد رجّعه. */
+var ATTEMPT_TIMEOUT_MS = 4000;   /* سقف كل محاولة */
+var TOTAL_BUDGET_MS = 9000;      /* سقف الإجمالي كله */
+var MAX_ATTEMPTS = 3;
+var BACKOFF_MS = 350;            /* فاصل بين المحاولات، بيتضاعف */
+var RETRY_AFTER_CAP_MS = 2500;   /* أقصى انتظار من Retry-After */
+
+var CACHE_TTL_MS = 10 * 60 * 1000; // 10 دقايق
+var CACHE_MAX = 500; // أقصى عدد مدخلات في الكاش (حماية للذاكرة)
+var RATE_WINDOW_MS = 60 * 1000; // دقيقة
+var RATE_MAX = 20; // 20 طلب في الدقيقة لكل IP
 var MAX_BODY_BYTES = 4096;
 
-var cache = new Map();   // "playerId:zoneId" -> { at: ms, out: {valid,nickname} }
-var hits = new Map();    // ip -> { count, resetAt }
+var cache = new Map(); // "game:playerId[:zoneId]" -> { at: ms, out: {valid,nickname} }
+var hits = new Map(); // ip -> { count, resetAt }
 
 function send(res, status, body) {
   res.statusCode = status;
@@ -86,10 +94,16 @@ function readBody(req) {
   });
 }
 
-/* نداء المزوّد. بيرجع { ok:true, valid, nickname } أو { ok:false } */
-function askProvider(playerId, zoneId, key, game) {
+function sleep(ms) {
+  return new Promise(function (r) { setTimeout(r, Math.max(0, ms)); });
+}
+
+/* نداء واحد للمزوّد. بيرجع:
+   { ok:true, valid, nickname } لو نجح،
+   { ok:false, retry:true|false, retryAfterMs } لو فشل */
+function askProviderOnce(playerId, zoneId, key, game, timeoutMs) {
   var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-  var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, PROVIDER_TIMEOUT_MS);
+  var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, timeoutMs);
 
   return fetch(PROVIDER_URL, {
     method: 'POST',
@@ -103,19 +117,59 @@ function askProvider(playerId, zoneId, key, game) {
       : { game: game || 'mlbb', player_id: playerId }),
     signal: ctrl ? ctrl.signal : undefined
   }).then(function (r) {
-    if (!r.ok) return { ok: false };
+    var retryAfterMs = 0;
+    var ra = r.headers && r.headers.get ? r.headers.get('retry-after') : null;
+    if (ra) {
+      var secs = Number(ra);
+      if (isFinite(secs) && secs >= 0) retryAfterMs = Math.min(secs * 1000, RETRY_AFTER_CAP_MS);
+    }
+    if (!r.ok) {
+      /* 5xx ومشاكل الشبكة مؤقتة فبنعيد. 429 معناها إننا عدّينا حد الخطة
+         (10 طلبات/دقيقة) — إعادة المحاولة بتزوّد الضغط، فبنرجع فورًا.
+         400/401/403 كمان مش هتتحل بإعادة المحاولة. */
+      var retry = r.status >= 500;
+      return { ok: false, retry: retry, retryAfterMs: retryAfterMs };
+    }
     return r.json().then(function (d) {
-      if (!d || d.success !== true || !d.data) return { ok: false };
+      if (!d || d.success !== true || !d.data) {
+        return { ok: false, retry: true, retryAfterMs: retryAfterMs };
+      }
       var valid = d.data.valid === true;
       var nick = valid && d.data.nickname ? String(d.data.nickname) : null;
       return { ok: true, valid: valid, nickname: nick };
-    }, function () { return { ok: false }; });
+    }, function () {
+      return { ok: false, retry: true, retryAfterMs: retryAfterMs };
+    });
   }).catch(function () {
-    return { ok: false };
+    /* timeout أو مشكلة شبكة: مؤقتة */
+    return { ok: false, retry: true, retryAfterMs: 0 };
   }).then(function (out) {
     clearTimeout(timer);
     return out;
   });
+}
+
+/* المحاولات: لغاية 3 مرات أو لحد ما ميزانية الوقت تخلص */
+async function askProvider(playerId, zoneId, key, game) {
+  var started = Date.now();
+  var last = { ok: false, retry: true, retryAfterMs: 0 };
+
+  for (var attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    var left = TOTAL_BUDGET_MS - (Date.now() - started);
+    if (left < 800) break; /* مفيش وقت لمحاولة مفيدة */
+    var timeout = Math.min(ATTEMPT_TIMEOUT_MS, left);
+
+    last = await askProviderOnce(playerId, zoneId, key, game, timeout);
+    if (last.ok) return last;
+    if (!last.retry) return last;
+    if (attempt === MAX_ATTEMPTS) break;
+
+    var wait = last.retryAfterMs > 0 ? last.retryAfterMs : BACKOFF_MS * attempt;
+    if (Date.now() - started + wait + 800 > TOTAL_BUDGET_MS) break;
+    await sleep(wait);
+  }
+
+  return last;
 }
 
 module.exports = async function handler(req, res) {
@@ -177,7 +231,12 @@ module.exports = async function handler(req, res) {
 
   var out = await askProvider(playerId, zoneId, apiKey, gameId);
   if (!out.ok) {
-    send(res, 502, { error: 'provider' });
+    /* فشل مؤقت عند المزوّد: مش معناها إن الـID غلط.
+       بنرجّع error مختلف عن valid:false عشان الفرونت يقول للعميل يجرّب تاني. */
+    send(res, 503, {
+      error: 'provider',
+      message: 'التحقق مش متاح دلوقتي، جرّب تاني بعد لحظات'
+    });
     return;
   }
 
