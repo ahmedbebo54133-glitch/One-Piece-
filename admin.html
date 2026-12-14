@@ -1968,7 +1968,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     rows.forEach(function (r) {
       var day = "";
       try {
-        if (r.last) day = new Date(r.last).toLocaleDateString("ar-EG", { year: "numeric", month: "2-digit", day: "2-digit" });
+        if (r.last) day = new Date(r.last).toLocaleString("ar-EG", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
       } catch (e) {}
       var chip = r.type === "no_knowledge"
         ? '<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(232,193,90,.2);color:#8a6d1f;margin-bottom:4px">مفيش ملف معرفة</span>'
@@ -2010,11 +2010,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         var probe = String(x.n || "").trim().toLowerCase();
         if (probe.indexOf("verify_") === 0) return;
         if (String(x.q || "").trim().toLowerCase().indexOf("verify_") === 0) return;
-        var last = (x.lastAt && (x.lastAt.timestampValue || x.lastAt)) || "";
+        var last = (x.lastAt && x.lastAt.toDate) ? x.lastAt.toDate().getTime() : ((x.lastAt && x.lastAt.seconds) ? x.lastAt.seconds * 1000 : 0);
         rows.push({
           q: String(x.q || x.n || ""),
           count: Number(x.count) || 1,
-          last: String(last),
+          last: Number(last) || 0,
           type: (x.type === "no_knowledge" ? "no_knowledge" : "unsure")
         });
       });
