@@ -1,0 +1,29 @@
+# ONE PIECE STORE — Netlify config
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+# من غير أي معالجة أوتوماتيك للـHTML/CSS/JS — الملفات تتحمل زي ما هي بالحرف
+[build.processing]
+  skip_processing = true
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# chopper بيكلم Gemini ووقت الرد بيوصل ١٦ ثانية
+[functions.chopper]
+  timeout = 26
+
+# /api/* بتتحول على Netlify Functions بنفس المسار
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/:splat"
+  status = 200
+  force = true
+
+# صفحات المتجر
+[[redirects]]
+  from = "/"
+  to = "/index.html"
+  status = 200
