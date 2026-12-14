@@ -530,7 +530,7 @@ function unkHash(s) {
   return h.toString(36);
 }
 
-async function logUnknown(q, pg) {
+async function logUnknown(q, pg, type) {
   try {
     const raw = String(q || '').trim().slice(0, 300);
     if (raw.length < 4) return;
@@ -538,7 +538,7 @@ async function logUnknown(q, pg) {
     if (!n) return;
     const docUrl = FS_BASE + '/' + UNK_COLL + '/' + unkHash(n);
     const nowIso = new Date().toISOString();
-    let count = 1, first = nowIso;
+    let count = 1, first = nowIso, prevType = '';
     try {
       const g = await fetchT(docUrl, {}, 900);
       if (g && g.ok) {
@@ -547,9 +547,12 @@ async function logUnknown(q, pg) {
         const c = Number((f.count && (f.count.integerValue || f.count.doubleValue)) || 0);
         if (c > 0) count = c + 1;
         if (f.firstAt && f.firstAt.timestampValue) first = f.firstAt.timestampValue;
+        if (f.type && f.type.stringValue) prevType = f.type.stringValue;
       }
     } catch (e) {}
-    const mask = ['q', 'n', 'count', 'firstAt', 'lastAt', 'pg']
+    /* النوع: «مفيش ملف معرفة» بيغلب لو ظهر في أي مرة */
+    const kind = (prevType === 'no_knowledge' || type === 'no_knowledge') ? 'no_knowledge' : 'unsure';
+    const mask = ['q', 'n', 'count', 'firstAt', 'lastAt', 'pg', 'type']
       .map(function (k) { return 'updateMask.fieldPaths=' + k; }).join('&');
     await fetchT(docUrl + '?' + mask, {
       method: 'PATCH',
@@ -560,7 +563,8 @@ async function logUnknown(q, pg) {
         count: { integerValue: String(count) },
         firstAt: { timestampValue: first },
         lastAt: { timestampValue: nowIso },
-        pg: { stringValue: String(pg || '').slice(0, 120) }
+        pg: { stringValue: String(pg || '').slice(0, 120) },
+        type: { stringValue: kind }
       } })
     }, 1200);
   } catch (e) {}
@@ -655,7 +659,10 @@ module.exports = async function handler(req, res) {
     const body = { answer: outTxt, model: ans.model, ms: ans.ms };
     if (unkFlag) body.unknown = true;
     if (gd.v || gd.e) body.guard = { v: gd.v, e: gd.e };
-    if (UNK_RE.test(gd.text)) { body.unknown = true; try { await logUnknown(q, pg); } catch (e) {} }
+    const noDocs = (b.nk === 1 || b.nk === true);
+    const unsure = UNK_RE.test(gd.text);
+    if (unsure) body.unknown = true;
+    if (noDocs || unsure) { try { await logUnknown(q, pg, noDocs ? 'no_knowledge' : 'unsure'); } catch (e) {} }
     return res.status(200).json(body);
   }
   return res.status(502).json({ error: 'failed' });
