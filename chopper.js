@@ -14,7 +14,8 @@
   var AI_URL = (typeof window.CHOPPER_AI_URL === 'string') ? window.CHOPPER_AI_URL : '/api/chopper';
   var ORIGIN = (typeof location !== 'undefined' && location.origin) ? location.origin : '';
   var LS_READ = 'chop_nf_read';
-  var LS_GENDER = 'chop_friend_gender';   /* نوع صاحب المتجر للمسجل-خارج */
+  var GAME_PAGES = {'eV2s0nHlKmRBWHwfptMY':'mobile-legends.html','DTumT43gli3imsNhkqPI':'pubg-mobile.html','kPc363tDkeLsuj6Qf2Of':'honor-of-kings.html','NBNKLKI7SUIetY3tEqAE':'free-fire.html','lLs68MLYaJVnMff6L4fO':'fc-mobile.html'};
+var LS_GENDER = 'chop_friend_gender';   /* نوع صاحب المتجر للمسجل-خارج */
   var GREET_ON = (typeof window !== 'undefined' && window.CHOPPER_GREET === true);
 
   /* ================== المناسبات الموسمية ==================
@@ -2198,7 +2199,7 @@
           if (nm) games.push({ id: g.id, name: nm });
         });
         gameLinks = games.map(function (g) {
-          return { name: g.name, url: ORIGIN + '/game.html?g=' + encodeURIComponent(g.id) };
+          return { name: g.name, url: ORIGIN + '/' + (GAME_PAGES[g.id] || ('game.html?g=' + encodeURIComponent(g.id))) };
         });
         if (!games.length) return null;
         return Promise.all(games.map(function (g) {

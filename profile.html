@@ -522,6 +522,7 @@ body{padding-bottom:86px}
   var db = firebase.firestore();
   var $ = function (id) { return document.getElementById(id); };
 
+  var GAME_PAGES = {'eV2s0nHlKmRBWHwfptMY':'mobile-legends.html','DTumT43gli3imsNhkqPI':'pubg-mobile.html','kPc363tDkeLsuj6Qf2Of':'honor-of-kings.html','NBNKLKI7SUIetY3tEqAE':'free-fire.html','lLs68MLYaJVnMff6L4fO':'fc-mobile.html'};
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -593,7 +594,7 @@ body{padding-bottom:86px}
       return '<div class="gid-row">' +
         '<div class="gid-top">' + img +
           '<span class="gid-name">' + esc(g.name) + '</span>' +
-          '<a class="gid-go" href="game.html?g=' + encodeURIComponent(g.id) + '">اشحن ‹</a>' +
+          '<a class="gid-go" href="' + (GAME_PAGES[g.id] || ('game.html?g=' + encodeURIComponent(g.id))) + '">اشحن ‹</a>' +
         '</div>' +
         '<div class="gid-fields' + (two ? "" : " one") + '">' + fields + '</div>' +
       '</div>';

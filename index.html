@@ -494,9 +494,10 @@ ul,ol{list-style:none}
 
   /* ---------- الألعاب من Firestore ---------- */
   var grid = $("gamesGrid");
+  var GAME_PAGES = {'eV2s0nHlKmRBWHwfptMY':'mobile-legends.html','DTumT43gli3imsNhkqPI':'pubg-mobile.html','kPc363tDkeLsuj6Qf2Of':'honor-of-kings.html','NBNKLKI7SUIetY3tEqAE':'free-fire.html','lLs68MLYaJVnMff6L4fO':'fc-mobile.html'};
 
   function cardHTML(g) {
-    var href = "game.html?g=" + encodeURIComponent(g.id);
+    var href = GAME_PAGES[g.id] || ("game.html?g=" + encodeURIComponent(g.id));
     var portrait = g.image
       ? '<img src="' + esc(g.image) + '" alt="' + esc(g.name) + '">'
       : '<span class="poster-letter">' + esc((g.name || "?").trim().charAt(0)) + '</span>';

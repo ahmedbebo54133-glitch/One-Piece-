@@ -780,7 +780,7 @@ textarea.f-in{min-height:82px;height:auto;padding:12px 14px;resize:vertical;line
 
   $("year").textContent = new Date().getFullYear();
 
-  var gameId = (new URLSearchParams(location.search).get("g") || "").trim();
+  var gameId = (window.__GAME_ID || new URLSearchParams(location.search).get("g") || "").trim();
 
   /* ---------- الصور ---------- */
   function compressImage(file, maxSide, quality) {
